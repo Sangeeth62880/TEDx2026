@@ -13,7 +13,7 @@ type Booking =
   | { state: "closed"; status: string }
   | { state: "open"; action: Link };
 
-type Figure = {
+export type Figure = {
   image: ImageAsset;
   caption?: string;
   credit?: string;
@@ -80,8 +80,11 @@ export const content: SiteContent = {
     venue: null,
     about: null,
     aboutFigure: null,
-    lockup: null,
-    hero: null,
+    lockup: { src: "/hero-2026/tedxcusat-lockup.png", alt: "TEDxCUSAT" },
+    hero: {
+      portrait: { src: "/hero-2026/portrait.webp", alt: "Red-lit portrait of Ravi Klaassens" },
+      particleCutout: "/hero-2026/portrait.webp",
+    },
     booking: { state: "unconfirmed" },
     footerCopy: null,
   },

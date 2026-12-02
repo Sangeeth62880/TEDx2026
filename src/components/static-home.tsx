@@ -1,5 +1,6 @@
 import { openingCopy, type SiteContent } from "@/content/content";
 import { HeroOpening } from "./opening/hero-opening";
+import { AboutFigure } from "./about-figure";
 
 export function StaticHome({ data }: { data: SiteContent }) {
   const { event, speakers, journey, gallery, links } = data;
@@ -47,10 +48,7 @@ export function StaticHome({ data }: { data: SiteContent }) {
         </section>
         {hasAbout && <section className="section shell about" id="about">
           <div><h2>About TEDxCUSAT</h2>{event.about && <p>{event.about}</p>}</div>
-          {event.aboutFigure && <figure>
-            <img src={event.aboutFigure.image.src} alt={event.aboutFigure.image.alt} />
-            {event.aboutFigure.caption && <figcaption>{event.aboutFigure.caption}</figcaption>}
-          </figure>}
+          {event.aboutFigure && <AboutFigure figure={event.aboutFigure} />}
         </section>}
         {hasSpeakers && <section className="section shell" id="speakers">
           <h2>Speakers</h2>

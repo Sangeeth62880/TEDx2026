@@ -25,3 +25,11 @@
 - **Fallback.** Keep navigation and the title above the opening. Native input and the startup deadline lead straight to the static frame. Enable the opening when approved art is registered, then repeat the crop and performance measurements.
 
 [Opening study and captures](lab/hero-opening.md)
+
+### Phase 3 · About photograph
+
+- **Photo seam.** Reveal a narrow right edge with a 7 px vertical shift on desktop and 5 px on mobile. Keep the caption anchored to the original frame. The static and whole-photo-offset variants are in the contact sheet.
+- **Reading and fallback.** Keep the introduction ahead of the figure in source order. The photograph remains a single accessible image and the final composition is available with reduced motion or JavaScript disabled.
+- **Approved hero.** The public homepage now uses the repository lockup and matching transparent portrait for the still and opening. The organizer approved this artwork after the repository-asset comparison.
+
+[About study and captures](lab/about.md)

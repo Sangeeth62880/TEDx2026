@@ -38,3 +38,5 @@ I repeated the optimized-build test using the repository's transparent white PNG
 Times run from the first playing state to the finished state. The median animation frame interval was 16.7 ms in local Chromium. Keyboard and touch Skip, reduced motion, repeat visits, deep links, JavaScript off, WebGL failure, and a 1.2-second delay on either image all passed. These measurements describe a local lab, with mobile width and touch emulated.
 
 The opaque portrait reveals its light rectangular background during the handoff. Use the registered alpha portrait for both the still and the point target when the original art is approved. This keeps the grid visible behind the silhouette and preserves the crop across the transition. The production homepage remains asset-gated. [Repository asset audit](../hero-audit.md)
+
+The organizer approved this treatment for the homepage. The public entry point now uses the PNG lockup and the same registered alpha WebP for the still and particle target.

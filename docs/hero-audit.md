@@ -32,3 +32,18 @@ The inspected source is the linked repository's `main` branch at `60d1eb9`. It i
 - Speaker profiles, talk titles, sessions, portraits, event copy and date, and ticket destinations are demo content. The fragment links have no matching sections, and the speaker exploration button has no handler.
 - The upload modal, shader sliders, preset switcher, and intro replay are prototype controls.
 - WebGL2 initialization throws when unavailable. The shader keeps rendering after the intro, including in reduced-motion mode. Its teardown releases framebuffers and textures but leaves listeners, GL programs, and vertex resources in place. A React integration needs a static image fallback, motion handling, and lifecycle cleanup.
+
+## Baseline · 3 December 2026
+
+Captured the unmodified production build of revision `60d1eb9` after the intro finished. Both images show demonstration copy and artwork. [Desktop, 1440 × 900](audit/prototype-1440.jpg) · [Mobile, 390 × 844](audit/prototype-390.jpg)
+
+| Viewport | First contentful paint | Largest contentful paint | Portrait textures ready | Intro overlay gone | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1440 × 900 | 1.51 s | 1.51 s | 1.69 s | 14.71 s | 0.002 |
+| 390 × 844 | 0.53 s | 0.53 s | 0.69 s | 14.59 s | 0.000 |
+
+**Measurement conditions.** One fresh browser context per viewport in headless Chromium 159.0.8154.6 on macOS 26.0.1, local HTTP, no imposed CPU or network throttling, software WebGL permitted. Desktop ran at DPR 1. The mobile context used touch emulation and DPR 3, with the shader capping backing resolution at 585 × 1266. Browser performance entries supplied paint times and layout shift. A per-frame observer recorded the first observed shader-ready flag and the first frame with the overlay hidden. The texture-ready flag precedes visible access to the hero. External fonts and host load can affect these single-run measurements. Physical-device frame rate, 4G performance, and field Web Vitals remain unmeasured.
+
+**Crop.** The default 2326 × 1290 texture uses centered cover-fit UV coordinates, scale 1.25 and zero vertical offset. At rest that samples roughly the central 71% of the source width on desktop and 20% on mobile. In both cases the vertical span is about 80%. The desktop figure overlaps the text column. On mobile the face fills the width behind the text and the top booking control clips at the right edge. The approved original portrait needs its own art-directed focal point, shared by the static image and the final particle positions.
+
+**Reuse decision.** Keep the demo available at its pinned revision. Its depth map and pointer smoothing provide a starting point for a lab experiment once the team supplies the subject. Use native HTML, CSS, scroll, and cursor for the public baseline. The scaffold already includes optional motion and rendering packages. This audit provides no need for a framework migration or another runtime dependency. Compare the cost of any future GPU opening against the approved static hero.

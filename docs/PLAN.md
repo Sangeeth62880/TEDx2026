@@ -1,43 +1,20 @@
-# TEDxCUSAT ANOMALY build plan
+# ANOMALY build plan
 
-## Phase 0 · Discovery and foundation
+The [organizer’s brief](ANOMALY-BRIEF.md) contains the full visitor journey, candidate comparisons, and prompts. Execute one numbered phase per handoff. Public pages consume approved content from the [typed model](../src/content/content.ts). Track outstanding material in [CONTENT.md](CONTENT.md).
 
-- Audit the prototype and map the live reference site with Playwright.
-- Set up the Next.js App Router, TypeScript, GSAP, Lenis, Three.js, and Playwright. Add a typed content module with TODOs until the organizers supply approved material.
-- Verify the production build and the screenshot command at 1440, 1920, and 390 pixels. Leave design decisions for the lab phase.
+| Phase | Deliverable | Evidence for closing the phase |
+| --- | --- | --- |
+| 0 · Audit and content | Inspect the original demo, record its crop and baseline, map legacy routes, and separate approved content from fixtures. | [Prototype audit](hero-audit.md), desktop and mobile captures, [route audit](sitemap-and-interactions.md), and launch inputs. |
+| 1 · Design lab and static page | Compare the three type systems, ticket links, About treatments, speaker layouts, and archive layouts in the brief. Use neutral shapes or isolated development fixtures for missing material. Promote the winning static composition. | Matched desktop and mobile default, focus, and touch captures, contact sheet, scored alternatives, one refinement, and decision log. |
+| 2 · Hero and opening | Start from the approved static portrait. Share its crop and anchor with the mark-to-figure particle sequence. | Capture the mark, mid-flight, final particles, and first hero frame. Compare against the static baseline and exercise skip, repeat, hash, reduced-motion, slow, and failed-renderer paths. |
+| 3 · About | Pair approved introductory copy with one stage-and-audience image and the selected seam treatment. | Before, during, and after frames. Verify reading order, accessible figure, and final still under reduced motion. |
+| 4 · Speakers | Render announced names and roles in HTML. Enhance with selection, a stable portrait area, and inline details on mobile. | Check zero, one, multiple, partial, and slow-loading entries, rapid selection, keyboard focus, touch, and reduced motion. |
+| 5 · Journey | Build a chronological year/theme index with edition media, captions, and optional archive links. | Compare two selections at the same viewport. Check deep links, rapid selection, missing artwork, multi-image controls, and mobile scroll position. |
+| 6 · Team, Store, booking | Preserve applicable URLs and wire verified content and real destinations. Show ticket actions only for confirmed open booking. | Verify current dates, time zone, venue, targets, and contacts. Exercise empty states and JavaScript-off navigation and booking. |
+| 7 · Release | Inspect the whole journey, resolve the largest visual and interaction issues, and document launch blockers. | Matched before/after, 320 px overflow check, 390/1440/1920 captures, keyboard and motion checks, Chromium/Firefox/WebKit, physical iOS test status, and mobile timings with and without the opening. Verify production output excludes fixtures. |
 
-## Phase 1 · Design lab
-
-- Explore typography, buttons, navigation, speaker and gallery treatments, and the desktop cursor in unlinked routes under `/app/lab/`.
-- Compare three variants per element against the local design lab rubric. Capture default, hover, focus, and mobile states. Refine the selected version, promote it to `/src/components`, and record the decision and alternatives in [DESIGN.md](DESIGN.md).
-
-## Phase 2 · Hero and loader
-
-- Integrate the approved hero art and test a restrained shader treatment using the prototype audit.
-- Implement the TEDx logo-to-dust-to-figure sequence with real progress, a keyboard-accessible skip control, session skip, and reduced-motion and no-WebGL fallbacks. Verify handoff alignment and mobile particle budgets.
-
-## Phase 3 · Site sections and navigation
-
-- Implement Hero, About, Speakers, Journey with gallery, Team, Store/Merch, and Book Now. Populate them from the typed content module.
-- Connect approved booking, store, contact, and social destinations. Use one Lenis instance with GSAP ScrollTrigger and provide reduced-motion behavior for each animated element.
-
-## Phase 4 · Release checks
-
-- Verify keyboard navigation, visible focus, contrast AA, touch interactions, reduced motion, and WebGL fallback. Check assets and links against the organizers' approved material.
-- Measure Lighthouse mobile performance of at least 85, hero interactivity within 3 seconds on 4G after the loader, and smooth rendering on a mid-range phone. Check that WebGL loads lazily and use AVIF or WebP for production imagery where suitable.
-
-## Review loop
-
-After every visual change, capture and critique 1440, 1920, and 390 pixel screenshots. Use `npm run shots` for the homepage and capture the relevant interaction or lab states separately. For the loader, capture representative frames at 0, 1, 2, 3, and 4 seconds and record a performance trace. At each phase close, verify the deliverables, log any design decisions, and commit the phase with a clear message.
+At each visual phase, follow the comparison and review loop in [AGENTS.md](../AGENTS.md) and record the outcome in [DESIGN.md](DESIGN.md). Keep the mobile Lighthouse target of 85, the sub-three-second post-loader interaction target on 4G, and the mid-range-phone 60 fps target. Record measurement conditions. Field goals at the 75th percentile are LCP ≤ 2.5 s, INP ≤ 200 ms, and CLS ≤ 0.10.
 
 ## Local commands
 
-```sh
-npm ci
-npx playwright install chromium
-npm run dev
-npm run build
-npm run shots
-```
-
-The screenshot command starts its own dev server on port 3100 and writes full-page PNGs under `test-results/shots/`.
+Use `npm ci` and `npx playwright install chromium` for setup. Run `npm run dev` for development, `npm run build` for production verification, and `npm run shots` for homepage captures. The latter starts its own server on port 3100 and writes to `test-results/shots/`.

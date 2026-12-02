@@ -33,3 +33,9 @@ The section links update the homepage hash and land at the corresponding panel. 
 - The window scrolls vertically with proximity snapping to panel starts. Wheel scrolling can rest between panels. When it stops near a panel boundary, the browser settles to that boundary. The older speaker introduction stays in view for part of its taller section while page scroll continues.
 - The hero and section entrances use transforms and reveals. The About gallery, both text tickers, and the Journey rings run as independent loops. The countdown artwork also floats, and the Journey carousel and footer use their own reveal transitions.
 - The live site still ran the gallery track, tickers, and Journey ring rotations under Chromium's reduced-motion emulation. These are observations of the reference behavior. The ANOMALY implementation follows the reduced-motion and skip requirements in [PLAN.md](PLAN.md).
+
+## Compatibility check · 3 December 2026
+
+Playwright HTTP requests returned 200 for `/`, `/team`, `/merch`, and `/tickets`. With automatic redirects disabled, the trailing-slash forms of all three named routes returned 308 to their slashless equivalents. Retain the existing homepage fragment IDs when the corresponding content becomes available.
+
+The legacy footer includes telephone links, a venue map embed, and external Facebook, Instagram, and X profiles. Those destinations describe the previous edition. Current contact, booking, map, and store destinations require editorial confirmation. The attachment supplied for this phase contained the written brief only, so the visual baseline uses the running pinned prototype.

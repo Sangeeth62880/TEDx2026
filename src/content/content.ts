@@ -1,46 +1,6 @@
-type Image = {
+export type ImageAsset = {
   src: string;
   alt: string;
-};
-
-type Event = {
-  title: string;
-  theme: string;
-  date: string;
-  venue: string;
-  about: string;
-};
-
-type Speaker = {
-  name: string;
-  role: string;
-  bio: string;
-  talkTitle: string;
-  portrait: Image;
-};
-
-type JourneyEntry = {
-  title: string;
-  date: string;
-  description: string;
-};
-
-type GalleryItem = {
-  image: Image;
-  caption: string;
-};
-
-type TeamMember = {
-  name: string;
-  role: string;
-  portrait: Image;
-};
-
-type MerchItem = {
-  name: string;
-  description: string;
-  image: Image;
-  url: string;
 };
 
 type Link = {
@@ -48,50 +8,88 @@ type Link = {
   url: string;
 };
 
-type SiteContent = {
-  event: Event;
-  speakers: Speaker[];
-  journey: JourneyEntry[];
-  gallery: GalleryItem[];
-  team: TeamMember[];
-  merch: { title: string; items: MerchItem[] };
-  links: {
-    booking: Link;
-    store: Link;
-    contact: Link;
-    social: Link[];
+type Booking =
+  | { state: "unconfirmed" }
+  | { state: "closed"; status: string }
+  | { state: "open"; action: Link };
+
+type Figure = {
+  image: ImageAsset;
+  caption?: string;
+  credit?: string;
+};
+
+type Speaker = {
+  id: string;
+  name: string;
+  role: string;
+  portrait?: ImageAsset;
+  talkTitle?: string;
+  bio?: string;
+};
+
+type Edition = {
+  id: string;
+  year: number;
+  theme: string;
+  description?: string;
+  archiveLink?: Link;
+};
+
+type TeamMember = {
+  name: string;
+  role: string;
+  group?: string;
+  portrait?: ImageAsset;
+};
+
+type Product = {
+  name: string;
+  photo: ImageAsset;
+  priceLabel?: string;
+  purchase?: Link;
+};
+
+export type SiteContent = {
+  event: {
+    title: string;
+    theme: string;
+    schedule: { startsAt: string; timeZone: string } | null;
+    venue: string | null;
+    about: string | null;
+    aboutFigure: Figure | null;
+    lockup: ImageAsset | null;
+    hero: { portrait: ImageAsset; depthMap?: string } | null;
+    booking: Booking;
+    footerCopy: string | null;
   };
+  lineupStatus: string | null;
+  speakers: Speaker[];
+  journey: Edition[];
+  gallery: (Figure & { editionId: string })[];
+  team: TeamMember[];
+  merch: { items: Product[] };
+  links: { store: Link | null; map: Link | null; contacts: Link[]; social: Link[] };
 };
 
 export const content: SiteContent = {
   event: {
-    title: "TODO: Add the approved event title.",
-    theme: "TODO: Add the approved theme wording.",
-    date: "TODO: Confirm the event date and time.",
-    venue: "TODO: Confirm the venue.",
-    about: "TODO: Add the approved event description.",
+    title: "TEDxCUSAT",
+    theme: "ANOMALY",
+    schedule: null,
+    venue: null,
+    about: null,
+    aboutFigure: null,
+    lockup: null,
+    hero: null,
+    booking: { state: "unconfirmed" },
+    footerCopy: null,
   },
+  lineupStatus: null,
   speakers: [],
   journey: [],
   gallery: [],
   team: [],
-  merch: {
-    title: "TODO: Add the approved merch title.",
-    items: [],
-  },
-  links: {
-    booking: {
-      label: "TODO: Add the booking label.",
-      url: "TODO: Confirm the booking URL.",
-    },
-    store: {
-      label: "TODO: Add the store label.",
-      url: "TODO: Confirm the store URL.",
-    },
-    contact: {
-      label: "TODO: Add the contact label.",
-      url: "TODO: Confirm the contact destination.",
-    },
-    social: [],
-  },
+  merch: { items: [] },
+  links: { store: null, map: null, contacts: [], social: [] },
 };

@@ -18,3 +18,5 @@
 - Smooth scrolling and GSAP ticker integration. [Lenis](https://github.com/darkroomengineering/lenis)
 - Points, buffer geometry, and shader materials. [Three.js documentation](https://threejs.org/docs/)
 - Local server lifecycle for screenshot capture. [Playwright web server](https://playwright.dev/docs/test-webserver)
+
+The revised [organizer brief](ANOMALY-BRIEF.md) collects the portfolio, typography, and performance references for the next design lab. The live event site remains the source for legacy routes and anchors.

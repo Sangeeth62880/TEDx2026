@@ -1,0 +1,73 @@
+:root {
+  color-scheme: dark;
+  --paper: #efede6;
+  --muted: #a7a29d;
+  --signal: #eb0028;
+  --rule: #332f30;
+  background: #100e0f;
+  color: var(--paper);
+  font-family: var(--instrument), sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body, p, h1, h2, h3, figure { margin: 0; }
+body { min-width: 0; }
+a { color: inherit; text-underline-offset: .3em; }
+a:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+img { display: block; max-width: 100%; }
+.shell { width: min(100% - clamp(36px, 9vw, 152px), 1696px); margin-inline: auto; }
+.masthead { min-height: 88px; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--rule); }
+.site-mark { text-decoration: none; font-size: clamp(1.2rem, 2.1vw, 1.85rem); letter-spacing: -.06em; white-space: nowrap; }
+.site-mark img { width: 160px; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px clamp(14px, 2.4vw, 38px); }
+nav a { text-decoration: none; padding-block: 10px; }
+nav a:hover { text-decoration: underline; }
+.opening { min-height: max(480px, calc(100svh - 88px)); display: grid; align-content: center; position: relative; isolation: isolate; }
+.opening h1 {
+  font-family: var(--display, var(--instrument)), sans-serif;
+  font-weight: 850;
+  font-size: clamp(1.8rem, 10.95vw, 207px);
+  line-height: .83;
+  letter-spacing: -.092em;
+  position: relative;
+  margin-left: -.035em;
+}
+.register { position: absolute; inset: 11% 0; z-index: -2; border-block: 1px solid var(--rule); pointer-events: none; }
+.register::before { content: ""; position: absolute; inset: 0 0 0 62%; border-inline: 1px solid var(--rule); }
+.register::after { content: ""; position: absolute; top: 53%; right: 0; height: 9%; width: 3px; background: var(--signal); transform: translateX(5px); }
+.opening-with-art { align-content: end; padding-bottom: clamp(70px, 14vh, 170px); }
+.opening-image { position: absolute; inset: 5% 0 5% 52%; z-index: -1; overflow: hidden; }
+.opening-image img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.opening-details { display: flex; align-items: center; gap: 24px; margin-top: 28px; position: relative; }
+.opening-details p, .booking p { margin-top: .35em; color: var(--muted); }
+.ticket { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 19px; background: #c90023; color: white; text-decoration: none; font-weight: 650; white-space: nowrap; }
+.ticket:hover { background: #a7001d; }
+.section { border-top: 1px solid var(--rule); padding-block: clamp(44px, 8vw, 116px); scroll-margin-top: 18px; }
+.section h2 { font-size: clamp(2rem, 5.4vw, 5.6rem); font-weight: 650; letter-spacing: -.065em; line-height: .96; margin-bottom: .6em; }
+.section h3 { font-size: clamp(1.3rem, 2.6vw, 2.7rem); font-weight: 620; letter-spacing: -.04em; }
+.section p { max-width: 42ch; line-height: 1.55; }
+.about { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; column-gap: 7vw; }
+.about figure, .index-feature figure { margin-block: 1rem; }
+figcaption { font-size: .875rem; color: var(--muted); margin-top: .65em; }
+.editorial-index { display: grid; grid-template-columns: .8fr 1.2fr; gap: 7vw; }
+.index-links a { display: block; min-height: 44px; padding-block: 14px; border-top: 1px solid var(--rule); text-decoration: none; font-size: clamp(1.25rem, 3vw, 2.9rem); }
+.index-links a:last-child { border-bottom: 1px solid var(--rule); }
+.index-links a:hover { text-decoration: underline; }
+.index-links small { display: block; font-size: .9rem; color: var(--muted); margin-top: .3em; }
+.index-feature article + article { margin-top: 2rem; }
+.index-feature article img { max-height: 480px; object-fit: cover; }
+.index-feature article:target h3 { text-decoration: underline; text-decoration-color: var(--signal); text-underline-offset: .2em; }
+.booking { display: flex; justify-content: space-between; align-items: end; gap: 2rem; }
+@media (max-width: 700px) {
+  .masthead { min-height: 64px; align-items: start; padding-block: 14px; }
+  .site-mark { padding-block: 5px; }
+  nav { justify-content: end; font-size: .85rem; }
+  .opening { min-height: max(410px, calc(100svh - 64px)); }
+  .opening h1 { font-size: clamp(1.8rem, 11.55vw, 84px); }
+  .opening-with-art { padding-bottom: 12vh; }
+  .opening-image { inset: 6% -3% 17% 24%; }
+  .about, .editorial-index { grid-template-columns: 1fr; row-gap: 22px; }
+  .booking { align-items: start; flex-direction: column; }
+}
+@media (max-width: 700px) {
+  .masthead .ticket { display: none; }
+}

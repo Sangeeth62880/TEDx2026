@@ -10,3 +10,11 @@
 [Source brief](ANOMALY-BRIEF.md)
 
 ## Lab selections and refinements
+
+### Phase 1 · Static homepage
+
+- **Type and action.** Archivo Expanded carries the opening title. Instrument Sans handles navigation and reading. Keep the square red ticket action, with the hero as its mobile placement. The underlined and ruled candidates were quieter than the primary action needed.
+- **Photo and archive.** Use the slightly shifted About seam and a ruled desktop index for Speakers and Journey. Start mobile details immediately below their own label. The full-width portrait constrained the name, and the contact sheet used too much width at phone sizes.
+- **Refinement.** Pull the image farther right and trim the title width. Use one mobile booking action. The normal entry point now renders the static grid and approved fields with native HTML. Preserve the static anchor fallback as later phases add selection and motion.
+
+[Scores and captures](lab/static-page.md)

@@ -19,7 +19,7 @@ export type Figure = {
   credit?: string;
 };
 
-type Speaker = {
+export type Speaker = {
   id: string;
   name: string;
   role: string;
@@ -78,7 +78,7 @@ export const content: SiteContent = {
     theme: "ANOMALY",
     schedule: null,
     venue: null,
-    about: null,
+    about: "TEDxCUSAT is an independently organized TEDx event at Cochin University of Science and Technology. With ANOMALY, we’re exploring what becomes visible when familiar patterns break.",
     aboutFigure: null,
     lockup: { src: "/hero-2026/tedxcusat-lockup.png", alt: "TEDxCUSAT" },
     hero: {
@@ -88,7 +88,7 @@ export const content: SiteContent = {
     booking: { state: "unconfirmed" },
     footerCopy: null,
   },
-  lineupStatus: null,
+  lineupStatus: "The speaker lineup is yet to be announced.",
   speakers: [],
   journey: [],
   gallery: [],

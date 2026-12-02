@@ -1,6 +1,7 @@
 import { openingCopy, type SiteContent } from "@/content/content";
 import { HeroOpening } from "./opening/hero-opening";
 import { AboutFigure } from "./about-figure";
+import { SpeakerLineup } from "./speaker-lineup";
 
 export function StaticHome({ data }: { data: SiteContent }) {
   const { event, speakers, journey, gallery, links } = data;
@@ -52,20 +53,7 @@ export function StaticHome({ data }: { data: SiteContent }) {
         </section>}
         {hasSpeakers && <section className="section shell" id="speakers">
           <h2>Speakers</h2>
-          {data.lineupStatus && <p>{data.lineupStatus}</p>}
-          <div className={speakers.length > 1 ? "editorial-index" : undefined}>
-            {speakers.length > 1 && <div className="index-links">
-              {speakers.map(speaker => <a key={speaker.id} href={`#${speaker.id}`}>{speaker.name}<small>{speaker.role}</small></a>)}
-            </div>}
-            <div className="index-feature">
-              {speakers.map(speaker => <article id={speaker.id} key={speaker.id}>
-                {speaker.portrait && <img src={speaker.portrait.src} alt={speaker.portrait.alt} />}
-                <h3>{speaker.name}</h3><p>{speaker.role}</p>
-                {speaker.talkTitle && <p>{speaker.talkTitle}</p>}
-                {speaker.bio && <p>{speaker.bio}</p>}
-              </article>)}
-            </div>
-          </div>
+          {speakers.length > 0 ? <SpeakerLineup speakers={speakers} /> : <p>{data.lineupStatus}</p>}
         </section>}
         {journey.length > 0 && <section className="section shell journey" id="journey">
           <h2>Our Journey</h2>

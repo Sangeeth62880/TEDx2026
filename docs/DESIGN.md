@@ -33,3 +33,11 @@
 - **Approved hero.** The public homepage now uses the repository lockup and matching transparent portrait for the still and opening. The organizer approved this artwork after the repository-asset comparison.
 
 [About study and captures](lab/about.md)
+
+### Phase 4 · Speakers
+
+- **Lineup.** Keep the ruled desktop index. On mobile, place the active speaker’s details immediately below their name and role. Preserve the complete list and details in the HTML for JavaScript-off visitors.
+- **Selection.** Keep focus on the control, use shareable fragment URLs, and reserve the image frame while a portrait loads. The portrait strip plays after an explicit selection and settles back into the full image.
+- **Interim copy.** The public About introduction and speaker announcement message use the organizer’s temporary copy direction. Individual speaker entries and the About photograph require approved material.
+
+[Speaker study and verification](lab/speakers.md)

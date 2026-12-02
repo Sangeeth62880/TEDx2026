@@ -1,12 +1,12 @@
 # Launch content
 
-The event name, ANOMALY theme, PNG lockup, and transparent hero portrait are approved. The table tracks the remaining launch inputs. Add approved values to [content.ts](../src/content/content.ts).
+The event name, ANOMALY theme, PNG lockup, and transparent hero portrait are approved. The homepage uses interim About copy and a speaker announcement message at the organizer’s request. The table tracks the remaining launch inputs. Add approved values to [content.ts](../src/content/content.ts).
 
 | Area | Inputs needed | Behavior while pending |
 | --- | --- | --- |
 | Event and ticketing | Canonical date, local time, IANA time zone, venue, booking state, approved status or action label, ticket URL. | Omit unconfirmed details, ticket links, and event structured data. |
-| About | One or two approved sentences, one archival photograph showing the room and stage, alt text, caption, and credit where required. | Leave the section unpublished. |
-| Speakers | Release status, approved announcement line if any, names, roles, approved portraits, optional talk titles and bios. | Use an approved status line when available. Keep the collection empty until announcements. |
+| About | One or two approved sentences, one archival photograph showing the room and stage, alt text, caption, and credit where required. | Show the interim introduction. Add the photo seam when the archival image is available. |
+| Speakers | Release status, approved announcement line if any, names, roles, approved portraits, optional talk titles and bios. | Show the interim announcement message. Keep the collection empty until announcements. |
 | Journey and gallery | Verified edition years and themes, stable IDs, approved poster or photos, captions, credits, and optional talk/album links. | Publish only verified editions. Associate each photo with its edition ID. |
 | Team | Approved names and roles in credit order, optional groups and a consistent portrait set. | Keep directory data empty. |
 | Store | Existing store destination or approved products with photography, prices/currency, and purchase links. | Keep merch independent of ticketing. |

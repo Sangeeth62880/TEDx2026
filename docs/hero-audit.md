@@ -47,3 +47,16 @@ Captured the unmodified production build of revision `60d1eb9` after the intro f
 **Crop.** The default 2326 × 1290 texture uses centered cover-fit UV coordinates, scale 1.25 and zero vertical offset. At rest that samples roughly the central 71% of the source width on desktop and 20% on mobile. In both cases the vertical span is about 80%. The desktop figure overlaps the text column. On mobile the face fills the width behind the text and the top booking control clips at the right edge. The approved original portrait needs its own art-directed focal point, shared by the static image and the final particle positions.
 
 **Reuse decision.** Keep the demo available at its pinned revision. Its depth map and pointer smoothing provide a starting point for a lab experiment once the team supplies the subject. Use native HTML, CSS, scroll, and cursor for the public baseline. The scaffold already includes optional motion and rendering packages. This audit provides no need for a framework migration or another runtime dependency. Compare the cost of any future GPU opening against the approved static hero.
+
+## Asset follow-up
+
+The full clone of [HafizHussain24/Tedx](https://github.com/HafizHussain24/Tedx) has two remote branches, `main` and `intro-test`. Both point to `60d1eb9`. Their tracked history contains no SVG lockup or standalone alpha cutout.
+
+| Role | File | How the current implementation uses it |
+| --- | --- | --- |
+| Dark-background lockup | [logo-white.png](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/public/assets/logo-white.png) | The header displays this transparent 1815 × 440 RGBA file. Its pixels can also drive the opening. |
+| Light-background lockup | [logo-black.png](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/public/assets/logo-black.png) | Alternate transparent 1815 × 440 RGBA file. |
+| Active portrait | [ravi_portrait.webp](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/public/assets/ravi_portrait.webp) | The default preset loads this opaque 2326 × 1290 image. |
+| Portrait segmentation source | [ravi_depth.png](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/public/assets/ravi_depth.png) | The shader uses grayscale intensity for parallax and to extract the foreground silhouette at the same dimensions as the portrait. |
+
+A prototype cutout can be generated at native size by multiplying the shader’s grayscale `smoothstep(0.07, 0.18, depth)` by its 3% edge fade and applying the result as the portrait alpha. I produced and inspected a lossless WebP with this method. It preserves the source canvas and aligns with the existing portrait. The asset pair works for validating the opening in the lab. The default speaker preset identifies it as the Ravi Klaassens demo, and the standalone shader names his CDN as the source reference. Publication approval for this subject or a replacement approved portrait is still needed.

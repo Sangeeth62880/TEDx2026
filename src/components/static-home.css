@@ -21,7 +21,7 @@ img { display: block; max-width: 100%; }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px clamp(14px, 2.4vw, 38px); }
 nav a { text-decoration: none; padding-block: 10px; }
 nav a:hover { text-decoration: underline; }
-.opening { min-height: max(480px, calc(100svh - 88px)); display: grid; align-content: center; position: relative; isolation: isolate; }
+.opening { --hero-overhang: 0%; min-height: max(480px, calc(100svh - 88px)); display: grid; align-content: center; position: relative; isolation: isolate; }
 .opening h1 {
   font-family: var(--display, var(--instrument)), sans-serif;
   font-weight: 850;
@@ -61,13 +61,45 @@ figcaption { font-size: .875rem; color: var(--muted); margin-top: .65em; }
   .masthead { min-height: 64px; align-items: start; padding-block: 14px; }
   .site-mark { padding-block: 5px; }
   nav { justify-content: end; font-size: .85rem; }
-  .opening { min-height: max(410px, calc(100svh - 64px)); }
+  .opening { --hero-overhang: 3%; min-height: max(410px, calc(100svh - 64px)); }
   .opening h1 { font-size: clamp(1.8rem, 11.55vw, 84px); }
   .opening-with-art { padding-bottom: 12vh; }
-  .opening-image { inset: 6% -3% 17% 24%; }
+  .opening-image { inset: 6% calc(-1 * var(--hero-overhang)) 17% 24%; }
   .about, .editorial-index { grid-template-columns: 1fr; row-gap: 22px; }
   .booking { align-items: start; flex-direction: column; }
 }
 @media (max-width: 700px) {
   .masthead .ticket { display: none; }
+}
+
+.hero-opening { display: none; }
+.hero-opening:is([data-opening="pending"], [data-opening="playing"]) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.hero-opening canvas { position: absolute; inset: 0; width: calc(100% + var(--hero-overhang)); height: 100%; z-index: -2; }
+.hero-opening[data-opening="pending"] canvas { visibility: hidden; }
+.hero-opening:is([data-opening="pending"], [data-opening="playing"]) ~ .opening-image {
+  opacity: 0;
+}
+.opening:has(.hero-opening[data-opening="playing"]) .opening-image {
+  opacity: var(--portrait-reveal, 0);
+}
+.opening-skip {
+  position: absolute;
+  inset: 14px 0 auto auto;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--paper);
+  background: #191618;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-opening:is([data-opening="pending"], [data-opening="playing"]) { display: none; }
+  .opening:has(.hero-opening[data-opening]) .opening-image { opacity: 1; }
 }

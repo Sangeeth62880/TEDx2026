@@ -14,3 +14,7 @@ TEDxCUSAT and the ANOMALY theme are supplied in the brief. Everything below awai
 | Footer | Approved identity and license wording, contact details, social accounts, venue map URL. | Omit unconfirmed items. |
 
 The October 2026 date, demo speaker profiles, and old edition’s contact or commerce links are audit evidence. Confirm all current event details with the organizers before publication.
+
+### Hero file registration
+
+When assets are approved, set `event.lockup` to the mark, `event.hero.portrait` to the static portrait, and `event.hero.particleCutout` to an alpha cutout registered to the same source canvas. Include transparent padding so the head and shoulders occupy the same pixels in both files. Prefer same-origin URLs so the particle renderer can read the image pixels. A portrait by itself enables the static hero.

@@ -1,4 +1,5 @@
-import type { SiteContent } from "@/content/content";
+import { openingCopy, type SiteContent } from "@/content/content";
+import { HeroOpening } from "./opening/hero-opening";
 
 export function StaticHome({ data }: { data: SiteContent }) {
   const { event, speakers, journey, gallery, links } = data;
@@ -34,8 +35,11 @@ export function StaticHome({ data }: { data: SiteContent }) {
       <main>
         <section className={event.hero ? "opening opening-with-art shell" : "opening shell"} aria-labelledby="title">
           <div className="register" aria-hidden="true" />
+          {event.lockup && event.hero?.particleCutout && (
+            <HeroOpening mark={event.lockup.src} cutout={event.hero.particleCutout} label={openingCopy.skip} />
+          )}
           {event.hero && <div className="opening-image"><img src={event.hero.portrait.src} alt={event.hero.portrait.alt} /></div>}
-          <h1 id="title">{event.theme}</h1>
+          <h1 id="title" tabIndex={-1}>{event.theme}</h1>
           {hasBooking && <div className="opening-details">
             <div>{schedule && <time dateTime={event.schedule?.startsAt}>{schedule}</time>}{event.venue && <p>{event.venue}</p>}</div>
             {booking.state === "open" && <a className="ticket" href={booking.action.url}>{booking.action.label}</a>}

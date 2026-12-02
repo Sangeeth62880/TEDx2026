@@ -59,7 +59,7 @@ export type SiteContent = {
     about: string | null;
     aboutFigure: Figure | null;
     lockup: ImageAsset | null;
-    hero: { portrait: ImageAsset; depthMap?: string } | null;
+    hero: { portrait: ImageAsset; depthMap?: string; particleCutout?: string } | null;
     booking: Booking;
     footerCopy: string | null;
   };
@@ -93,3 +93,5 @@ export const content: SiteContent = {
   merch: { items: [] },
   links: { store: null, map: null, contacts: [], social: [] },
 };
+
+export const openingCopy = { skip: "Skip opening" };

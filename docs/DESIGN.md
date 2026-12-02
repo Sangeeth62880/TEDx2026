@@ -18,3 +18,10 @@
 - **Refinement.** Pull the image farther right and trim the title width. Use one mobile booking action. The normal entry point now renders the static grid and approved fields with native HTML. Preserve the static anchor fallback as later phases add selection and motion.
 
 [Scores and captures](lab/static-page.md)
+
+### Phase 2 · Hero opening
+
+- **Handoff.** Use a brief directional release and a slightly stronger settled edge. Let the final silhouette meet the independent static portrait at the shared CSS crop. The fixture comparison made the original edge’s low contrast apparent at 1920 px.
+- **Fallback.** Keep navigation and the title above the opening. Native input and the startup deadline lead straight to the static frame. Enable the opening when approved art is registered, then repeat the crop and performance measurements.
+
+[Opening study and captures](lab/hero-opening.md)

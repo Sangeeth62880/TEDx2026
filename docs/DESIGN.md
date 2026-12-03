@@ -46,3 +46,17 @@ The archive splits the supplied edition labels at their first colon where one is
 - `npm run frames -- http://localhost:3000/lab/type --count 6 --interval 100 --out test-results/type-frames` saves timestamped PNGs. The interval is in milliseconds. Both Playwright commands use the same Chromium SwiftShader flags.
 
 [Phase critique and acceptance evidence](critiques/P0.md)
+
+## P1 — Global motion
+
+The reusable `GlobalMotion` layer is mounted in the unlinked `/lab/global` route for this phase. The lab uses a calibration target and test controls from `src/content/content.ts`. The existing home page continues as the P0 registration frame.
+
+**Clock and inputs.** One Lenis instance drives native page scroll. Its RAF runs on the GSAP ticker, and each Lenis scroll event updates ScrollTrigger against the same window scroller. `useScrollVelocity()` returns signed pixels per second with 90 ms exponential smoothing. The observer lerps viewport coordinates by 0.18 each frame and exposes normalized top-left UVs and velocity in pixels per second. Touch keeps the last tap position and lets its velocity decay. Coarse-pointer scrolling stays native. Reduced motion uses instant anchor movement. [Lenis ScrollTrigger integration](https://github.com/darkroomengineering/lenis#gsap-scrolltrigger)
+
+**Pointer and HUD.** The crosshair is 9px with difference blending. Four independently translated corners track the target bounds and settle with `expo.out` in 0.35 s. The media label sits above the frame, clear of the coordinate readout. A single 2D canvas reuses 40 dust particles and clears after the last 600 ms lifetime. The HUD uses the section crossing the viewport centre. Its even-numbered counter and edge tick sample scroll at 12 Hz, with only the section label shown at narrow widths.
+
+**Controls and text.** The primary uses a CSS clip path with crisp 12px rectangular cells. A distance field assigns each cell’s drop time within 250 ms and has up to 80 ms of jitter. Two registered copies of the label keep the dark text inside remaining red cells and the red text inside cleared cells. The button surface moves by up to 10px inside a fixed hitbox. The 80 ms press dispatches `dust:burst` for the future DustDirector. TextLink’s eight segments keep fixed layout tracks throughout the shift. NavLink, Decrypt and the HUD share a scrambler, with a stable accessible label for interactive controls. SliceReveal and WrongLetter use one-shot scroll triggers. WordScrub holds its scroll-derived opacity between updates.
+
+One shared motion slot arbitrates transient anomalies. Direct controls take precedence over reveals, scroll scrubs and HUD text. A displaced effect settles immediately. Cursor geometry remains an input cue and the dust clears while a transient anomaly is active. Reduced motion turns the cursor and dust off, holds the frame counter, and keeps text fully readable. Controls retain their focus affordances.
+
+[Phase critique and verification evidence](critiques/P1.md)

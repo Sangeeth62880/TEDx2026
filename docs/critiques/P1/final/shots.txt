@@ -1,0 +1,19 @@
+> npm run shots -- scripts/shots.spec.ts --grep '@shots global'
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:74924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 2 workers
+
+(node:74925) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74926) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [1440] › scripts/shots.spec.ts:24:3 › @shots global (1.3s)
+  ✓  1 [1920] › scripts/shots.spec.ts:24:3 › @shots global (1.4s)
+(node:74938) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [390] › scripts/shots.spec.ts:24:3 › @shots global (679ms)
+
+  3 passed (4.9s)

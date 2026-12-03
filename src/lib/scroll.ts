@@ -1,0 +1,92 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { prefersReducedMotion, settleAnomaly } from "./motion";
+import { connectObserver } from "./observer";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const idle = { y: 0, progress: 0, velocity: 0 };
+let snapshot = idle;
+let lenis: Lenis | undefined;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+function setScroll(y: number, progress: number, velocity: number) {
+  const next = Math.abs(velocity) < 0.1 ? 0 : velocity;
+  if (y === snapshot.y && progress === snapshot.progress && next === snapshot.velocity) return;
+  snapshot = { y, progress, velocity: next };
+  listeners.forEach((listener) => listener());
+}
+
+export const getScrollSnapshot = () => snapshot;
+
+export function useScrollVelocity() {
+  return useSyncExternalStore(subscribe, () => snapshot.velocity, () => 0);
+}
+
+export function connectGlobalMotion() {
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const pointer = connectObserver();
+  let reduced = preference.matches;
+  const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
+  lenis = scroller;
+
+  let lastY = scroller.scroll;
+  const unlisten = scroller.on("scroll", () => ScrollTrigger.update());
+  const resize = () => scroller.resize();
+  ScrollTrigger.addEventListener("refreshInit", resize);
+
+  const frame = (time: number, deltaMs: number) => {
+    scroller.raf(time * 1000);
+    pointer.update(deltaMs);
+    const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
+    const dt = Math.max(deltaMs, 1);
+    const raw = (y - lastY) * 1000 / dt;
+    const alpha = 1 - Math.exp(-dt / 90);
+    const speed = reduced ? 0 : snapshot.velocity + (raw - snapshot.velocity) * alpha;
+    lastY = y;
+    const progress = scroller.limit > 0 ? gsap.utils.clamp(0, 1, y / scroller.limit) : 0;
+    setScroll(y, progress, speed);
+  };
+
+  function changePreference() {
+    reduced = preference.matches;
+    if (reduced) {
+      scroller.scrollTo(scroller.actualScroll, { immediate: true, force: true });
+      settleAnomaly();
+    }
+    scroller.options.smoothWheel = !reduced;
+  }
+
+  preference.addEventListener("change", changePreference);
+  gsap.ticker.add(frame, false, true);
+  ScrollTrigger.refresh();
+
+  return () => {
+    gsap.ticker.remove(frame);
+    ScrollTrigger.removeEventListener("refreshInit", resize);
+    preference.removeEventListener("change", changePreference);
+    unlisten();
+    scroller.destroy();
+    pointer.destroy();
+    settleAnomaly();
+    if (lenis === scroller) lenis = undefined;
+    setScroll(0, 0, 0);
+  };
+}
+
+export function scrollToSection(element: HTMLElement) {
+  if (!lenis || prefersReducedMotion()) {
+    element.scrollIntoView({ behavior: "instant" });
+    return;
+  }
+  lenis.scrollTo(element, { duration: 1.4, easing: gsap.parseEase("power3.inOut") });
+}

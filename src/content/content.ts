@@ -126,3 +126,29 @@ export const labCopy = {
     jetbrains: "JetBrains Mono",
   },
 };
+
+export const globalCopy = {
+  title: "Global lab",
+  controls: "Controls",
+  media: "Media target",
+  resolve: "Resolve",
+  frame: "Frame",
+  x: "X",
+  y: "Y",
+  velocity: "Scroll velocity",
+  pixelsPerSecond: "px/s",
+  navigation: "Lab navigation",
+  scrollToMotion: "Scroll to motion",
+  replay: "Replay",
+  decrypt: "Decrypt",
+  decrypted: "REGISTER LOCKED",
+  slice: "Slice reveal",
+  scrub: "Word scrub",
+  scrubSample: "Scroll through the specimen. Each word resolves in sequence while the line breaks stay in place.",
+  drift: "Baseline drift",
+  sections: {
+    baseline: { index: "02", name: "Baseline" },
+    motion: { index: "03", name: "Motion" },
+    drift: { index: "04", name: "Register" },
+  },
+};

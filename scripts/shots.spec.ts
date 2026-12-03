@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
-import { content, labCopy } from "../src/content/content";
+import { content, globalCopy, labCopy } from "../src/content/content";
 
 const outputDir = process.env.TEDX_SHOTS_DIR ?? "test-results/shots";
 
@@ -16,6 +16,7 @@ async function settle(page: Page) {
 const routes = [
   { name: "home", url: "/", heading: content.event.title },
   { name: "type", url: "/lab/type", heading: labCopy.typeTitle },
+  { name: "global", url: "/lab/global", heading: globalCopy.title },
   { name: "tokens", url: "/lab/tokens", heading: labCopy.tokensTitle },
 ];
 
@@ -27,7 +28,7 @@ for (const { name, url, heading } of routes) {
     await page.screenshot({
       path: join(outputDir, `${name}-${info.project.name}.jpg`),
       quality: 88,
-      fullPage: true,
+      fullPage: name !== "global",
     });
   });
 }

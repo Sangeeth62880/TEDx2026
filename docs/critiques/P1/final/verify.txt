@@ -1,0 +1,81 @@
+
+> tedxcusat@0.1.0 verify
+> npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots
+
+
+> tedxcusat@0.1.0 build
+> next build
+
+⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 40ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 250ms
+  Running TypeScript ...
+  Finished TypeScript in 2.4s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/6) ...
+  Generating static pages using 7 workers (1/6)
+  Generating static pages using 7 workers (2/6)
+  Generating static pages using 7 workers (4/6)
+✓ Generating static pages using 7 workers (6/6) in 314ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /lab/global
+├ ○ /lab/tokens
+└ ○ /lab/type
+
+
+○  (Static)  prerendered as static content
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:74577) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 30 tests using 2 workers
+
+(node:74580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74581) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [1440] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (1.1s)
+  ✓   2 [1440] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst (3.2s)
+  ✓   3 [1440] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.8s)
+  ✓   5 [1440] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (264ms)
+  ✓   6 [1440] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (6ms)
+(node:74602) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [1920] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (1.1s)
+  ✓   4 [1440] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds (4.2s)
+  ✓   8 [1920] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.5s)
+  ✓  10 [1920] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (272ms)
+  ✓  11 [1920] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (3ms)
+  ✓   9 [1440] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (2.6s)
+  ✓  12 [1920] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst (1.1s)
+  ✓  13 [1440] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger (680ms)
+  ✓  15 [1440] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text (652ms)
+  -  16 [1440] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label
+(node:74635) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  17 [390] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (817ms)
+  ✓  14 [1920] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds (4.3s)
+  ✓  19 [1920] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (614ms)
+  ✓  18 [390] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.2s)
+  ✓  21 [390] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (146ms)
+  ✓  22 [390] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (3ms)
+  -  23 [390] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst
+  -  24 [390] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds
+  ✓  20 [1920] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger (828ms)
+  ✓  26 [1920] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text (335ms)
+  -  27 [1920] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label
+  ✓  25 [390] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (683ms)
+  -  28 [390] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger
+  -  29 [390] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text
+  ✓  30 [390] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label (319ms)
+
+  6 skipped
+  24 passed (19.5s)

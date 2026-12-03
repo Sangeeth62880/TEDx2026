@@ -152,3 +152,10 @@ The simulated Store sweep holds the Tickets gather until the wipe finishes. T3 s
 Lenis, the persistent hero canvas and the section renderers share the GSAP clock. The crosshair uses raw pointer coordinates and a solid outlined mark, while shader input retains its existing momentum.
 The HIGH tier preserves the hero plane and shader math. MID and LOW lower rendering resolution and dust counts, and section canvases yield to their DOM fallbacks. The GPU fence limits overlapping submissions.
 The overlay and production traces report frame timing, section stalls and cursor position. The 1440 and 390 captures document the visual comparison, including the required TBA placeholders. [Before](perf/before.md) · [After](perf/after.md)
+
+## Source-backed archive
+
+Journey derives its historic year slots from the verified editions and appends the ANOMALY frame with TBA. Genesis uses the linked ticket vendor’s date, venue and edition text.
+Verified speaker records appear in their edition’s contact sheet. Unattributed portraits and photos stay in the source-backed archive awaiting confirmation.
+The Team and Store use the official roster and product images. The shared DustImage component resolves local responsive images using dither and a dust-speckle mask, with a static reduced-motion branch.
+Historic contact and venue copy comes from the old footer. The ANOMALY hero uses the theme and DATE TBA, with its venue omitted pending confirmation. [Data report](DATA-REPORT.md)

@@ -10,6 +10,7 @@ import { documentBox } from "@/lib/documentBox";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { observer } from "@/lib/observer";
 import { scrambleText } from "@/lib/scramble";
+import { DustImage } from "./DustImage";
 import styles from "./team.module.css";
 
 function initialsImage(name: string) {
@@ -26,7 +27,7 @@ export function Team({ members }: { members: TeamMember[] }) {
   const cancel = useRef<() => void>(undefined);
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (!members.some(({ photo }) => photo && photo !== TODO) || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!members.some(({ photo }) => photo) || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const root = grid.current!;
     const canvas = surface.current!;
     const images = Array.from(root.querySelectorAll("img"));
@@ -55,8 +56,7 @@ export function Team({ members }: { members: TeamMember[] }) {
       const bounds = gridBox.read();
       const otherEffect = hasActiveAnomaly() || Boolean(document.querySelector("#store[data-scanning]"));
       if (otherEffect) {
-        canvas.style.transform = `translateY(${Math.max(0, -bounds.top)}px)`;
-        // Retain the last frame so a neighboring transition cannot hard-cut the atlas.
+        canvas.hidden = true;
         if (bounds.bottom > 0 && bounds.top < innerHeight) schedule();
         return;
       }
@@ -121,7 +121,15 @@ export function Team({ members }: { members: TeamMember[] }) {
       canvas.dataset.entry = t.toFixed(3);
       if (animating) schedule();
     }
-    const intersection = new IntersectionObserver(([item]) => { visible = item.isIntersecting; schedule(); }, { rootMargin: "50% 0px" });
+    let initialized = false;
+    const intersection = new IntersectionObserver(([item]) => {
+      visible = item.isIntersecting;
+      if (visible && !initialized && getQuality().sections) {
+        initialized = true;
+        void init();
+      }
+      schedule();
+    }, { rootMargin: "50% 0px" });
     intersection.observe(root);
     const capability = matchMedia("(hover: hover) and (pointer: fine)");
     capability.addEventListener("change", schedule);
@@ -135,10 +143,8 @@ export function Team({ members }: { members: TeamMember[] }) {
     async function init() {
       const { createTeamLens } = await import("@/gl/TeamLens");
       await Promise.all(images.map(async img => {
-        try { await img.decode(); } catch {
-          img.src = initialsImage(img.alt);
-          await img.decode().catch(() => {});
-        }
+        img.loading = "eager";
+        await img.decode().catch(() => {});
       }));
       if (stopped) return;
       const build = () => {
@@ -152,7 +158,6 @@ export function Team({ members }: { members: TeamMember[] }) {
     function lost(event: Event) { event.preventDefault(); lens?.dispose(); lens = undefined; previousFrame = ""; }
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", init);
-    void init();
     return () => {
       stopped = true;
       if (idle !== undefined) window.cancelIdleCallback(idle);
@@ -170,25 +175,25 @@ export function Team({ members }: { members: TeamMember[] }) {
       lens?.dispose();
     };
   }, [members, reduced]);
-  const roster = members.length ? members : [{ name: TODO, role: TODO, photo: TODO }];
   return <section id="team" tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
     <h2 id="team-heading" className="label">{siteCopy.observers}</h2>
     <div ref={grid} className={styles.grid}>
-      {roster.map(({ name, role, photo }, i) => {
+      {members.map(({ name, role, photo }, i) => {
         const fallback = initialsImage(name);
         const label = tba(name);
-        return <figure key={i} onPointerEnter={event => {
+        return <figure key={i} data-cursor="media" data-cursor-label={siteCopy.resolve} onPointerEnter={event => {
           if (!name || name.startsWith(TODO) || event.pointerType === "touch" || !canHoverWithMotion()) return;
           cancel.current?.();
           cancel.current = scrambleText(event.currentTarget.querySelector("[data-name]")!, name, motionPriority.interaction);
         }} onPointerLeave={() => cancel.current?.()}>
-          <div className={styles.portrait} data-label={siteCopy.resolve}><img src={photo && photo !== TODO ? photo : fallback} alt={label} width="400" height="500" decoding="async"
-            data-cursor="media" data-cursor-label={siteCopy.resolve} onError={e => { if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback; }} /></div>
+          <DustImage photo={photo} fallback={fallback} className={styles.portrait} imageProps={{
+            alt: photo?.alt ?? label, sizes: "(max-width: 47.99rem) 50vw, 20vw",
+          }} />
           <figcaption><span className={styles.sr}>{label}</span><span data-name data-tba={label === "TBA" || undefined} aria-hidden="true">{label}</span><small>{tba(role)}</small></figcaption>
         </figure>;
       })}
-      {!reduced && members.some(({ photo }) => photo && photo !== TODO) &&
-        <canvas ref={surface} aria-hidden="true" aria-label={siteCopy.teamDisplay} />}
+      {!reduced && members.some(({ photo }) => photo) &&
+        <canvas ref={surface} data-team-lens hidden aria-hidden="true" aria-label={siteCopy.teamDisplay} />}
     </div>
   </section>;
 }

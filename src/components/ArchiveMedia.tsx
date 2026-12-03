@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { siteCopy, TODO, type Edition } from "@/content/content";
-import { lockScroll, nextFrame } from "@/lib/scroll";
+import { siteCopy, TODO, tba, type Edition, type LocalPhoto } from "@/content/content";
+import { lockScroll } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/motion";
+import { DustImage } from "./DustImage";
 import styles from "./journey.module.css";
 
 const bayer = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -16,7 +17,7 @@ export function Noise({ active, final }: { active: boolean; final: boolean }) {
     if (!ctx) return;
     const { width, height } = ctx.canvas;
     const pixels = ctx.createImageData(width,height);
-    let seed = final ? 2026 : 2020;
+    let seed = final ? 397 : 601;
     function paint() {
       if (document.hidden) return;
       for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
@@ -35,61 +36,60 @@ export function Noise({ active, final }: { active: boolean; final: boolean }) {
   return <canvas className={styles.noise} ref={ref} width={192} height={96} aria-hidden="true" aria-label={siteCopy.archiveTexture} />;
 }
 
-export function ArchivePhoto({ src, alt, sheet = false }: { src: string; alt: string; sheet?: boolean }) {
-  const [failed,setFailed] = useState(false);
-  const image = useRef<HTMLImageElement>(null);
-  const layer = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const img = image.current, canvas = layer.current;
-    if (!sheet || reduced || !img || !canvas) return;
-    const dialog = img.closest("dialog")!;
-    let resolved = false;
-    function update() {
-      if (resolved || !img!.naturalWidth) return;
-      const r = img!.getBoundingClientRect();
-      const distance = Math.max(0,r.top-innerHeight/2,innerHeight/2-r.bottom);
-      if (distance > innerHeight) return;
-      const size = 1 + Math.round(31*Math.min(1,distance/(innerHeight*.45)));
-      resolved = size === 1;
-      canvas!.hidden = resolved;
-      if (resolved) return;
-      canvas!.width = Math.max(1,Math.round(r.width/size));
-      canvas!.height = Math.max(1,Math.round(r.height/size));
-      canvas!.getContext("2d")?.drawImage(img!,0,0,canvas!.width,canvas!.height);
-    }
-    const frame = nextFrame(update);
-    dialog.addEventListener("scroll",update);
-    window.addEventListener("resize",update);
-    img.addEventListener("load",update);
-    return () => {
-      frame?.();
-      dialog.removeEventListener("scroll",update);
-      window.removeEventListener("resize",update);
-      img.removeEventListener("load",update);
-    };
-  },[sheet,reduced,src]);
+export function ArchivePhoto({ photo, date, sheet = false, active = true }: { photo?: LocalPhoto; date?: string; sheet?: boolean; active?: boolean }) {
   return <div className={styles.photo} data-archive-photo="">
-    {!src || src.startsWith(TODO) || failed ? <span>{siteCopy.photoPending}</span> :
-      <><img ref={image} src={src} alt={alt} width={800} height={500} decoding="async" crossOrigin="anonymous" onError={() => setFailed(true)} />
-      <canvas hidden ref={layer} aria-hidden="true" aria-label={siteCopy.archiveDisplay} /></>}
+    {photo ? <DustImage photo={photo} active={active} className={styles.photoMedia} imageProps={{
+      sizes: sheet ? "(max-width: 47.99rem) 100vw, 50vw" : "(max-width: 47.99rem) 100vw, 60vw",
+    }} /> : <>
+      {date && date !== TODO && <p className={styles.photoDate}>{date}</p>}
+      <span className="label" data-tba>{tba()}</span>
+    </>}
+    {!sheet && <canvas hidden data-archive-smear aria-hidden="true" aria-label={siteCopy.archiveDisplay} />}
   </div>;
 }
 
 export function ContactSheet({ edition, close }: { edition: Edition; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const reduced = useReducedMotion();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  function requestClose() {
+    if (reduced || !ref.current?.querySelector("[data-dust-image]")) { close(); return; }
+    if (timer.current !== undefined) return;
+    setLeaving(true);
+    timer.current = setTimeout(close, 450);
+  }
   useEffect(() => {
     const dialog = ref.current!;
     const unlock = lockScroll();
     dialog.showModal();
-    return () => { dialog.close(); unlock(); };
+    return () => { clearTimeout(timer.current); dialog.close(); unlock(); };
   },[]);
   return <dialog ref={ref} className={styles.sheet} data-lenis-prevent aria-labelledby="sheet-title"
-    onCancel={event => {event.preventDefault(); close();}}
+    onCancel={event => {event.preventDefault(); requestClose();}}
     onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); ref.current?.querySelector("button")?.focus(); } }}>
-    <div className={styles.sheetBar}><span>{siteCopy.archive}</span><button autoFocus onClick={close}>{siteCopy.close} ×</button></div>
-    <h2 id="sheet-title" className="display"><small>{edition.year}</small>{edition.name}</h2>
-    <div className={styles.masonry}>{(edition.photos.length ? edition.photos : [TODO]).map((src,i) =>
-      <ArchivePhoto sheet key={i} src={src} alt={edition.name + " · " + (i+1)} />)}</div>
+    <div className={styles.sheetBar}><span>{siteCopy.archive}</span><button autoFocus onClick={requestClose}>{siteCopy.close} ×</button></div>
+    <h2 id="sheet-title" className="display"><small>{edition.year}</small>{edition.title}</h2>
+    <div className={styles.sheetDetails}>
+      {edition.date !== TODO && <p>{edition.date}{edition.time && <> · {edition.time}</>}</p>}
+      {edition.venue !== TODO && <p>{edition.venue}</p>}
+      {edition.description !== TODO && <p>{edition.description}</p>}
+    </div>
+    <div className={styles.masonry}>{edition.photos.length ? edition.photos.map(photo =>
+      <ArchivePhoto sheet active={!leaving} key={photo.base} photo={photo} />) : <ArchivePhoto sheet />}</div>
+    {edition.speakers.length > 0 && <section className={styles.archivedSpeakers} aria-label={siteCopy.navigation.speakers}>
+      <h3 className="label">{siteCopy.navigation.speakers}</h3>
+      {edition.speakers.map(speaker => <figure key={speaker.name}>
+        {speaker.photo && <DustImage active={!leaving} photo={speaker.photo} imageProps={{ sizes: "(max-width: 47.99rem) 30vw, 12vw" }} />}
+        <figcaption>
+          <h4>{speaker.name}</h4>
+          {speaker.role !== TODO && <p>{speaker.role}</p>}
+          {speaker.org !== TODO && <p>{speaker.org}</p>}
+          {speaker.talk !== TODO && <p>{speaker.talk}</p>}
+          {speaker.bio !== TODO && <p>{speaker.bio}</p>}
+        </figcaption>
+      </figure>)}
+    </section>}
   </dialog>;
 }

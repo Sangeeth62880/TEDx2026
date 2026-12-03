@@ -1,0 +1,159 @@
+
+> tedxcusat@0.1.0 verify
+> npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots
+
+
+> tedxcusat@0.1.0 build
+> next build
+
+⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 125ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 346ms
+  Running TypeScript ...
+  Finished TypeScript in 4.9s ...
+  Collecting page data using 4 workers ...
+  Generating static pages using 4 workers (0/3) ...
+✓ Generating static pages using 4 workers (3/3) in 222ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:20692) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 102 tests using 2 workers
+
+(node:20694) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20693) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓    1 [1440] › scripts/finale.spec.ts:11:1 › Finale provides booking status, local time and a route back (2.8s)
+  -    3 [1440] › scripts/finale.spec.ts:41:1 › Finale scroll transitions and booking states
+  ✓    4 [1440] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (452ms)
+  -    5 [1440] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls
+  -    6 [1440] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing
+  ✓    7 [1440] › scripts/foundation.spec.ts:93:1 › the dated archive and the unannounced event have distinct records (7ms)
+  -    8 [1440] › scripts/global.spec.ts:69:1 › primary erodes from both entry sides, reverses and dispatches one press burst
+  -    9 [1440] › scripts/global.spec.ts:130:1 › link slices, nav scrambles and cursor locks the link and media bounds
+  -   10 [1440] › scripts/global.spec.ts:207:1 › scroll tracks HUD frames and enters each text effect once
+  -   11 [1440] › scripts/global.spec.ts:284:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger
+  -   12 [1440] › scripts/global.spec.ts:320:1 › keyboard focus is visible, and reduced motion retains static controls and text
+  -   13 [1440] › scripts/global.spec.ts:349:1 › touch holds the last tap and shows only the mobile section label
+  ✓    2 [1440] › scripts/about.spec.ts:18:1 › T1 and T2 retain the shared canvas from figure to lattice to ruler (4.6s)
+  ✓   15 [1440] › scripts/about.spec.ts:62:1 › observer steadies nearby crosses and discovers the displaced mark (4.4s)
+  ✓   16 [1440] › scripts/about.spec.ts:116:1 › reduced motion keeps static marks, readable words and keyboard discovery (1.7s)
+  ✓   14 [1440] › scripts/journey.spec.ts:7:1 › Journey ruler, missing years and contact sheet (8.1s)
+  ✓   18 [1440] › scripts/polish.spec.ts:7:1 › particle budget reduces a slow two-second window by 25% and excludes a pause (22ms)
+  ✓   19 [1440] › scripts/polish.spec.ts:22:1 › production omits laboratory routes and private preview strings (260ms)
+  ✓   20 [1440] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (1.8s)
+  -   21 [1440] › scripts/polish.spec.ts:75:1 › touch-first rendering keeps WebGL cold until input
+  ✓   22 [1440] › scripts/polish.spec.ts:94:1 › static markup fits the narrow and wide edge states (857ms)
+  ✓   23 [1440] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged (6ms)
+  -   24 [1440] › scripts/shader.spec.ts:166:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks
+  ✓   17 [1440] › scripts/navigation.spec.ts:7:1 › Fixed navigation retracts, follows the scroll and announces anchor arrival (9.4s)
+  ✓   25 [1440] › scripts/shader.spec.ts:248:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it (6.4s)
+  ✓   26 [1440] › scripts/navigation.spec.ts:81:1 › Skip link, header links and the mobile dialog remain keyboard reachable (1.3s)
+  ✓   27 [1440] › scripts/shader.spec.ts:297:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame (1.7s)
+  ✓   29 [1440] › scripts/team.spec.ts:8:1 › Team keeps its image and caption in reduced motion (348ms)
+  ✓   28 [1440] › scripts/speakers.spec.ts:15:1 › T3 and live redacted subjects (4.2s)
+  ✓   30 [1440] › scripts/team.spec.ts:17:1 › Team uploads the real roster to a bounded atlas (2.3s)
+  ✓   31 [1440] › scripts/speakers.spec.ts:55:1 › production bundles exclude the mock roster (100ms)
+(node:20775) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20776) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   33 [1920] › scripts/about.spec.ts:18:1 › T1 and T2 retain the shared canvas from figure to lattice to ruler (7.1s)
+  ✓   32 [1440] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off (8.5s)
+  ✓   34 [1920] › scripts/about.spec.ts:62:1 › observer steadies nearby crosses and discovers the displaced mark (5.1s)
+  ✓   36 [1920] › scripts/about.spec.ts:116:1 › reduced motion keeps static marks, readable words and keyboard discovery (1.9s)
+  ✓   37 [1920] › scripts/finale.spec.ts:11:1 › Finale provides booking status, local time and a route back (1.7s)
+  -   38 [1920] › scripts/finale.spec.ts:41:1 › Finale scroll transitions and booking states
+  ✓   35 [1440] › scripts/loader.spec.ts:63:1 › Act 0 real-time budget and revisit (7.8s)
+  ✓   39 [1920] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (365ms)
+  -   41 [1920] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls
+  -   42 [1920] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing
+  ✓   43 [1920] › scripts/foundation.spec.ts:93:1 › the dated archive and the unannounced event have distinct records (6ms)
+  -   44 [1920] › scripts/global.spec.ts:69:1 › primary erodes from both entry sides, reverses and dispatches one press burst
+  -   45 [1920] › scripts/global.spec.ts:130:1 › link slices, nav scrambles and cursor locks the link and media bounds
+  -   46 [1920] › scripts/global.spec.ts:207:1 › scroll tracks HUD frames and enters each text effect once
+  -   47 [1920] › scripts/global.spec.ts:284:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger
+  -   48 [1920] › scripts/global.spec.ts:320:1 › keyboard focus is visible, and reduced motion retains static controls and text
+  -   49 [1920] › scripts/global.spec.ts:349:1 › touch holds the last tap and shows only the mobile section label
+  ✓   40 [1440] › scripts/loader.spec.ts:114:1 › reduced motion fades for 600ms without drawing dust (811ms)
+(node:20828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   50 [1920] › scripts/journey.spec.ts:7:1 › Journey ruler, missing years and contact sheet (8.3s)
+  -   52 [1920] › scripts/polish.spec.ts:7:1 › particle budget reduces a slow two-second window by 25% and excludes a pause
+  -   53 [1920] › scripts/polish.spec.ts:22:1 › production omits laboratory routes and private preview strings
+  ✓   54 [1920] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (1.7s)
+  -   55 [1920] › scripts/polish.spec.ts:75:1 › touch-first rendering keeps WebGL cold until input
+  -   56 [1920] › scripts/polish.spec.ts:94:1 › static markup fits the narrow and wide edge states
+  -   57 [1920] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged
+  -   58 [1920] › scripts/shader.spec.ts:166:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks
+  -   59 [1920] › scripts/shader.spec.ts:248:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it
+  -   60 [1920] › scripts/shader.spec.ts:297:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame
+  ✓   51 [1920] › scripts/navigation.spec.ts:7:1 › Fixed navigation retracts, follows the scroll and announces anchor arrival (10.4s)
+  ✓   62 [1920] › scripts/navigation.spec.ts:81:1 › Skip link, header links and the mobile dialog remain keyboard reachable (1.6s)
+  ✓   63 [1920] › scripts/team.spec.ts:8:1 › Team keeps its image and caption in reduced motion (242ms)
+  ✓   61 [1920] › scripts/speakers.spec.ts:15:1 › T3 and live redacted subjects (4.4s)
+  -   65 [1920] › scripts/speakers.spec.ts:55:1 › production bundles exclude the mock roster
+  ✓   64 [1920] › scripts/team.spec.ts:17:1 › Team uploads the real roster to a bounded atlas (1.5s)
+(node:20847) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   67 [390] › scripts/about.spec.ts:18:1 › T1 and T2 retain the shared canvas from figure to lattice to ruler (2.9s)
+  ✓   68 [390] › scripts/about.spec.ts:62:1 › observer steadies nearby crosses and discovers the displaced mark (1.0s)
+  ✓   69 [390] › scripts/about.spec.ts:116:1 › reduced motion keeps static marks, readable words and keyboard discovery (1.9s)
+  ✓   70 [390] › scripts/finale.spec.ts:11:1 › Finale provides booking status, local time and a route back (1.8s)
+  -   71 [390] › scripts/finale.spec.ts:41:1 › Finale scroll transitions and booking states
+  ✓   72 [390] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (235ms)
+  -   73 [390] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls
+  -   74 [390] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing
+  ✓   75 [390] › scripts/foundation.spec.ts:93:1 › the dated archive and the unannounced event have distinct records (11ms)
+  -   76 [390] › scripts/global.spec.ts:69:1 › primary erodes from both entry sides, reverses and dispatches one press burst
+  -   77 [390] › scripts/global.spec.ts:130:1 › link slices, nav scrambles and cursor locks the link and media bounds
+  -   78 [390] › scripts/global.spec.ts:207:1 › scroll tracks HUD frames and enters each text effect once
+  -   79 [390] › scripts/global.spec.ts:284:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger
+  -   80 [390] › scripts/global.spec.ts:320:1 › keyboard focus is visible, and reduced motion retains static controls and text
+  -   81 [390] › scripts/global.spec.ts:349:1 › touch holds the last tap and shows only the mobile section label
+  ✓   66 [1920] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off (9.9s)
+  ✓   82 [390] › scripts/journey.spec.ts:7:1 › Journey ruler, missing years and contact sheet (5.2s)
+  ✓   84 [390] › scripts/navigation.spec.ts:7:1 › Fixed navigation retracts, follows the scroll and announces anchor arrival (3.7s)
+  ✓   83 [1920] › scripts/loader.spec.ts:63:1 › Act 0 real-time budget and revisit (7.8s)
+  ✓   85 [390] › scripts/navigation.spec.ts:81:1 › Skip link, header links and the mobile dialog remain keyboard reachable (1.1s)
+  -   87 [390] › scripts/polish.spec.ts:7:1 › particle budget reduces a slow two-second window by 25% and excludes a pause
+  -   88 [390] › scripts/polish.spec.ts:22:1 › production omits laboratory routes and private preview strings
+  ✓   86 [1920] › scripts/loader.spec.ts:114:1 › reduced motion fades for 600ms without drawing dust (1.3s)
+(node:20894) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -   90 [390] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged
+  -   91 [390] › scripts/shader.spec.ts:166:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks
+  -   92 [390] › scripts/shader.spec.ts:248:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it
+  -   93 [390] › scripts/shader.spec.ts:297:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame
+  ✓   89 [390] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (1.6s)
+  ✓   95 [390] › scripts/polish.spec.ts:75:1 › touch-first rendering keeps WebGL cold until input (612ms)
+  -   96 [390] › scripts/polish.spec.ts:94:1 › static markup fits the narrow and wide edge states
+  ✓   97 [390] › scripts/team.spec.ts:8:1 › Team keeps its image and caption in reduced motion (234ms)
+  ✓   98 [390] › scripts/team.spec.ts:17:1 › Team uploads the real roster to a bounded atlas (958ms)
+(node:20903) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -   99 [390] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off
+  -  100 [390] › scripts/loader.spec.ts:63:1 › Act 0 real-time budget and revisit
+  ✓   94 [390] › scripts/speakers.spec.ts:15:1 › T3 and live redacted subjects (3.4s)
+  -  102 [390] › scripts/speakers.spec.ts:55:1 › production bundles exclude the mock roster
+  ✓  101 [390] › scripts/loader.spec.ts:114:1 › reduced motion fades for 600ms without drawing dust (1.8s)
+
+  48 skipped
+  54 passed (1.4m)

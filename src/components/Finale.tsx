@@ -4,48 +4,41 @@ import { nextFrame } from "@/lib/scroll";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { documentBox } from "@/lib/documentBox";
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { artwork, content, siteCopy, TODO, tba, type EventStatus, type MerchItem } from "@/content/content";
-import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
+import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { finaleProgress } from "@/lib/finale";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
-import { Corners } from "./global/Cursor";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
+import { DustImage } from "./DustImage";
 import { LatticeMark } from "./LatticeMark";
 import styles from "./finale.module.css";
 
 const available = (value?: string): value is string => Boolean(value && !value.startsWith(TODO));
-const merchandise = content.merch.filter(item => available(item.name));
-const storeUrl = available(content.merchUrl) ? content.merchUrl : content.merch.find(item => available(item.url))?.url;
+const merchandise = content.merch;
 
 function Specimen({ item, index, count }: { item: MerchItem; index: number; count: number }) {
-  const active = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => () => active.current?.(), []);
+  const [alternateVisible, setAlternateVisible] = useState(false);
   const [photo, alternate] = item.images;
-  const caption = <span className={styles.caption}>
-    <span>{item.name}</span><span>{tba(item.price)}</span>
-    <span>{String(index + 1).padStart(2, "0")}/{String(count).padStart(2, "0")}</span>
-  </span>;
-  const media = <span className={styles.media}
-    onPointerEnter={event => {
-      if (!available(alternate) || event.pointerType === "touch" || !canHoverWithMotion()) return;
-      const node = event.currentTarget;
-      const settle = () => { node.removeAttribute("data-slicing"); active.current?.(); active.current = undefined; };
-      active.current = claimAnomaly(motionPriority.interaction, settle);
-      if (active.current) node.dataset.slicing = "";
-    }}
-    onPointerLeave={event => { event.currentTarget.removeAttribute("data-slicing"); active.current?.(); active.current = undefined; }}
-    onAnimationEnd={event => { event.currentTarget.removeAttribute("data-slicing"); active.current?.(); active.current = undefined; }}>
-    {available(photo) ? <img src={photo} alt={item.name} width={800} height={640} loading="lazy" decoding="async" /> : <span className="label">{siteCopy.photoPending}</span>}
-    {available(alternate) && <span className={styles.alternate} aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => <span key={i} style={{ clipPath: `inset(${20 * i}% 0 ${80 - 20 * i}% 0)` }}>
-        <img src={alternate} alt="" width={800} height={640} loading="lazy" decoding="async" />
-      </span>)}
-    </span>}
-  </span>;
-  return <figure>{available(item.url) ? <a href={item.url} data-cursor="media" data-cursor-label={siteCopy.view} className={styles.specimenLink}>
-    {media}</a> : media}<figcaption>{caption}</figcaption></figure>;
+  const sizes = "(max-width: 47.99rem) 100vw, 50vw";
+  return <figure>
+    <a href={item.url} aria-label={`${item.name} · ${siteCopy.viewDetails}`} data-cursor="media" data-cursor-label={siteCopy.view}
+      className={styles.specimenLink}
+      onPointerEnter={event => { if (event.pointerType !== "touch") setAlternateVisible(true); }}
+      onPointerLeave={() => setAlternateVisible(false)} onFocus={() => setAlternateVisible(true)} onBlur={() => setAlternateVisible(false)}>
+      <div className={styles.media}>
+        <DustImage photo={photo} fit="contain" className={styles.productImage} imageProps={{ sizes }} />
+        {alternate && <DustImage photo={alternate} fit="contain" className={styles.productImage}
+          transition="interaction" active={alternateVisible} imageProps={{ sizes, alt: "" }} />}
+      </div>
+    </a>
+    <figcaption className={styles.caption}>
+      <span>{item.name}</span><span>{item.price}</span>
+      <span>{String(index + 1).padStart(2, "0")}/{String(count).padStart(2, "0")}</span>
+      <p>{item.sizes.join(" · ")}</p>
+    </figcaption>
+  </figure>;
 }
 
 function KochiTime() {
@@ -67,7 +60,7 @@ function KochiTime() {
 }
 
 export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
-  const { event, contact } = content;
+  const { event, contact, footer: archiveFooter } = content;
   const tickets = useRef<HTMLElement>(null);
   const footer = useRef<HTMLElement>(null);
   const store = useRef<HTMLElement>(null);
@@ -204,10 +197,9 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
       <h2 className="label" id="store-heading">{siteCopy.specimens}</h2>
       {merchandise.length ? <div className={styles.specimens}>{merchandise.map((item, i) =>
         <Specimen key={i} item={item} index={i} count={merchandise.length} />)}</div> :
-        <div className={styles.merchBlock}>{storeUrl ? <TextLink href={storeUrl}>{siteCopy.merch}</TextLink> :
-          <p>{siteCopy.merch}<small className="label">{tba()}</small></p>}</div>}
+        <div className={styles.merchBlock}>{<TextLink href={content.merchUrl}>{siteCopy.merch}</TextLink>}</div>}
     </section>
-    {storeUrl && <a className={`label ${styles.chip}`} href={storeUrl}><Corners />{siteCopy.merchLive}</a>}
+
     <div className={styles.scanline} ref={scanline} hidden aria-hidden="true" />
     <section id="tickets" ref={tickets} tabIndex={-1} className={styles.tickets} aria-labelledby="tickets-heading"
       data-hud-index="07" data-hud-name={siteCopy.resolve} data-ticket-status={status}>
@@ -216,23 +208,41 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         <h2 className={styles.sr} id="tickets-heading">{siteCopy.navigation.tickets}</h2>
         <dl className={`label ${styles.metadata}`}>
           {[[siteCopy.date, event.date], [siteCopy.venue, event.venue], [siteCopy.time, event.time || TODO]].map(([name, value]) =>
-            <div key={name}><dt>{name}</dt><dd>{tba(value)}</dd></div>)}
+            <div key={name}><dt>{name}</dt><dd data-tba={tba(value) === "TBA" || undefined}>{tba(value)}</dd></div>)}
         </dl>
         {status === "open" ? <div id="ticket-border"><PrimaryButton wide href={ticketHref} onClick={reserve}>{siteCopy.reserve}</PrimaryButton></div> :
           status === "soldout" ? <div id="ticket-border"><PrimaryButton wide disabled>{siteCopy.soldOut}</PrimaryButton></div> :
             <div className={styles.pending} id="ticket-border">
-              <p>{siteCopy.bookingSoon}</p><TextLink href={`mailto:${contact.email}`}>{siteCopy.notify}</TextLink>
+              <p>{siteCopy.bookingSoon}</p><span className="label" data-tba>{tba(event.status)}</span>
             </div>}
       </div>
     </section>
     <footer id="footer" ref={footer} className={styles.footer} data-hud-index="08" data-hud-name={siteCopy.restored}>
-      <address className={styles.contact}>
-        <TextLink href={`mailto:${contact.email}`}>{contact.email}</TextLink>
+      <div className={styles.archiveFooter}>
         <div>
-          {[[siteCopy.instagram, contact.instagram], [siteCopy.linkedin, contact.linkedin]].map(([label, url]) =>
-            available(url) ? <TextLink key={label} href={url}>{label}</TextLink> : <span className={styles.pendingContact} key={label}>{label} <small>{tba()}</small></span>)}
+          <h2>{archiveFooter.contactHeading}</h2>
+          <p className="label">{archiveFooter.contactLabel}</p>
+          <address>
+            {contact.people.map(person => <div key={person.href}>
+              <p>{person.name}</p>
+              <p>{person.role}</p>
+              <TextLink href={person.href}>{person.phone}</TextLink>
+            </div>)}
+          </address>
         </div>
-      </address>
+        <div>
+          <h2>{archiveFooter.venueHeading}</h2>
+          <p className="label">{content.editions.at(-1)?.title}</p>
+          <p>{archiveFooter.venue.address}</p>
+          <p>{archiveFooter.venue.parking}</p>
+          <TextLink href={archiveFooter.venue.mapUrl}>{archiveFooter.venue.name}</TextLink>
+        </div>
+      </div>
+      <div className={styles.footerSocial}>
+        <p className="label">{archiveFooter.copyright}</p>
+        <div><p className="label">{archiveFooter.socialHeading}</p>
+        {contact.socials.map(link => <TextLink key={link.url} href={link.url}>{link.label}</TextLink>)}</div>
+      </div>
       <div className={styles.footerField} id="footer-lattice" aria-hidden="true"><LatticeMark cols={24} rows={5} /></div>
       <div className={`label ${styles.footerRow}`}><KochiTime /><TextLink href="#hero" onClick={back}>{siteCopy.backToTop}</TextLink></div>
       <p className={styles.licence}>{siteCopy.licence}</p>

@@ -118,3 +118,5 @@ body:has([data-site-header]) #hero { scroll-margin-top: var(--masthead-height); 
   pointer-events: none;
   contain: layout paint style;
 }
+
+[data-tba] { color: var(--muted); font-family: var(--font-mono), monospace; }

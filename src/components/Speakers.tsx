@@ -11,7 +11,7 @@ import { scrambleText } from "@/lib/scramble";
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SubjectPortrait } from "./SubjectPortrait";
+import { DustImage } from "./DustImage";
 import { TextLink } from "./global/Links";
 import styles from "./speakers.module.css";
 
@@ -99,7 +99,7 @@ function SubjectDialog({ current, next, close, navigate }: {
       <button type="button" autoFocus onClick={close}>{siteCopy.close} ×</button>
     </header>
     <div className={styles.subjectView}>
-      <SubjectPortrait key={current.id} src={speaker.photo} className={styles.subjectPhoto} />
+      {speaker.photo && <DustImage key={current.id} photo={speaker.photo} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" />}
       <div className={styles.subjectCopy}>
         <p className="label">{tba([speaker.role, speaker.org].filter(Boolean).map(value => tba(value)).join(" / "))}</p>
         <h2 className={styles.subjectName} id="subject-title"><FitName name={tba(speaker.name)} /></h2>
@@ -255,7 +255,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     previewPoint.current = { x: event.clientX, y: event.clientY };
   }
   function show(subject: Subject) {
-    if (!current && hasFinePointer() && !prefersReducedMotion() && innerWidth >= 768) setPreview({ subject, leaving: false });
+    if (subject.speaker.photo && !current && hasFinePointer() && !prefersReducedMotion() && innerWidth >= 768) setPreview({ subject, leaving: false });
   }
   function hide(subject: Subject) {
     setPreview(value => value?.subject.id === subject.id ? { ...value, leaving: true } : value);
@@ -293,7 +293,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     {pending && <p className={`label ${styles.status}`}>{tba(siteCopy.lineupStatus)}</p>}
     {preview && !current && !reduced && createPortal(
       <div ref={floating} className={styles.preview} aria-hidden="true">
-        <SubjectPortrait key={preview.subject.id} src={preview.subject.speaker.photo} leaving={preview.leaving} onExit={() => setPreview(undefined)} />
+        {preview.subject.speaker.photo && <DustImage key={preview.subject.id} photo={preview.subject.speaker.photo} className={styles.portrait} transition="interaction" active={!preview.leaving} onExit={() => setPreview(undefined)} />}
       </div>, document.body)}
     {current && createPortal(
       <SubjectDialog current={current} next={next} close={close} navigate={subject => {

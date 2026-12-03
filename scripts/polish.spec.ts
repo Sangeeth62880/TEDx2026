@@ -24,9 +24,10 @@ test("production omits laboratory routes and private preview strings", async ({ 
   for (const route of ["/lab/global", "/lab/type", "/lab/tokens"]) {
     expect((await request.get(route)).status()).toBe(404);
   }
-  const html = await (await request.get("/?debug=hero&team=40&speakers=mock&status=open")).text();
+  const html = await (await request.get("/?debug=hero&status=open")).text();
   expect(html).toContain('id="theme"');
   expect(html).toContain('data-ticket-status="soon"');
+  expect(html).not.toContain("TODO");
   for (const directory of [".next/server/app", ".next/static/chunks"]) {
     const entries = await readdir(directory, { recursive: true, withFileTypes: true });
     for (const entry of entries) {
@@ -68,7 +69,7 @@ test("reduced motion keeps a static hero, live loader status and keyboard access
     seen.add(target);
     if (target === "footer") break;
   }
-  expect([...seen], info.project.name).toEqual(expect.arrayContaining(["journey", "tickets", "footer"]));
+  expect([...seen], info.project.name).toEqual(expect.arrayContaining(["journey", "footer"]));
 });
 
 test("touch-first rendering keeps WebGL cold until input", async ({ page, isMobile }) => {

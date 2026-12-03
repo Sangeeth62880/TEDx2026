@@ -13,7 +13,7 @@ test("Finale provides booking status, local time and a route back", async ({ pag
   await page.goto(production ? "/?status=open" : "/");
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
   await expect(page.locator("#tickets")).toHaveAttribute("data-ticket-status", "soon");
-  await expect(page.getByRole("link", { name: siteCopy.notify })).toHaveAttribute("href", /^mailto:/);
+  await expect(page.locator("#ticket-border").getByText("TBA", { exact: true })).toBeVisible();
   const clock = page.locator("#footer time");
   const initial = await clock.getAttribute("datetime");
   await expect(clock).not.toHaveAttribute("datetime", initial!);
@@ -42,7 +42,7 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
   test.skip(production, "The status preview is development only.");
   test.setTimeout(150000);
   const path = (file: string) => join(output, info.project.name, file + ".jpg");
-  await page.goto("/?team=live&status=open");
+  await page.goto("/?status=open");
   if (info.project.name === "390") await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 20000 });
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
@@ -77,11 +77,11 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
   }
 
   for (const status of ["soon", "soldout"]) {
-    await page.goto("/?team=live&status=" + status);
+    await page.goto("/?status=" + status);
     await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
     await expect(page.locator("#tickets")).toHaveAttribute("data-ticket-status", status);
     await place(page, "#tickets", .01);
-    const action = status === "soon" ? page.getByRole("link", { name: siteCopy.notify }) : page.getByRole("button", { name: siteCopy.soldOut });
+    const action = status === "soon" ? page.locator("#ticket-border").getByText("TBA", { exact: true }) : page.getByRole("button", { name: siteCopy.soldOut });
     if (status === "soldout") await expect(action).toBeDisabled();
     if (info.project.name !== "390") await action.hover();
     await page.screenshot({ path: path(status) });

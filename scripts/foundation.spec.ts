@@ -5,7 +5,7 @@ test("home serves the hero and its metadata with three local font preloads", asy
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("heading", { name: content.event.title, level: 1 })).toBeVisible();
-  await expect(page.locator("#hero").getByText(tba(), { exact: true })).toHaveCount(2);
+  await expect(page.locator("#hero").getByText(`DATE ${tba()}`, { exact: true })).toBeVisible();
   if (isMobile) await expect(page.locator("[data-hero-fallback] img")).toBeVisible();
   else await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   await expect(page.locator('a[href^="/lab"]')).toHaveCount(0);
@@ -90,20 +90,14 @@ test("token lab renders the palette, type scale and spacing", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
 });
 
-test("event content is limited to the approved copy and TODO values", () => {
-  expect(content.event).toEqual({ title: "ANOMALY", date: TODO, venue: TODO, status: TODO, ticketUrl: TODO });
-  expect(content.about.statement).toBe(
-    "TEDxCUSAT is an independently organized TEDx event at Cochin University of Science and Technology. With ANOMALY, we’re exploring what becomes visible when familiar patterns break.",
-  );
-  expect(content.editions.map(({ year, name, theme }) => [year, theme === TODO ? name : `${name}: ${theme}`])).toEqual([
-    [2019, "Un-Quintessential"],
-    [2021, "Pause. Reset. Restart."],
-    [2022, "Transcendence: Beyond All Bounds"],
-    [2023, "Divergence: Reframing Radicals"],
-    [2024, "Kaleidoscope: Alchemy of Voices"],
-    [2026, "Genesis: From Concept to Impact"],
-  ]);
-  expect(content.editions.every(({ photos }) => photos.length === 1 && photos[0] === TODO)).toBe(true);
-  expect([content.speakers, content.team, content.merch]).toEqual([[], [], []]);
-  expect(content.contact).toEqual({ email: "outreach@tedxcusat.in", instagram: TODO, linkedin: TODO });
+test("the dated archive and the unannounced event have distinct records", () => {
+  expect(content.event).toMatchObject({
+    title: "ANOMALY", year: TODO, date: TODO, venue: TODO, status: TODO, ticketUrl: TODO,
+  });
+  expect(content.editions.map(({ year }) => year)).toEqual([2019, 2021, 2022, 2023, 2024, 2026]);
+  expect(content.editions.at(-1)).toMatchObject({ name: "Genesis", date: "Saturday, January 31, 2026" });
+  expect(content.speakers).toEqual([]);
+  expect(content.editions[4].speakers).toHaveLength(6);
+  expect(content.team).toHaveLength(28);
+  expect(content.merch.map(product => product.price)).toEqual(["₹369", "₹749"]);
 });

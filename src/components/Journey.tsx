@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { content, siteCopy, TODO, tba, type Edition } from "@/content/content";
+import { content, siteCopy, tba, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
@@ -14,9 +14,12 @@ import { TextLink } from "./global/Links";
 import { ArchivePhoto, ContactSheet, Noise } from "./ArchiveMedia";
 import styles from "./journey.module.css";
 
-const years = Array.from({length:8},(_,i) => 2019+i);
-const last = years.length-1;
-const editions = years.map(year => content.editions.find(edition => edition.year === year));
+const firstYear = Math.min(...content.editions.map(edition => edition.year));
+const latestYear = Math.max(...content.editions.map(edition => edition.year));
+const archiveYears = Array.from({ length: latestYear - firstYear + 1 }, (_, index) => firstYear + index);
+const years = [...archiveYears.map(String), tba(String(content.event.year))];
+const last = years.length - 1;
+const editions = archiveYears.map(year => content.editions.find(edition => edition.year === year));
 function puff(x: number,y: number,count: number) {
   window.dispatchEvent(new CustomEvent("dust:burst",{detail:{x,y,count}}));
 }
@@ -54,7 +57,10 @@ export function Journey() {
       if (!entered || !images.length || !getQuality().sections) return;
       const batch = images;
       const { createJourneySmear } = await import("@/gl/JourneySmear");
-      await Promise.all(batch.map(image => image.decode().catch(() => {})));
+      await Promise.all(batch.map(image => {
+        image.loading = "eager";
+        return image.decode().catch(() => {});
+      }));
       if (disposed || batch !== images || pending !== undefined) return;
       const upload = () => {
         pending = undefined;
@@ -120,7 +126,7 @@ export function Journey() {
         if (pinned && previous !== -1 && previous !== index && !inSheet) {
           const direction = Math.sign(index-previous);
           for (let i=previous+direction; direction*(i-index)<=0; i+=direction) {
-            if (editions[i]) continue;
+            if (i === last || editions[i]) continue;
             held = i;
             until = performance.now()+300;
             const ruler = dock.getBoundingClientRect();
@@ -143,7 +149,7 @@ export function Journey() {
           head.current!.style.transform = `translate3d(${position / last * dockWidth}px,0,0)`;
           lastPosition = position;
         }
-        const code = years[current]+":"+String(Math.floor((position-current)*24)).padStart(2,"0");
+        const code = current === last ? years[last] : years[current] + ":" + String(Math.floor((position-current)*24)).padStart(2,"0");
         if (output.current!.value !== code && (time - lastCode >= 1 / 12 || root.dataset.year !== String(years[current]))) {
           output.current!.value = code;
           lastCode = time;
@@ -152,7 +158,8 @@ export function Journey() {
         if (shown !== animated) { shown = animated; setActive(animated); }
         if (root.dataset.year !== String(years[current])) root.dataset.year = String(years[current]);
         for (const img of images) {
-          const canvas = img.nextElementSibling as HTMLCanvasElement;
+          const canvas = img.closest("[data-archive-photo]")?.querySelector<HTMLCanvasElement>("[data-archive-smear]");
+          if (!canvas) continue;
           if (!getQuality().sections || intensity < .006) {
             canvas.hidden = true;
             continue;
@@ -201,16 +208,16 @@ export function Journey() {
       {years.map((year,i) => {
         const edition = editions[i], final = i===last;
         const name = final ? content.event.title : edition?.name ?? siteCopy.gap;
-        return <article key={year} className={styles.frame} data-frame={year} data-gap={!edition || undefined}
+        return <article key={year} className={styles.frame} data-frame={year} data-gap={(!edition && !final) || undefined}
           data-cursor="media" data-cursor-label={siteCopy.view}>
           <div className={styles.year}>{year}</div>
           <div className={styles.images} data-archive-terminal={final || undefined}>
             {!edition || final ? <Noise active={active===i} final={final} /> :
-              (edition.photos.length ? edition.photos : [TODO]).slice(0,3).map((src,j) =>
-                <ArchivePhoto key={j} src={src} alt={name+" · "+(j+1)} />)}
+              edition.photos.length ? <ArchivePhoto photo={edition.photos[0]} /> :
+                <ArchivePhoto date={edition.date} />}
           </div>
           <div className={styles.caption}><h3 className="display">{name}</h3>
-            {edition && <p>{tba(final ? content.event.date : edition.theme)}</p>}
+            {(edition || final) && <p data-tba={tba(final ? content.event.date : edition?.theme) === "TBA" || undefined}>{tba(final ? content.event.date : edition?.theme)}</p>}
             {final && <TextLink href="#tickets">{siteCopy.navigation.tickets}</TextLink>}
           </div>
           {edition && <button className={styles.hit} aria-label={siteCopy.view+" "+year+" "+name}
@@ -220,15 +227,15 @@ export function Journey() {
               if (t && e.currentTarget.matches(":focus-visible") && e.currentTarget !== opener.current)
                 window.scrollTo(0,t.start+(t.end-t.start)*i/last);
             }}
-            onClick={e => open(final ? {...edition,name} : edition,e.currentTarget)} />}
+            onClick={e => open(edition,e.currentTarget)} />}
         </article>;
       })}
     </div></div>
     <div className={styles.transport}>
       <div id="ruler-dock" className={styles.dock}>
-        {years.map((year,i) => <div key={year} className={styles.tick} style={{left:i/last*100+"%"}}>
+        {years.map((year,i) => <div key={year} className={styles.tick} style={{left:i/last*100+"%", "--tick-width": 100/last+"%"} as CSSProperties}>
           <span>{year}</span>{i<last && <i />}</div>)}
-        <div className={styles.head} ref={head}><output ref={output}>2019:00</output></div>
+        <div className={styles.head} ref={head}><output ref={output}>{years[0]}:00</output></div>
       </div>
     </div>
     <div className={styles.mobileHead} aria-hidden="true" />

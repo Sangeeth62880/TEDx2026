@@ -1,13 +1,11 @@
-import Image from "next/image";
 import { Finale } from "@/components/Finale";
-import { MobileMenu } from "@/components/MobileMenu";
+import { SiteHeader } from "@/components/SiteHeader";
 import { Team } from "@/components/Team";
 import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
-import { NavLink, TextLink } from "@/components/global/Links";
-import { PrimaryButton } from "@/components/global/PrimaryButton";
+import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, type EventStatus, type Speaker } from "@/content/content";
 import styles from "./foundation.module.css";
 
@@ -43,22 +41,11 @@ export default async function Home({
   const statusPreview = process.env.NODE_ENV === "development" &&
     (params.status === "soon" || params.status === "open" || params.status === "soldout") ? params.status as EventStatus : undefined;
   const { event } = content;
-  const { about, speakers, tickets } = siteCopy.navigation;
 
-  return (
+  return <>
+    <SiteHeader />
     <main>
       <div className={styles.page}>
-        <header className={styles.masthead}>
-          <a href="/" aria-label={artwork.logo.alt}>
-            <Image {...artwork.logo} className={styles.logo} unoptimized />
-          </a>
-          <nav className={styles.nav} aria-label={siteCopy.navigation.label}>
-            <NavLink href="#about" index="01">{about}</NavLink>
-            <NavLink href="#speakers" index="02">{speakers}</NavLink>
-            <PrimaryButton href="#tickets">{tickets}</PrimaryButton>
-          </nav>
-          <MobileMenu />
-        </header>
         <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.theme} {event.title}</span>
@@ -82,5 +69,5 @@ export default async function Home({
         <Finale statusPreview={statusPreview} />
       </div>
     </main>
-  );
+  </>;
 }

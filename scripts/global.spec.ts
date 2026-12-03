@@ -280,6 +280,11 @@ test("scroll tracks HUD frames and enters each text effect once", async ({ page 
 
 test("Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger", async ({ page, isMobile }) => {
   test.skip(isMobile, "Touch uses the native scroller.");
+  await page.addInitScript(() => {
+    window.addEventListener("anchor:arrive", (event) => {
+      document.documentElement.dataset.testAnchor = (event as CustomEvent<HTMLElement>).detail.id;
+    });
+  });
   await boot(page);
   const action = page.getByRole("link", { name: copy.scrollToMotion });
   const velocity = page.locator("[data-scroll-velocity] > span");
@@ -299,7 +304,12 @@ test("Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigge
   await page.clock.runFor(380);
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.querySelector("#motion")!.getBoundingClientRect().top)).toBeGreaterThan(150);
-  await page.clock.runFor(1250);
+  // Advance the virtual clock until Lenis completes, then run the HUD cue.
+  await expect.poll(async () => {
+    await page.clock.runFor(180);
+    return page.locator("html").getAttribute("data-test-anchor");
+  }, { timeout: 15_000 }).toBe("motion");
+  await page.clock.runFor(320);
   await expect(page.locator("[data-hud-section]")).toHaveText("03 / MOTION");
   await expect(page.locator("#motion")).toBeFocused();
 });

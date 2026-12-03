@@ -11,6 +11,7 @@
 
   --grid-columns: 12;
   --gutter: 3rem;
+  --masthead-height: 5rem;
   --space-1: .25rem;
   --space-2: .5rem;
   --space-3: .75rem;
@@ -107,3 +108,10 @@ body::before, body::after {
 }
 body::before { background: #050405; }
 body::after { background: radial-gradient(ellipse at 50% 39%, rgb(224 45 45 / .08), transparent 64%); }
+
+
+body:has([data-site-header]) [data-hud-name][id] { scroll-margin-top: calc(var(--masthead-height) + 1px); }
+body:has([data-site-header]) #hero { scroll-margin-top: var(--masthead-height); }
+@media (max-width: 55.99rem) {
+  :root { --masthead-height: 4.25rem; }
+}

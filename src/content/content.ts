@@ -116,6 +116,7 @@ export const siteCopy = {
     team: "Team",
     store: "Store",
     menu: "Menu",
+    skip: "Skip to content",
   },
   baseline: "02 - BASELINE",
   baselineName: "BASELINE",
@@ -161,6 +162,15 @@ export const siteCopy = {
   date: "Date",
   venue: "Venue",
 };
+
+export const navigationSections = [
+  ["about", siteCopy.navigation.about],
+  ["speakers", siteCopy.navigation.speakers],
+  ["journey", siteCopy.navigation.journey],
+  ["team", siteCopy.navigation.team],
+  ["store", siteCopy.navigation.store],
+  ["tickets", siteCopy.navigation.tickets],
+] as const;
 
 export const labCopy = {
   typeTitle: "Type lab",

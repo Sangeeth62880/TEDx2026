@@ -15,10 +15,11 @@ type PrimaryProps = {
   href?: string;
   disabled?: boolean;
   wide?: boolean;
+  active?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
-export function PrimaryButton({ children, href, disabled, wide = false, onClick }: PrimaryProps) {
+export function PrimaryButton({ children, href, disabled, wide = false, active = false, onClick }: PrimaryProps) {
   const control = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const shutter = useRef<HTMLSpanElement>(null);
@@ -180,7 +181,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, onClick 
   );
 
   return href && !disabled ? (
-    <a href={href} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
+    <a href={href} aria-current={active ? "location" : undefined} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
       {content}
     </a>
   ) : (

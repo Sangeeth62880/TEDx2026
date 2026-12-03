@@ -141,7 +141,7 @@ export function Team({ members }: { members: TeamMember[] }) {
     };
   }, [members, reduced]);
   const roster = members.length ? members : [{ name: TODO, role: TODO, photo: TODO }];
-  return <section id="team" className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
+  return <section id="team" tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
     <h2 id="team-heading" className="label">{siteCopy.observers}</h2>
     <div ref={grid} className={styles.grid}>
       {roster.map(({ name, role, photo }, i) => {

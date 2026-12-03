@@ -1,7 +1,7 @@
 .mobile { display: none; }
-@media (max-width:47.99rem) {
+@media (max-width:55.99rem) {
   .mobile { display: block; }
-  .mobile button { padding: .55rem .8rem; color: var(--ink); background: var(--bg); border: 1px solid var(--hair); font-size: .75rem; }
+  .mobile button { min-height: 44px; padding: .55rem .8rem; color: var(--ink); background: var(--bg); border: 1px solid var(--hair); font-size: .75rem; }
 }
 .dialog { max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; border: 0; color: var(--ink); background: var(--bg); padding: var(--gutter); }
 .dialog[open] { display: grid; align-content: center; min-height: 100%; }

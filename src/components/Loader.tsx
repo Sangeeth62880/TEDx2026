@@ -37,7 +37,7 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
   useEffect(() => {
     if (done) return;
     const unlock = lockScroll();
-    const nodes = document.querySelectorAll<HTMLElement>("main header, #hero, main > div:nth-child(2)");
+    const nodes = document.querySelectorAll<HTMLElement>("[data-site-header], #hero, main > div:nth-child(2)");
     nodes.forEach(node => node.inert = true);
     return () => { unlock(); nodes.forEach(node => node.inert = false); };
   }, [done]);

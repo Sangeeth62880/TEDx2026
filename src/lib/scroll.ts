@@ -86,13 +86,31 @@ export function connectGlobalMotion() {
   };
 }
 
+export function navigationEase(t: number) {
+  if (t <= 0 || t >= 1) return t;
+  // Solve x on the cubic Bézier before reading its y coordinate.
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const u = (lo + hi) / 2, v = 1 - u;
+    const x = 3 * v * v * u * .76 + 3 * v * u * u * .24 + u ** 3;
+    if (x < t) lo = u; else hi = u;
+  }
+  const u = (lo + hi) / 2;
+  return u * u * (3 - 2 * u);
+}
+
 export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
+  const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
   if (!lenis || prefersReducedMotion()) {
     if (motion?.toTop) window.scrollTo({ top: 0, behavior: "instant" });
     else element.scrollIntoView({ behavior: "instant" });
+    arrive();
     return;
   }
-  lenis.scrollTo(motion?.toTop ? 0 : element, motion ?? { duration: 1.4, easing: gsap.parseEase("power3.inOut") });
+  lenis.scrollTo(motion?.toTop ? 0 : element, {
+    ...(motion ?? { duration: 1.4, easing: navigationEase }),
+    onComplete: arrive,
+  });
 }
 
 export function lockScroll() {

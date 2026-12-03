@@ -27,13 +27,13 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
     let activeName = sectionName.textContent;
     let stopScramble: (() => void) | undefined;
 
-    function setSection(section: HTMLElement) {
+    function setSection(section: HTMLElement, arrived = false) {
       const next = section.dataset.hudName?.toUpperCase();
-      if (!next || next === activeName) return;
+      if (!next || (next === activeName && !arrived)) return;
       activeName = next;
       sectionIndex.textContent = section.dataset.hudIndex ?? "";
       stopScramble?.();
-      const priority = section.hasAttribute("data-hud-reveal") ? motionPriority.reveal : motionPriority.hud;
+      const priority = arrived ? motionPriority.interaction : section.hasAttribute("data-hud-reveal") ? motionPriority.reveal : motionPriority.hud;
       stopScramble = scrambleText(sectionName, next, priority);
     }
 
@@ -51,6 +51,8 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
       const current = sections.findLast((section) => section.getBoundingClientRect().top <= innerHeight * sectionLine(section) / 100);
       if (current) setSection(current);
     };
+    const announceArrival = (event: Event) => setSection((event as CustomEvent<HTMLElement>).detail, true);
+    window.addEventListener("anchor:arrive", announceArrival);
     ScrollTrigger.addEventListener("refresh", syncSection);
     syncSection();
 
@@ -76,6 +78,7 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
     gsap.ticker.add(update);
 
     return () => {
+      window.removeEventListener("anchor:arrive", announceArrival);
       window.removeEventListener("resize", resize);
       gsap.ticker.remove(update);
       ScrollTrigger.removeEventListener("refresh", syncSection);

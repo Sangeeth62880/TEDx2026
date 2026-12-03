@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { siteCopy } from "@/content/content";
+import { navigationSections, siteCopy } from "@/content/content";
 import { useReducedMotion } from "@/lib/motion";
 import { lockScroll } from "@/lib/scroll";
 import { NavLink } from "./global/Links";
 import styles from "./mobile-menu.module.css";
 
 const copy = siteCopy.navigation;
-const links = [
-  ["hero", copy.theme], ["about", copy.about], ["journey", copy.journey],
-  ["speakers", copy.speakers], ["team", copy.team], ["store", copy.store], ["tickets", copy.tickets],
-];
+const [about, speakers, journey, ...otherSections] = navigationSections;
+const links = [["hero", copy.theme] as const, about, journey, speakers, ...otherSections];
 
-export function MobileMenu() {
+const desktopNavQuery = "(min-width: 56rem)";
+
+
+export function MobileMenu({ activeId }: { activeId?: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const dust = useRef<HTMLCanvasElement>(null);
@@ -30,7 +31,7 @@ export function MobileMenu() {
   }
 
   useEffect(() => {
-    const wide = matchMedia("(min-width: 48rem)");
+    const wide = matchMedia(desktopNavQuery);
     const resize = () => { if (wide.matches && dialog.current?.open) close(false); };
     wide.addEventListener("change", resize);
     return () => { wide.removeEventListener("change", resize); unlock.current?.(); };
@@ -71,7 +72,7 @@ export function MobileMenu() {
       <button type="button" className={`label ${styles.close}`} onClick={() => close()}>{siteCopy.close}</button>
       {open && <nav aria-label={copy.label}>
         <ol>{links.map(([id, label], index) =>
-          <li key={id}><NavLink href={`#${id}`} index={String(index + 1).padStart(2,"0")} onNavigate={() => close(false)}>{label}</NavLink></li>
+          <li key={id}><NavLink href={`#${id}`} index={String(index + 1).padStart(2,"0")} active={id === activeId} onNavigate={() => close(false)}>{label}</NavLink></li>
         )}</ol>
       </nav>}
     </dialog>

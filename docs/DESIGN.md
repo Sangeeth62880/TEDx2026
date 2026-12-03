@@ -130,3 +130,11 @@ Tickets extends the existing PrimaryButton with a full-width plate and 24 px ero
 The footer holds the public email, supplied social destinations, a live Asia/Kolkata clock, the licence line and a return to the top. The mobile index uses a native modal dialog with a dust backdrop. The 404 reuses the lattice with one missing cross.
 
 Production derives titles, URLs and ticket status from content. Missing values retain TODO placeholders. The open preview is inert when a ticket URL is unavailable. [Capture review and verification](critiques/P8.md)
+
+## P9 · Navigation and frame
+
+The masthead is a fixed banner with a reserved row in the hero layout. The logo sits in its own stationary slot. The control rail moves in three increments on scroll direction changes, with a 12 px reversal threshold and a 32 px top zone. The frame retracts immediately when the hero title crosses the header boundary. Focus restores the header and the skip link goes directly to the hero.
+
+A ScrollTrigger reader tracks the section at 44% of the viewport. The desktop links share one 4 px marker, and the mobile index uses the same active section. The existing Tickets control uses the shared anchor handler. Lenis leaves room for the masthead and uses the site transition curve over 1.4 seconds. Completion cues the HUD to scramble the destination label. Reduced motion uses an immediate anchor jump and static state changes.
+
+The masthead and HUD continue to use the existing artwork and display tokens. [Navigation captures and acceptance](critiques/P9.md)

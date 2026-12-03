@@ -1,29 +1,8 @@
 .page {
   min-block-size: 100svh;
-  padding: 0 var(--gutter) var(--gutter);
+  padding: var(--masthead-height) var(--gutter) var(--gutter);
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr);
-}
-
-.masthead {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-block-size: 5rem;
-}
-
-.logo {
-  display: block;
-  inline-size: clamp(7.75rem, 11vw, 10rem);
-  block-size: auto;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(1rem, 3vw, 3.25rem);
+  grid-template: 1fr / minmax(0, 1fr);
 }
 
 .subject {
@@ -244,16 +223,6 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
 
 @media (max-width: 47.99rem) {
   .page { padding-block-end: var(--space-5); }
-  .masthead { min-block-size: 4.25rem; }
-  .logo { inline-size: clamp(4.65rem, 25vw, 6.25rem); }
-  .nav { gap: .375rem; }
-  .nav > a[aria-label] { padding-inline: var(--space-2); }
-  .nav > a[aria-label] > span:first-child { display: none; }
-  .nav > a { font-size: .625rem; }
-  .nav > a:last-child {
-    --primary-height: 2.25rem;
-    --primary-padding-inline: clamp(.65rem, 3.6vw, var(--space-4));
-  }
   .subject { min-block-size: 26rem; }
   .eyebrow { font-size: .625rem; padding: var(--space-4); }
   .eyebrow span + span::before { padding-inline: var(--space-2); }
@@ -274,13 +243,9 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
   .glyph[data-shift] .band { display: none; }
 }
 
-.page:has(:global(.calibration)) .masthead,
 .page:has(:global(.calibration)) .eyebrow,
 .page:has(:global(.calibration)) .title,
 .page:has(:global(.calibration)) .explore { opacity: var(--entry,0); }
-@media (prefers-reduced-motion: no-preference) {
-  .page:has(:global(.calibration)) .masthead { transform: translateY(calc((var(--entry,0) - 1)*16px)); }
-}
 .introBands { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .page:has(:global(.calibration)) .glyph { color: transparent; }
@@ -296,8 +261,4 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
   :global(html):has(:global(.calibration)) { overflow: auto; }
   :global(.calibration) { display: none; }
   .page:has(:global(.calibration)) { --entry: 1; }
-}
-
-@media (max-width: 47.99rem) {
-  .masthead > .nav { display: none; }
 }

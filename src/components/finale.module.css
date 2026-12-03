@@ -23,7 +23,7 @@
   .media:hover[data-slicing] .alternate > span:nth-child(5) { animation-delay: 40ms; }
 }
 @keyframes productSlice { from { transform: translateX(var(--shift,7%)); } }
-.chip { position: fixed; z-index: 4; right: var(--gutter); top: 1.25rem; padding: .5rem .8rem; background: var(--bg); text-decoration: none; color: var(--ink); }
+.chip { position: fixed; z-index: 4; right: var(--gutter); top: calc(var(--masthead-height) + 1.25rem); padding: .5rem .8rem; background: var(--bg); text-decoration: none; color: var(--ink); }
 .chip > span { position: absolute; width: 6px; height: 6px; border: solid currentColor; }
 .chip > span:nth-child(1) { left: 0; top: 0; border-width: 1px 0 0 1px; }
 .chip > span:nth-child(2) { right: 0; top: 0; border-width: 1px 1px 0 0; }

@@ -3,8 +3,8 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import { artwork, content, siteCopy, TODO, type EventStatus, type MerchItem } from "@/content/content";
 import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
-import { finaleProgress, returnEase } from "@/lib/finale";
-import { scrollToSection } from "@/lib/scroll";
+import { finaleProgress } from "@/lib/finale";
+import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { Corners } from "./global/Cursor";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
@@ -153,7 +153,7 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
     if (!prefersReducedMotion()) window.dispatchEvent(new Event("dust:rise"));
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     hero.focus({ preventScroll: true });
-    scrollToSection(hero, { duration: 1.6, easing: returnEase, toTop: true });
+    scrollToSection(hero, { duration: 1.6, easing: navigationEase, toTop: true });
   }
 
   return <>

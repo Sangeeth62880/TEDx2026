@@ -28,7 +28,7 @@ function modified(event: MouseEvent<HTMLAnchorElement>) {
   return event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey;
 }
 
-function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
+export function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
   if (!modified(event)) goToAnchor(event.currentTarget, () => event.preventDefault());
 }
 

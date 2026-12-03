@@ -7,7 +7,7 @@ The event name, ANOMALY theme, PNG lockup, and transparent hero portrait are app
 | Event and ticketing | Canonical date, local time, IANA time zone, venue, booking state, approved status or action label, ticket URL. | Omit unconfirmed details, ticket links, and event structured data. |
 | About | One or two approved sentences, one archival photograph showing the room and stage, alt text, caption, and credit where required. | Show the interim introduction. Add the photo seam when the archival image is available. |
 | Speakers | Release status, approved announcement line if any, names, roles, approved portraits, optional talk titles and bios. | Show the interim announcement message. Keep the collection empty until announcements. |
-| Journey and gallery | Verified edition years and themes, stable IDs, approved poster or photos, captions, credits, and optional talk/album links. | Publish only verified editions. Associate each photo with its edition ID. |
+| Journey and gallery | Approved posters or photos, captions, credits, and optional additional talk or album links. | The six verified editions are visible as text. Associate each supplied photo with its edition ID. |
 | Team | Approved names and roles in credit order, optional groups and a consistent portrait set. | Keep directory data empty. |
 | Store | Existing store destination or approved products with photography, prices/currency, and purchase links. | Keep merch independent of ticketing. |
 | Footer | Approved identity and license wording, contact details, social accounts, venue map URL. | Omit unconfirmed items. |

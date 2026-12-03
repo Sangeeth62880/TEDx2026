@@ -41,3 +41,11 @@
 - **Interim copy.** The public About introduction and speaker announcement message use the organizer’s temporary copy direction. Individual speaker entries and the About photograph require approved material.
 
 [Speaker study and verification](lab/speakers.md)
+
+### Phase 5 · Journey
+
+- **Navigation.** Use a ruled year index beside the selected edition on desktop. On mobile, show the selected content below its year and preserve the tapped row’s position.
+- **Gallery.** A short wipe reveals artwork only after explicit selection. Keep captions, links, and Previous/Next controls steady. Enable gallery controls when an edition has several figures.
+- **Archive data.** Publish the six verified year/theme pairs as text. Use the original 2023 edition spelling and the January 2026 date for Genesis. Approved historical media remains pending.
+
+[Journey study and verification](lab/journey.md)

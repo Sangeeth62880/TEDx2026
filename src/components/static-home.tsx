@@ -2,6 +2,7 @@ import { openingCopy, type SiteContent } from "@/content/content";
 import { HeroOpening } from "./opening/hero-opening";
 import { AboutFigure } from "./about-figure";
 import { SpeakerLineup } from "./speaker-lineup";
+import { JourneyArchive } from "./journey-archive";
 
 export function StaticHome({ data }: { data: SiteContent }) {
   const { event, speakers, journey, gallery, links } = data;
@@ -57,19 +58,10 @@ export function StaticHome({ data }: { data: SiteContent }) {
         </section>}
         {journey.length > 0 && <section className="section shell journey" id="journey">
           <h2>Our Journey</h2>
-          <div className="editorial-index">
-            <div className="index-links">
-              {journey.map(edition => <a key={edition.id} href={`#${edition.id}`}>{edition.year}<small>{edition.theme}</small></a>)}
-            </div>
-            <div className="index-feature">
-              {journey.map(edition => <article id={edition.id} key={edition.id}>
-                <h3>{edition.year} <span>{edition.theme}</span></h3>
-                {edition.description && <p>{edition.description}</p>}
-                {gallery.filter(item => item.editionId === edition.id).map(item => <figure key={item.image.src}><img src={item.image.src} alt={item.image.alt}/>{item.caption && <figcaption>{item.caption}</figcaption>}</figure>)}
-                {edition.archiveLink && <a href={edition.archiveLink.url}>{edition.archiveLink.label}</a>}
-              </article>)}
-            </div>
-          </div>
+          <JourneyArchive editions={[...journey].sort((a, b) => a.year - b.year).map(edition => ({
+            ...edition,
+            figures: gallery.filter(item => item.editionId === edition.id),
+          }))} />
         </section>}
         {hasBooking && <section className="section shell booking" id="booking">
           <div><h2>{event.title}</h2>{schedule && <time dateTime={event.schedule?.startsAt}>{schedule}</time>}{event.venue && <p>{event.venue}</p>}</div>

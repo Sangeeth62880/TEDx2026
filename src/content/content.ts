@@ -28,7 +28,7 @@ export type Speaker = {
   bio?: string;
 };
 
-type Edition = {
+export type Edition = {
   id: string;
   year: number;
   theme: string;
@@ -90,7 +90,36 @@ export const content: SiteContent = {
   },
   lineupStatus: "The speaker lineup is yet to be announced.",
   speakers: [],
-  journey: [],
+  journey: [
+    {
+      id: "2019", year: 2019, theme: "Un-Quintessential",
+      description: "The first TEDxCUSAT explored the expectations around perfection.",
+    },
+    {
+      id: "2021", year: 2021, theme: "Pause. Reset. Restart.",
+      description: "The second edition took place during the pandemic.",
+    },
+    {
+      id: "2022", year: 2022, theme: "Transcendence: Beyond All Bounds",
+      description: "The third edition brought together speakers who had taken unconventional paths.",
+      archiveLink: { label: "Explore the 2022 edition", url: "https://2022.tedxcusat.in/" },
+    },
+    {
+      id: "2023", year: 2023, theme: "Divergence: Reframing Radicals",
+      description: "The fourth edition explored people and ideas that challenge stereotypes.",
+      archiveLink: { label: "Explore the 2023 edition", url: "https://2023.tedxcusat.in/" },
+    },
+    {
+      id: "2024", year: 2024, theme: "Kaleidoscope: Alchemy of Voices",
+      description: "The fifth edition was held at Infopark on 28 September 2024.",
+      archiveLink: { label: "See the Infopark recap", url: "https://infopark.in/news/infopark-20-tedx-is-here" },
+    },
+    {
+      id: "genesis-2026", year: 2026, theme: "Genesis: From Concept to Impact",
+      description: "The sixth edition met at Athulya Hall, Infopark, Kochi, on 31 January 2026.",
+      archiveLink: { label: "Explore the Genesis edition", url: "https://tedx-cusat-2025.vercel.app/" },
+    },
+  ],
   gallery: [],
   team: [],
   merch: { items: [] },
@@ -98,3 +127,5 @@ export const content: SiteContent = {
 };
 
 export const openingCopy = { skip: "Skip opening" };
+
+export const archiveCopy = { previous: "Previous photo", next: "Next photo" };

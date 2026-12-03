@@ -98,3 +98,13 @@ The hero warp's hash, Perlin noise and eight-octave FBM field moved into `src/gl
 A native modal dialog supplies the top-layer contact sheet. The opener triggers the director burst and the dialog clips into view. Image canvases quantize each photo down to 32px cells and resolve as the image approaches viewport centre. The dialog locks page scroll, traps focus and restores it to the opener on close. The date and archive photographs still use the content store's pending values. The smear capture uses an isolated Playwright calibration image.
 
 [Phase critique and verification evidence](critiques/P5.md)
+
+## P6 — Speakers and T3
+
+The archive exit and subject wipe share one viewport-relative scroll progress. Each archive frame narrows to two percent width on a stagger, with five cut bands and a downward offset. DustDirector releases points from the corresponding archive aperture into its existing scatter target. The ruler fades with the frame, and the redaction bars wipe in along straight index rules. An interaction can settle the scroll transition through the shared motion slot.
+
+The live index renders six redacted slots when the lineup is empty. For a supplied lineup, announced and hidden rows retain their lineup order. Redactions use varied block widths and a 600 ms mono scramble before returning to the blocks. Names fit their available grid column and mobile stacks the index, name and affiliation. The viewport overlay uses a native dialog, page scroll locking, focus restoration and subject hashes. The hash also supports direct links and allows the next subject to replace the current one without adding a history entry for every step.
+
+The preview holds a 4:5 portrait in a floating plane with .12 pointer interpolation. A WebGL 2 fragment shader uses ordered 1-bit 8×8 Bayer dithering and a 450 ms speckled horizontal threshold. Its source is shared with the hero through `speckle.frag`; reassembly preserves the original hero shader bytes. A regular image provides the opacity fallback and the reduced-motion still. Touch opens the portrait in the dialog and skips the floating preview. The six gray mock portraits are development-only, and the production test checks the compiled server and client assets for fixture content.
+
+[Phase critique and verification](critiques/P6.md)

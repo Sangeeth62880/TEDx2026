@@ -78,3 +78,14 @@
   .masonry { columns:1; }
 }
 @media (prefers-reduced-motion:reduce) { .sheet[open] { animation:none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    transform: translateY(var(--exit-y,0px)) scaleX(var(--exit-width,1));
+    opacity: var(--exit-opacity,1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .transport,.mobileHead { opacity: var(--ruler-opacity,1); }
+}

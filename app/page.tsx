@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
@@ -10,9 +11,10 @@ import styles from "./foundation.module.css";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ debug?: string }>;
+  searchParams: Promise<{ debug?: string; speakers?: string }>;
 }) {
-  if ((await searchParams).debug === "hero") {
+  const params = await searchParams;
+  if (params.debug === "hero") {
     return (
       <main className={styles.debug}>
         <HeroCanvas debug className={styles.canvas} />
@@ -20,6 +22,12 @@ export default async function Home({
     );
   }
 
+  const demo = process.env.NODE_ENV === "development" && params.speakers === "mock"
+    ? (await import("@/content/speakers.mock")).speakerMock
+    : undefined;
+  const lineup = demo ?? content.speakers.map(speaker => speaker.hidden
+    ? { hidden: true, name: "", role: "", org: "", talk: "", bio: "", photo: "" }
+    : speaker);
   const { event } = content;
   const { about, speakers, tickets } = siteCopy.navigation;
 
@@ -54,11 +62,7 @@ export default async function Home({
       </div>
       <div className={styles.continuation}>
         <About />
-        <section id="speakers" className={styles.anchor} tabIndex={-1} aria-labelledby="speakers-heading">
-          <h2 id="speakers-heading" className="label">{speakers}</h2>
-          {content.speakers.length === 0 ? <p className="label">{TODO}</p> :
-            <ul>{content.speakers.map(({ name, role }) => <li key={name}>{name} · {role}</li>)}</ul>}
-        </section>
+        <Speakers speakers={lineup} />
         <section id="tickets" className={styles.anchor} tabIndex={-1} aria-labelledby="tickets-heading">
           <h2 id="tickets-heading" className="label">{tickets}</h2>
           {event.ticketUrl === TODO ? <p className="label">{TODO}</p> : <TextLink href={event.ticketUrl}>{tickets}</TextLink>}

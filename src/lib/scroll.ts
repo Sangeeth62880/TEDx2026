@@ -11,7 +11,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 const idle = { y: 0, progress: 0, velocity: 0 };
 let snapshot = idle;
-let scrollLocked = false;
+let scrollLocks = 0;
+let previousOverflow = "";
 let lenis: Lenis | undefined;
 const listeners = new Set<() => void>();
 
@@ -39,7 +40,7 @@ export function connectGlobalMotion() {
   let reduced = preference.matches;
   const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
   lenis = scroller;
-  if (scrollLocked) scroller.stop();
+  if (scrollLocks) scroller.stop();
 
   let lastY = scroller.scroll;
   const unlisten = scroller.on("scroll", () => ScrollTrigger.update());
@@ -95,13 +96,18 @@ export function scrollToSection(element: HTMLElement) {
 
 export function lockScroll() {
   const root = document.documentElement;
-  const previous = root.style.overflow;
-  root.style.overflow = "hidden";
-  scrollLocked = true;
-  lenis?.stop();
+  if (scrollLocks++ === 0) {
+    previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    lenis?.stop();
+  }
+  let locked = true;
   return () => {
-    root.style.overflow = previous;
-    scrollLocked = false;
-    lenis?.start();
+    if (!locked) return;
+    locked = false;
+    if (--scrollLocks === 0) {
+      root.style.overflow = previousOverflow;
+      lenis?.start();
+    }
   };
 }

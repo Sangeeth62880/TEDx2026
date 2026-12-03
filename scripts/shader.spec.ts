@@ -156,7 +156,9 @@ test.describe("P2 hero shader", () => {
     for (const [file, hash] of Object.entries(originals)) {
       const source = file.endsWith("/warp.frag")
         ? (await readFile(file, "utf8")).replace("/* shared streak field */\n", await readFile("src/gl/shaders/streak.frag", "utf8"))
-        : await readFile(file);
+        : file.endsWith("/dither.frag")
+          ? (await readFile(file, "utf8")).replace("/* shared speckle */\n", await readFile("src/gl/shaders/speckle.frag", "utf8"))
+          : await readFile(file);
       expect(createHash("sha256").update(source).digest("hex"), file).toBe(hash);
     }
   });

@@ -3,6 +3,7 @@ import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
 
+import { subjectsTransition } from "@/lib/subjectsTransition";
 import { baselineCollapse, clampUnit } from "@/lib/baseline";
 import { DustDirector } from "./DustDirector";
 
@@ -45,14 +46,19 @@ export class Experience {
     this.clock = origin + stillSeconds * 1000;
   }
   beforeFrame?: (now: number) => void;
-  baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement };
+  baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
 
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
-    const { section, field, dock } = this.baseline;
+    const { section, field, dock, subjects, archive } = this.baseline;
     const collapse = baselineCollapse(section.getBoundingClientRect());
     const dockTop = dock.getBoundingClientRect().top;
     this.dust.configureBaseline(field, dock);
+    const exit = subjectsTransition(subjects);
+    if (exit > 0 && !this.reduced.matches) {
+      this.dust.scrollArchive(subjects.hasAttribute("data-transition-interrupted") ? 1 : exit, archive);
+      return;
+    }
     this.dust.scrollBaseline(this.dissolveAmount, collapse, clampUnit((dockTop + 60) / 60));
     if (hasActiveAnomaly()) this.dust.drift = 0;
     this.dust.found = document.documentElement.dataset.anomalyFound === "true";

@@ -142,6 +142,25 @@ export class DustDirector {
   }
 
   private baselineProgress = 0;
+  private archiveExit = 0;
+
+  scrollArchive(progress: number, archive: HTMLElement) {
+    this.archiveExit = progress;
+    if (this.to !== "scatter") {
+      const points = new Float32Array(240 * 3);
+      for (let i = 0; i < 240; i++) {
+        points[i * 3] = (i % 5 + .5) / 5 - .5;
+        points[i * 3 + 1] = Math.floor(i / 5) / 47 - .5;
+      }
+      this.register("archiveSlices", points, () => {
+        const r = archive.getBoundingClientRect();
+        return [r.left + r.width * .30 - innerWidth / 2, r.top + r.height * .41 - innerHeight / 2, r.width * .61, r.height * .55];
+      });
+      this.scrub("archiveSlices", "scatter", () => this.archiveExit, "edge");
+    }
+    this.opacity = progress < 1 ? Math.sin(progress * Math.PI) * .32 : 0;
+    this.amplitude = 65;
+  }
 
   private upload(i: number, data: Float32Array) {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.buffers[i]);
@@ -222,6 +241,7 @@ export class DustDirector {
     scalar("uTime", now / 1000);
     scalar("uBaseline", Number(baseline));
     scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
+    scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
     scalar("uGravity", baseline ? this.gravity : 0);
     scalar("uDrift", baseline ? this.drift : 0);
     scalar("uMarks", this.marks);
@@ -241,7 +261,7 @@ export class DustDirector {
     scalar("uBurst", -1);
     if (benchmarking || this.opacity > 0) {
       const settled = baseline && (this.activeGrid === "ruler" || this.baselineProgress === 1);
-      gl.drawArrays(gl.POINTS, 0, settled ? this.marks : this.count);
+      gl.drawArrays(gl.POINTS, 0, settled ? this.marks : this.to === "scatter" ? Math.min(this.count, 1800) : this.count);
     }
     if (this.residue > 0) {
       scalar("uResidue", 1);

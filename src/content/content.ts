@@ -18,6 +18,8 @@ export type Edition = {
 };
 
 export type Speaker = {
+  slug?: string;
+  hidden?: boolean;
   name: string;
   role: string;
   org: string;
@@ -114,6 +116,12 @@ export const siteCopy = {
   anomalyFound: "ANOMALY FOUND",
   foundCount: "FOUND 1/1",
   archive: "03 — ARCHIVE",
+  subjects: "04 — SUBJECTS",
+  subjectsName: "SUBJECTS",
+  subjectPrefix: "SUBJ-",
+  redacted: "Redacted",
+  lineupStatus: "LINEUP LOCKED. ANNOUNCING SOON.",
+  nextSubject: "Next subject",
   photoPending: "PHOTO PENDING",
   view: "VIEW",
   close: "Close",

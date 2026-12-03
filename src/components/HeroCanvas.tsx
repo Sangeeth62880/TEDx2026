@@ -40,6 +40,8 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
         section: document.getElementById("about")!,
         field: document.getElementById("baseline-field")!,
         dock: document.getElementById("ruler-dock")!,
+        subjects: document.getElementById("speakers")!,
+        archive: document.getElementById("journey")!,
       };
       experience.current = instance;
       await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); });

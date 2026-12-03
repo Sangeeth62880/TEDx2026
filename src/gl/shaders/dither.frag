@@ -8,22 +8,7 @@ uniform sampler2D uTexture;
 uniform float uTime;
 uniform float uDitherAmount;
 
-uvec2 pcg2d(uvec2 v) {
-  v = v * 1664525u + 1013904223u;
-  v.x += v.y * v.y * 1664525u + 1013904223u;
-  v.y += v.x * v.x * 1664525u + 1013904223u;
-  v ^= v >> 16;
-  v.x += v.y * v.y * 1664525u + 1013904223u;
-  v.y += v.x * v.x * 1664525u + 1013904223u;
-  return v;
-}
-
-float randFibo(vec2 p) {
-  uvec2 v = floatBitsToUint(p);
-  v = pcg2d(v);
-  return float(v.x ^ v.y) / float(0xffffffffu);
-}
-
+/* shared speckle */
 vec3 dither(vec3 color, vec2 st) {
   float delta = floor(uTime);
   vec2 offset = vec2(randFibo(vec2(123.0, 16.0) + delta), randFibo(vec2(56.0, 96.0) + delta));

@@ -9,7 +9,7 @@ layout(location=5) in float aLogoRed;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uResidue, uSlice, uThin, uDeparture, uObserver;
-uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound;
+uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound, uArchiveExit;
 out vec4 vColor;
 out vec2 vCross;
 float easeInOutCubic(float t) {
@@ -25,6 +25,7 @@ void main(){
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
   float e = easeInOutCubic(t);
   vec3 pos = mix(start,end,e) + curlNoise(vec3(start.xy*.002,uTime*.1+aSeed))*sin(3.14159*e)*uAmp;
+  pos.y += 150. * uArchiveExit * uArchiveExit;
   pos.xy += start.z * (1.-e) * 7. * sin(vec2(aSeed, aSeed*1.7)+uTime*.55);
   pos.xy += uDeparture * step(.93,fract(aSeed)) * vec2(sin(aSeed)*22.,-31.);
   vec2 delta = pos.xy-uMouse;

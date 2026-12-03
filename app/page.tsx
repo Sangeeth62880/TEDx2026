@@ -26,8 +26,9 @@ export default async function Home({
   let roster = content.team;
   let demo: Speaker[] | undefined;
   if (process.env.NODE_ENV === "development") {
-    if (["12", "24", "40"].includes(params.team ?? "")) {
-      roster = (await import("@/content/team.fixture")).teamFixture(Number(params.team));
+    const sampleSize = ["12", "24", "40"].includes(params.team ?? "") ? Number(params.team) : undefined;
+    if (sampleSize || (params.team !== "live" && roster.length === 0)) {
+      roster = (await import("@/content/team.fixture")).teamFixture(sampleSize ?? 12);
     }
     if (params.speakers === "redacted") demo = [];
     else if (params.speakers === "mock" || content.speakers.length === 0) {

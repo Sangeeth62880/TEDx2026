@@ -118,3 +118,5 @@ The last redaction bar breaks into square gaps as the contact sheet enters. The 
 One viewport-sized WebGL surface follows the visible rows. The shader samples coarse blocks on entry and slowly varies their size at rest. Inside the moving lens the sample size reaches one atlas texel. Registered sampling grids keep the outer ring from bending straight edges. Once T4 is complete, moving the lens only redraws its previous and current footprint. Touch reveals persist for the visit. Reduced motion uses the grayscale images directly.
 
 The development query accepts team=12, team=24 or team=40. The fixture repeats the existing portrait for optical comparisons. Production takes all members from the content roster. [Screenshots and measurements](critiques/P7.md)
+
+The development homepage shows 12 fixture members and six sample roles while the Team roster is empty. The `?team=live` override previews the public roster in development. The numbered fixture names and repeated source portrait distinguish the preview from editorial content.

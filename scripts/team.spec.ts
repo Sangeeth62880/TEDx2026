@@ -95,3 +95,12 @@ test("A late atlas slot keeps its own crop and a failed portrait uses initials",
   expect(pixel[0]).toBeGreaterThan(133);
   expect(pixel[0]).toBeLessThan(140);
 });
+
+test("The default Team preview follows the environment", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const parameters = production ? ["", "?team=12"] : ["", "?team=live"];
+  for (const query of parameters) {
+    await page.goto("/" + query);
+    await expect(page.locator("#team img[alt^='FIXTURE ']")).toHaveCount(!production && !query ? 12 : 0);
+  }
+});

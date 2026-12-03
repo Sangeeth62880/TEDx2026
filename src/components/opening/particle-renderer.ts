@@ -76,6 +76,15 @@ export function makeParticles(
   canvasBox: DOMRect,
   portraitBox: DOMRect,
 ) {
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: false,
+    premultipliedAlpha: false,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true,
+  });
+  if (!gl) throw new Error("Suitable WebGL context unavailable");
+
   const { width, height } = canvasBox;
   const density = Math.min(devicePixelRatio || 1, innerWidth <= 700 ? 1.25 : 1.5);
   const markWidth = Math.min(width * .32, 255);
@@ -108,8 +117,6 @@ export function makeParticles(
     ], i * 7);
   }
 
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: "low-power" });
-  if (!gl) throw new Error("WebGL unavailable");
   const program = gl.createProgram();
   const buffer = gl.createBuffer();
   let vs: WebGLShader | undefined;

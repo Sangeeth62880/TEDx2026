@@ -17,6 +17,7 @@ export function SiteHeader({ data, path }: { data: SiteContent; path: PagePath }
 
   return (
     <header className="masthead shell">
+      <a className="skip-content" href="#main-content">{siteCopy.skipContent}</a>
       <a className="site-mark" href="/" aria-label={event.title}>
         {event.lockup ? <img src={event.lockup.src} alt={event.lockup.alt} width={event.lockup.width} height={event.lockup.height} /> : event.title}
       </a>
@@ -55,7 +56,7 @@ export function DirectoryPage({ path, title, data, children }: {
   return (
     <div className="anomaly directory">
       <SiteHeader data={data} path={path} />
-      <main className="directory-main shell">
+      <main className="directory-main shell" id="main-content" tabIndex={-1}>
         <h1>{title}</h1>
         {children}
       </main>

@@ -15,13 +15,16 @@ export function StaticHome({ data }: { data: SiteContent }) {
   return (
     <div className="anomaly" id="top">
       <SiteHeader data={data} path="/" />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className={event.hero ? "opening opening-with-art shell" : "opening shell"} aria-labelledby="title">
           <div className="register" aria-hidden="true" />
           {event.lockup && event.hero?.particleCutout && (
             <HeroOpening mark={event.lockup.src} cutout={event.hero.particleCutout} label={openingCopy.skip} />
           )}
-          {event.hero && <div className="opening-image"><img src={event.hero.portrait.src} alt={event.hero.portrait.alt} /></div>}
+          {event.hero && <div className="opening-image">
+            <img src={event.hero.portrait.src} alt={event.hero.portrait.alt}
+              width={event.hero.portrait.width} height={event.hero.portrait.height} fetchPriority="high" />
+          </div>}
           <h1 id="title" tabIndex={-1}>{event.theme}</h1>
           {hasHeroDetails && <div className="opening-details">
             <EventFacts event={event} />

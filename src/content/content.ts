@@ -85,11 +85,16 @@ export const content: SiteContent = {
     lockup: {
       src: "/hero-2026/tedxcusat-lockup.png",
       alt: "TEDxCUSAT",
-      width: 1815,
-      height: 440,
+      width: 660,
+      height: 160,
     },
     hero: {
-      portrait: { src: "/hero-2026/portrait.webp", alt: "Red-lit portrait of Ravi Klaassens" },
+      portrait: {
+        src: "/hero-2026/portrait.webp",
+        alt: "Red-lit portrait of Ravi Klaassens",
+        width: 2326,
+        height: 1290,
+      },
       particleCutout: "/hero-2026/portrait.webp",
     },
     booking: { state: "unconfirmed" },
@@ -147,6 +152,7 @@ export const archiveCopy = { previous: "Previous photo", next: "Next photo" };
 
 export const siteCopy = {
   navigation: "Main navigation",
+  skipContent: "Skip to content",
   about: "About",
   aboutTitle: "About TEDxCUSAT",
   speakers: "Speakers",

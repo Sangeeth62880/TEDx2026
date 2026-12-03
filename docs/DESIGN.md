@@ -57,3 +57,10 @@
 - **Contact.** Use the organizational outreach mailbox and public profiles. Add current event and license details once approved.
 
 [Route review and captures](lab/routes.md)
+
+### Phase 7 · Release review
+
+- **Keyboard.** Put Skip to content first in tab order. A native fragment takes focus to the main landmark with or without JavaScript.
+- **Performance.** Preserve the exact portrait crop and alpha with lighter files. Request the opening renderer only when WebGL reports a suitable context and the startup deadline still leaves time. The mobile Lighthouse performance score rose from 63 to 96 in the local audit.
+
+[Release QA and launch inputs](qa/release.md)

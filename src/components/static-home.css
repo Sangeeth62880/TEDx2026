@@ -16,7 +16,26 @@ a:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
 img { display: block; max-width: 100%; }
 .shell { width: min(100% - clamp(36px, 9vw, 152px), 1696px); margin-inline: auto; }
 .anomaly { --masthead-height: 88px; }
-.masthead { min-height: var(--masthead-height); display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--rule); }
+.masthead { position: relative; min-height: var(--masthead-height); display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--rule); }
+.skip-content {
+  position: absolute;
+  z-index: 2;
+  inset: 8px auto auto 0;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: #100e0f;
+  min-height: 44px;
+  text-decoration: none;
+}
+.skip-content:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .site-mark { text-decoration: none; font-size: clamp(1.2rem, 2.1vw, 1.85rem); letter-spacing: -.06em; white-space: nowrap; }
 .site-mark img { width: 160px; height: auto; }
 .masthead nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(14px, 2.05vw, 34px); }

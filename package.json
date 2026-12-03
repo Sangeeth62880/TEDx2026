@@ -9,22 +9,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "shots": "playwright test"
+    "shots": "playwright test --grep @shots",
+    "verify": "npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots",
+    "frames": "node scripts/frames.mjs"
   },
   "dependencies": {
-    "gsap": "^3.15.1",
-    "lenis": "^1.3.30",
-    "next": "^16.5.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "gsap": "3.15.1",
+    "lenis": "1.3.30",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^22.20.7",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
-    "typescript": "^5.9.3"
+    "@playwright/test": "1.65.2",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "typescript": "5.9.3"
   }
 }

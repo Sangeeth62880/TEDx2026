@@ -1,66 +1,48 @@
-# Design decision log
+# ANOMALY design decisions
 
-## Phase 0 · Direction supplied by the team
+## P0 — Foundations
 
-- **Composition.** The homepage moves from a figure emerging from dust to a broken photographic edge, an intact selected portrait, an opening in the archive grid, and an aligned booking section. Team and Store have independent destinations.
-- **Interaction.** Keep the native cursor and native scrolling. Critical event information and actions live in HTML. The optional first-visit opening has a 1.5–2 second starting budget and an immediately available skip action.
-- **Starting typography.** Compare Archivo Expanded with Instrument Sans, Instrument Sans alone, and Bricolage Grotesque with Instrument Sans in Phase 1. The font choice, hero crop, and specific seam treatment remain open until the comparison.
-- **Imagery.** Use an approved original subject for the hero and verified photographic material for the archive, lineup, and credits. The prototype frames in the audit document existing behavior.
+[PLAN.md](PLAN.md) defines the visual system and phase order. This phase establishes the App Router, the content schema, the typography and the verification tools. The home route is a static registration frame for the approved subject. P1 establishes the observer store. P2 mounts the persistent canvas and ports the reference shader.
 
-[Source brief](ANOMALY-BRIEF.md)
+### Typography
 
-## Lab selections and refinements
+**Anybody + Host Grotesk + Geist Mono.** The [type lab captures](critiques/P0/final/) compare every display, body and mono pairing using the event title, About statement, date placeholder and Tickets label.
 
-### Phase 1 · Static homepage
+| Role and face | ANOMALY fit | Legibility | Character | Performance | Latin WOFF2 | Observation |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **Display · Anybody** | 5 | 5 | 5 | 4 | 56,860 B | Broad straight strokes and an open O survive the width change. The heavy A and M hold their shape where the portrait crosses the title. |
+| Display · Bricolage Grotesque | 4 | 5 | 5 | 2 | 78,172 B | The strongest mixed-case character. The uppercase specimen stayed compact within its width range. |
+| Display · Unbounded | 4 | 4 | 4 | 4 | 50,892 B | Its broad, rounded capitals produce a solid line. At the common test size the Y reached the frame. |
+| Display · Syne | 4 | 3 | 5 | 5 | 34,560 B | The extended O and M have a distinct silhouette. The mobile fit needs a smaller point size, and the supplied font varies width only as part of its weight design. |
+| **Body · Host Grotesk** | 5 | 5 | 4 | 5 | 20,196 B | The open counters in the actual About copy stay clear at 16px. The calm sentence texture gives the headline room. |
+| Body · Instrument Sans | 4 | 5 | 4 | 4 | 29,904 B | A clear paragraph with a more compact word rhythm in the lab. |
+| Body · Geist | 4 | 5 | 3 | 4 | 29,288 B | Clear letterforms and an even paragraph texture, similar in tone to the mono specimen. |
+| **Mono · Geist Mono** | 5 | 5 | 4 | 5 | 23,108 B | The date and subject labels stay crisp at 14px, with enough space around the zeros and punctuation. |
+| Mono · JetBrains Mono | 4 | 5 | 4 | 3 | 40,480 B | The taller forms read well but put more visual weight on the small labels. |
 
-- **Type and action.** Archivo Expanded carries the opening title. Instrument Sans handles navigation and reading. Keep the square red ticket action, with the hero as its mobile placement. The underlined and ruled candidates were quieter than the primary action needed.
-- **Photo and archive.** Use the slightly shifted About seam and a ruled desktop index for Speakers and Journey. Start mobile details immediately below their own label. The full-width portrait constrained the name, and the contact sheet used too much width at phone sizes.
-- **Refinement.** Pull the image farther right and trim the title width. Use one mobile booking action. The normal entry point now renders the static grid and approved fields with native HTML. Preserve the static anchor fallback as later phases add selection and motion.
+Scores are relative within each role on a 1–5 scale. Performance scores use the measured Latin file size. Visual scores come from the browser captures. Syne and Unbounded retain their original glyph proportions at a lower specimen size so the complete word fits within the ruler. Anybody starts at width 112 and tests width 124. Bricolage tests 88 to 100. Unbounded and Syne expose a weight axis and have a disabled width control.
 
-[Scores and captures](lab/static-page.md)
+The three production faces total **100,164 bytes** as compressed Latin WOFF2 files. The root layout loads them through `next/font/local` with preload enabled. The other six faces are local to the unlinked lab and declare `preload: false`. Each Google Fonts Latin subset is vendored with its matching SIL Open Font License 1.1 notice. The width toggle transitions only on demand. Reduced-motion mode sets the target width immediately.
 
-### Phase 2 · Hero opening
+- Anybody v13, 100–900 weight and 50–150 width. [Latin WOFF2](https://fonts.gstatic.com/s/anybody/v13/VuJxdNvK2Ib2ppdWSKHdOaNkaRs.woff2) · [OFL 1.1](../src/fonts/anybody-OFL.txt)
+- Host Grotesk v5, 300–800 weight. [Latin WOFF2](https://fonts.gstatic.com/s/hostgrotesk/v5/co3BmWBnlCJ3U42vbbfdwMjZpFjmw07Arg.woff2) · [OFL 1.1](../src/fonts/host-grotesk-OFL.txt)
+- Geist Mono v6, 100–900 weight. [Latin WOFF2](https://fonts.gstatic.com/s/geistmono/v6/or3nQ6H-1_WfwkMZI_qYFrcdmhHkjko.woff2) · [OFL 1.1](../src/fonts/geist-mono-OFL.txt)
 
-- **Handoff.** Use a brief directional release and a slightly stronger settled edge. Let the final silhouette meet the independent static portrait at the shared CSS crop. The fixture comparison made the original edge’s low contrast apparent at 1920 px.
-- **Fallback.** Keep navigation and the title above the opening. Native input and the startup deadline lead straight to the static frame. Enable the opening when approved art is registered, then repeat the crop and performance measurements.
+### Colour, grid and assets
 
-[Opening study and captures](lab/hero-opening.md)
+The CSS palette uses the eight values in PLAN §3. The 12-column frame has 48px desktop and 20px mobile gutters. The ticket specimen uses black label ink on the prescribed red fill for 4.58:1 contrast against the 4.5:1 threshold for 12px text.
 
-### Phase 3 · About photograph
+The repository contains the approved 2326 × 1290 alpha WebP and a 660 × 160 transparent PNG lockup. The PNG is the logo asset available in the checkout and its Git history. The P0 frame uses it as supplied. The asset metadata lives with the approved copy.
 
-- **Photo seam.** Reveal a narrow right edge with a 7 px vertical shift on desktop and 5 px on mobile. Keep the caption anchored to the original frame. The static and whole-photo-offset variants are in the contact sheet.
-- **Reading and fallback.** Keep the introduction ahead of the figure in source order. The photograph remains a single accessible image and the final composition is available with reduced motion or JavaScript disabled.
-- **Approved hero.** The public homepage now uses the repository lockup and matching transparent portrait for the still and opening. The organizer approved this artwork after the repository-asset comparison.
+The existing shader and its driver are pinned to reference commit `60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0` for the P2 port. [Reference shader](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/src/shader/HeroShader.js) · [Reference driver](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/src/main.js)
 
-[About study and captures](lab/about.md)
+The archive splits the supplied edition labels at their first colon where one is present. Booking status remains `TODO:` until an organiser supplies one of `soon`, `open` or `soldout`. The date, venue, ticket URL, edition photos and social links use the same placeholder. Speakers, team and merch use empty typed collections until there are confirmed records.
 
-### Phase 4 · Speakers
+### Local checks
 
-- **Lineup.** Keep the ruled desktop index. On mobile, place the active speaker’s details immediately below their name and role. Preserve the complete list and details in the HTML for JavaScript-off visitors.
-- **Selection.** Keep focus on the control, use shareable fragment URLs, and reserve the image frame while a portrait loads. The portrait strip plays after an explicit selection and settles back into the full image.
-- **Interim copy.** The public About introduction and speaker announcement message use the organizer’s temporary copy direction. Individual speaker entries and the About photograph require approved material.
+- `npm run dev` starts the site. The internal labs are at `/lab/type` and `/lab/tokens`.
+- `npm run verify` builds, type-checks and exercises the production server in Playwright.
+- `npm run shots` captures 1440×900, 1920×1080 and 390×844. It saves the matrix at 1440px. Set `TEDX_SHOTS_DIR` to an evidence directory.
+- `npm run frames -- http://localhost:3000/lab/type --count 6 --interval 100 --out test-results/type-frames` saves timestamped PNGs. The interval is in milliseconds. Both Playwright commands use the same Chromium SwiftShader flags.
 
-[Speaker study and verification](lab/speakers.md)
-
-### Phase 5 · Journey
-
-- **Navigation.** Use a ruled year index beside the selected edition on desktop. On mobile, show the selected content below its year and preserve the tapped row’s position.
-- **Gallery.** A short wipe reveals artwork only after explicit selection. Keep captions, links, and Previous/Next controls steady. Enable gallery controls when an edition has several figures.
-- **Archive data.** Publish the six verified year/theme pairs as text. Use the original 2023 edition spelling and the January 2026 date for Genesis. Approved historical media remains pending.
-
-[Journey study and verification](lab/journey.md)
-
-### Phase 6 · Team, Store, booking, and contact
-
-- **Routes.** Use the existing Team, Store, and Tickets URL names and a shared static shell. On phones, give the link row the full masthead width.
-- **Publication states.** The page templates render verified credit, product, map, and booking content from the typed source. The interim pages display short status messages. The open booking action uses a native link in the hero and final event section.
-- **Contact.** Use the organizational outreach mailbox and public profiles. Add current event and license details once approved.
-
-[Route review and captures](lab/routes.md)
-
-### Phase 7 · Release review
-
-- **Keyboard.** Put Skip to content first in tab order. A native fragment takes focus to the main landmark with or without JavaScript.
-- **Performance.** Preserve the exact portrait crop and alpha with lighter files. Request the opening renderer only when WebGL reports a suitable context and the startup deadline still leaves time. The mobile Lighthouse performance score rose from 63 to 96 in the local audit.
-
-[Release QA and launch inputs](qa/release.md)
+[Phase critique and acceptance evidence](critiques/P0.md)

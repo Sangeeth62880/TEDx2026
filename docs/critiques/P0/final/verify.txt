@@ -1,0 +1,59 @@
+
+> tedxcusat@0.1.0 verify
+> npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots
+
+
+> tedxcusat@0.1.0 build
+> next build
+
+⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 53ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 599ms
+  Running TypeScript ...
+  Finished TypeScript in 3.2s ...
+  Collecting page data using 6 workers ...
+  Generating static pages using 6 workers (0/5) ...
+  Generating static pages using 6 workers (1/5)
+  Generating static pages using 6 workers (2/5)
+  Generating static pages using 6 workers (3/5)
+✓ Generating static pages using 6 workers (5/5) in 286ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /lab/tokens
+└ ○ /lab/type
+
+
+○  (Static)  prerendered as static content
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:72494) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 2 workers
+
+(node:72497) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:72498) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [1920] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (3.7s)
+  ✓   1 [1440] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (3.9s)
+  ✓   3 [1920] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.3s)
+  ✓   5 [1920] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (206ms)
+  ✓   6 [1920] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (4ms)
+  ✓   4 [1440] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.5s)
+  ✓   7 [1440] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (174ms)
+  ✓   8 [1440] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (4ms)
+(node:72517) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   9 [390] › scripts/foundation.spec.ts:4:1 › home serves the approved artwork, pending metadata and three local preloads (510ms)
+  ✓  10 [390] › scripts/foundation.spec.ts:20:1 › type lab renders 24 combinations with supported width controls (2.0s)
+  ✓  11 [390] › scripts/foundation.spec.ts:80:1 › token lab renders the palette, type scale and spacing (131ms)
+  ✓  12 [390] › scripts/foundation.spec.ts:91:1 › event content is limited to the approved copy and TODO values (3ms)
+
+  12 passed (12.0s)

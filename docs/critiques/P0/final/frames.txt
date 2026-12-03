@@ -1,0 +1,9 @@
+
+> tedxcusat@0.1.0 frames
+> node scripts/frames.mjs http://127.0.0.1:3101/lab/type --count 3 --interval 120 --out docs/critiques/P0/final/frames
+
+frame-0001-00000ms.png
+frame-0002-01004ms.png
+frame-0003-01070ms.png
+WebGL2 renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)
+GSAP plugins ScrollTrigger 3.15.1 _SplitText 3.15.1

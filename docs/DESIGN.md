@@ -108,3 +108,5 @@ The live index renders six redacted slots when the lineup is empty. For a suppli
 The preview holds a 4:5 portrait in a floating plane with .12 pointer interpolation. A WebGL 2 fragment shader uses ordered 1-bit 8×8 Bayer dithering and a 450 ms speckled horizontal threshold. Its source is shared with the hero through `speckle.frag`; reassembly preserves the original hero shader bytes. A regular image provides the opacity fallback and the reduced-motion still. Touch opens the portrait in the dialog and skips the floating preview. The six gray mock portraits are development-only, and the production test checks the compiled server and client assets for fixture content.
 
 [Phase critique and verification](critiques/P6.md)
+
+When the real roster is empty, development shows the six labeled mock speakers by default. The explicit `?speakers=mock` preview still works, and `?speakers=redacted` opens the development empty state for review. The production build continues to use the real roster.

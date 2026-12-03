@@ -5,7 +5,7 @@ import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { NavLink, TextLink } from "@/components/global/Links";
 import { PrimaryButton } from "@/components/global/PrimaryButton";
-import { artwork, content, siteCopy, TODO } from "@/content/content";
+import { artwork, content, siteCopy, TODO, type Speaker } from "@/content/content";
 import styles from "./foundation.module.css";
 
 export default async function Home({
@@ -22,9 +22,13 @@ export default async function Home({
     );
   }
 
-  const demo = process.env.NODE_ENV === "development" && params.speakers === "mock"
-    ? (await import("@/content/speakers.mock")).speakerMock
-    : undefined;
+  let demo: Speaker[] | undefined;
+  if (process.env.NODE_ENV === "development") {
+    if (params.speakers === "redacted") demo = [];
+    else if (params.speakers === "mock" || content.speakers.length === 0) {
+      demo = (await import("@/content/speakers.mock")).speakerMock;
+    }
+  }
   const lineup = demo ?? content.speakers.map(speaker => speaker.hidden
     ? { hidden: true, name: "", role: "", org: "", talk: "", bio: "", photo: "" }
     : speaker);

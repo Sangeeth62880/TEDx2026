@@ -14,8 +14,7 @@ async function skipIntro(page: Page) {
 test("T3 and live redacted subjects", async ({ page }, info) => {
   const dir = join(output, "live", info.project.name);
   await mkdir(dir, { recursive: true });
-  await page.goto("/?speakers=mock");
-  if (!production) await page.goto("/");
+  await page.goto(production ? "/?speakers=mock" : "/?speakers=redacted");
   await skipIntro(page);
   await page.mouse.move(2, 2);
   const speakers = page.locator("#speakers");
@@ -56,9 +55,10 @@ test("mock previews, subject navigation, and mobile modal", async ({ page }, inf
   test.skip(production, "The mock lineup is development-only.");
   const dir = join(output, "mock", info.project.name);
   await mkdir(dir, { recursive: true });
-  await page.goto("/?speakers=mock");
+  await page.goto("/");
   await skipIntro(page);
   const speakers = page.locator("#speakers");
+  await expect(speakers.getByRole("button", { name: /MOCK SPEAKER/ })).toHaveCount(6);
   const row = speakers.getByRole("button", { name: /MOCK SPEAKER 01/ });
   await speakers.evaluate(node => window.scrollTo(0, scrollY + node.getBoundingClientRect().top));
   await expect.poll(() => speakers.evaluate(node => node.style.getPropertyValue("--wipe"))).toBe("1");
@@ -113,7 +113,7 @@ test("mock previews, subject navigation, and mobile modal", async ({ page }, inf
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
   await expect(row).toBeFocused();
-  await expect(page).toHaveURL(/\?speakers=mock$/);
+  await expect(page).toHaveURL(/\/$/);
   await page.evaluate(() => { location.hash = "subject-mock-03"; });
   await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("MOCK SPEAKER 03");
   const direct = await page.context().newPage();

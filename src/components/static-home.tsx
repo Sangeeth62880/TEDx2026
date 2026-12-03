@@ -1,40 +1,20 @@
-import { openingCopy, type SiteContent } from "@/content/content";
+import { openingCopy, siteCopy, type SiteContent } from "@/content/content";
 import { HeroOpening } from "./opening/hero-opening";
 import { AboutFigure } from "./about-figure";
 import { SpeakerLineup } from "./speaker-lineup";
 import { JourneyArchive } from "./journey-archive";
+import { BookAction, BookingDetails, EventFacts } from "./booking";
+import { SiteFooter, SiteHeader } from "./site-frame";
 
 export function StaticHome({ data }: { data: SiteContent }) {
   const { event, speakers, journey, gallery, links } = data;
-  const booking = event.booking;
-  const schedule = event.schedule && new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "long", timeStyle: "short", timeZone: event.schedule.timeZone,
-  }).format(new Date(event.schedule.startsAt));
   const hasAbout = Boolean(event.about || event.aboutFigure);
   const hasSpeakers = Boolean(speakers.length || data.lineupStatus);
-  const hasFooter = Boolean(event.footerCopy || links.contacts.length || links.social.length);
-  const hasBooking = Boolean(schedule || event.venue || booking.state !== "unconfirmed");
-  const items = [
-    hasAbout && { href: "#about", label: "About" },
-    hasSpeakers && { href: "#speakers", label: "Speakers" },
-    journey.length > 0 && { href: "#journey", label: "Journey" },
-    data.team.length > 0 && { href: "/team", label: "Team" },
-    links.store && { href: links.store.url, label: links.store.label },
-  ];
+  const hasHeroDetails = Boolean(event.schedule || event.venue || event.booking.state === "open");
 
   return (
     <div className="anomaly" id="top">
-      <header className="masthead shell">
-        <a className="site-mark" href="/" aria-label={event.title}>
-          {event.lockup ? <img src={event.lockup.src} alt={event.lockup.alt} /> : event.title}
-        </a>
-        {(items.some(Boolean) || booking.state === "open") && (
-          <nav aria-label="Main navigation">
-            {items.map(item => item && <a key={item.href} href={item.href}>{item.label}</a>)}
-            {booking.state === "open" && <a className="ticket" href={booking.action.url}>{booking.action.label}</a>}
-          </nav>
-        )}
-      </header>
+      <SiteHeader data={data} path="/" />
       <main>
         <section className={event.hero ? "opening opening-with-art shell" : "opening shell"} aria-labelledby="title">
           <div className="register" aria-hidden="true" />
@@ -43,36 +23,32 @@ export function StaticHome({ data }: { data: SiteContent }) {
           )}
           {event.hero && <div className="opening-image"><img src={event.hero.portrait.src} alt={event.hero.portrait.alt} /></div>}
           <h1 id="title" tabIndex={-1}>{event.theme}</h1>
-          {hasBooking && <div className="opening-details">
-            <div>{schedule && <time dateTime={event.schedule?.startsAt}>{schedule}</time>}{event.venue && <p>{event.venue}</p>}</div>
-            {booking.state === "open" && <a className="ticket" href={booking.action.url}>{booking.action.label}</a>}
+          {hasHeroDetails && <div className="opening-details">
+            <EventFacts event={event} />
+            <BookAction booking={event.booking} />
           </div>}
         </section>
         {hasAbout && <section className="section shell about" id="about">
-          <div><h2>About TEDxCUSAT</h2>{event.about && <p>{event.about}</p>}</div>
+          <div><h2>{siteCopy.aboutTitle}</h2>{event.about && <p>{event.about}</p>}</div>
           {event.aboutFigure && <AboutFigure figure={event.aboutFigure} />}
         </section>}
         {hasSpeakers && <section className="section shell" id="speakers">
-          <h2>Speakers</h2>
+          <h2>{siteCopy.speakers}</h2>
           {speakers.length > 0 ? <SpeakerLineup speakers={speakers} /> : <p>{data.lineupStatus}</p>}
         </section>}
         {journey.length > 0 && <section className="section shell journey" id="journey">
-          <h2>Our Journey</h2>
+          <h2>{siteCopy.journeyTitle}</h2>
           <JourneyArchive editions={[...journey].sort((a, b) => a.year - b.year).map(edition => ({
             ...edition,
             figures: gallery.filter(item => item.editionId === edition.id),
           }))} />
         </section>}
-        {hasBooking && <section className="section shell booking" id="booking">
-          <div><h2>{event.title}</h2>{schedule && <time dateTime={event.schedule?.startsAt}>{schedule}</time>}{event.venue && <p>{event.venue}</p>}</div>
-          {booking.state === "open" && <a className="ticket" href={booking.action.url}>{booking.action.label}</a>}
-          {booking.state === "closed" && <p>{booking.status}</p>}
-        </section>}
+        <section className="section shell booking" id="booking">
+          <h2>{siteCopy.tickets}</h2>
+          <BookingDetails event={event} map={links.map} />
+        </section>
       </main>
-      {hasFooter && <footer className="section shell" id="contact">
-        {event.footerCopy && <p>{event.footerCopy}</p>}
-        {[...links.contacts, ...links.social].map(link => <a key={link.url} href={link.url}>{link.label}</a>)}
-      </footer>}
+      <SiteFooter data={data} />
     </div>
   );
 }

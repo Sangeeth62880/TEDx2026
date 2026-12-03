@@ -49,3 +49,11 @@
 - **Archive data.** Publish the six verified year/theme pairs as text. Use the original 2023 edition spelling and the January 2026 date for Genesis. Approved historical media remains pending.
 
 [Journey study and verification](lab/journey.md)
+
+### Phase 6 · Team, Store, booking, and contact
+
+- **Routes.** Use the existing Team, Store, and Tickets URL names and a shared static shell. On phones, give the link row the full masthead width.
+- **Publication states.** The page templates render verified credit, product, map, and booking content from the typed source. The interim pages display short status messages. The open booking action uses a native link in the hero and final event section.
+- **Contact.** Use the organizational outreach mailbox and public profiles. Add current event and license details once approved.
+
+[Route review and captures](lab/routes.md)

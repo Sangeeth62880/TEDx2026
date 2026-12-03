@@ -1,6 +1,8 @@
 export type ImageAsset = {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
 };
 
 type Link = {
@@ -80,7 +82,12 @@ export const content: SiteContent = {
     venue: null,
     about: "TEDxCUSAT is an independently organized TEDx event at Cochin University of Science and Technology. With ANOMALY, we’re exploring what becomes visible when familiar patterns break.",
     aboutFigure: null,
-    lockup: { src: "/hero-2026/tedxcusat-lockup.png", alt: "TEDxCUSAT" },
+    lockup: {
+      src: "/hero-2026/tedxcusat-lockup.png",
+      alt: "TEDxCUSAT",
+      width: 1815,
+      height: 440,
+    },
     hero: {
       portrait: { src: "/hero-2026/portrait.webp", alt: "Red-lit portrait of Ravi Klaassens" },
       particleCutout: "/hero-2026/portrait.webp",
@@ -123,9 +130,34 @@ export const content: SiteContent = {
   gallery: [],
   team: [],
   merch: { items: [] },
-  links: { store: null, map: null, contacts: [], social: [] },
+  links: {
+    store: null,
+    map: null,
+    contacts: [{ label: "outreach@tedxcusat.in", url: "mailto:outreach@tedxcusat.in" }],
+    social: [
+      { label: "Instagram", url: "https://www.instagram.com/tedxcusat/" },
+      { label: "LinkedIn", url: "https://in.linkedin.com/company/tedxcusat2025" },
+    ],
+  },
 };
 
 export const openingCopy = { skip: "Skip opening" };
 
 export const archiveCopy = { previous: "Previous photo", next: "Next photo" };
+
+export const siteCopy = {
+  navigation: "Main navigation",
+  about: "About",
+  aboutTitle: "About TEDxCUSAT",
+  speakers: "Speakers",
+  journey: "Journey",
+  journeyTitle: "Our Journey",
+  team: "Team",
+  store: "Store",
+  tickets: "Tickets",
+  contact: "Contact",
+  contactLinks: "Contact and social links",
+  teamPending: "Team credits will be published here.",
+  storePending: "Merchandise details will be announced here.",
+  bookingPending: "Booking details will be announced here.",
+};

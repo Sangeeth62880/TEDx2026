@@ -5,6 +5,7 @@ export type EventStatus = "soon" | "open" | "soldout";
 type EventDetails = {
   title: "ANOMALY";
   date: string;
+  time?: string;
   venue: string;
   status: EventStatus | typeof TODO;
   ticketUrl: string;
@@ -48,6 +49,7 @@ export type SiteContent = {
   speakers: Speaker[];
   team: TeamMember[];
   merch: MerchItem[];
+  merchUrl?: string;
   contact: { email: string; instagram: string; linkedin: string };
 };
 
@@ -109,6 +111,11 @@ export const siteCopy = {
     about: "About",
     speakers: "Speakers",
     tickets: "Tickets",
+    theme: "Theme",
+    journey: "Journey",
+    team: "Team",
+    store: "Store",
+    menu: "Menu",
   },
   baseline: "02 - BASELINE",
   baselineName: "BASELINE",
@@ -117,6 +124,23 @@ export const siteCopy = {
   foundCount: "FOUND 1/1",
   archive: "03 — ARCHIVE",
   subjects: "04 — SUBJECTS",
+  specimens: "06 — SPECIMENS",
+  specimensName: "SPECIMENS",
+  merch: "Merch",
+  merchLive: "Merch live",
+  reserve: "Reserve your seat",
+  bookingSoon: "Booking details will be announced here",
+  soldOut: "Sold out",
+  notify: "Notify",
+  instagram: "Instagram",
+  linkedin: "LinkedIn",
+  restored: "RESTORED",
+  kochi: "Kochi",
+  backToTop: "Back to top",
+  licence: "This independent TEDx event is operated under license from TED.",
+  anomalyDetected: "ANOMALY DETECTED",
+  returnHome: "Return home",
+  time: "Time",
   observers: "05 — OBSERVERS",
   observersName: "OBSERVERS",
   resolve: "RESOLVE",

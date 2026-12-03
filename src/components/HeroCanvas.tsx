@@ -43,6 +43,12 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
         subjects: document.getElementById("speakers")!,
         archive: document.getElementById("journey")!,
       };
+      if (!debug) instance.finale = {
+        tickets: document.getElementById("tickets")!,
+        footer: document.getElementById("footer")!,
+        lattice: document.getElementById("footer-lattice")!,
+        border: document.getElementById("ticket-border")!,
+      };
       experience.current = instance;
       await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); });
       if (!disposed) setReady(instance);

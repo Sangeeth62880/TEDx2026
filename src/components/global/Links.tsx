@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { canHoverWithMotion, claimAnomaly, motionPriority } from "@/lib/motion";
+import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
 import { scrollToSection } from "@/lib/scroll";
 import styles from "./global.module.css";
 
-function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
-  const { hash, pathname, origin, target } = event.currentTarget;
-  if (event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || target || !hash) return;
+function goToAnchor(link: HTMLAnchorElement, preventDefault: () => void) {
+  const { hash, pathname, origin, target } = link;
+  if (target || !hash) return;
   if (origin !== location.origin || pathname !== location.pathname) return;
   let id: string;
   try {
@@ -18,13 +18,21 @@ function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
   }
   const section = document.getElementById(id);
   if (!section) return;
-  event.preventDefault();
+  preventDefault();
   if (location.hash !== hash) history.pushState(null, "", hash);
   section.focus({ preventScroll: true });
   scrollToSection(section);
 }
 
-export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+function modified(event: MouseEvent<HTMLAnchorElement>) {
+  return event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey;
+}
+
+function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
+  if (!modified(event)) goToAnchor(event.currentTarget, () => event.preventDefault());
+}
+
+export function TextLink({ href, children, onClick }: { href: string; children: ReactNode; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const link = useRef<HTMLAnchorElement>(null);
   const underline = useRef<HTMLSpanElement>(null);
 
@@ -72,7 +80,7 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   }, []);
 
   return (
-    <a className={styles.textLink} href={href} ref={link} data-cursor="link" onClick={followAnchor}>
+    <a className={styles.textLink} href={href} ref={link} data-cursor="link" onClick={event => { onClick?.(event); followAnchor(event); }}>
       <span>{children}</span>
       <span className={styles.arrow} aria-hidden="true">↗</span>
       <span className={styles.underline} ref={underline} aria-hidden="true">
@@ -82,12 +90,14 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-export function NavLink({ href, index, children, active = false }: { href: string; index: string; children: string; active?: boolean }) {
+export function NavLink({ href, index, children, active = false, onNavigate }: { href: string; index: string; children: string; active?: boolean; onNavigate?: () => void }) {
   const label = useRef<HTMLSpanElement>(null);
   const stop = useRef<() => void>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const touch = useRef(false);
   const text = children.toUpperCase();
 
-  useEffect(() => () => stop.current?.(), [text]);
+  useEffect(() => () => { stop.current?.(); clearTimeout(timer.current); }, [text]);
 
   return (
     <a
@@ -96,7 +106,21 @@ export function NavLink({ href, index, children, active = false }: { href: strin
       data-cursor="link"
       aria-label={children}
       aria-current={active ? "location" : undefined}
-      onClick={followAnchor}
+      onPointerDown={event => { touch.current = event.pointerType === "touch"; }}
+      onClick={event => {
+        if (modified(event)) return;
+        if (event.detail && touch.current && onNavigate && !prefersReducedMotion() && label.current) {
+          event.preventDefault();
+          const link = event.currentTarget;
+          clearTimeout(timer.current);
+          stop.current?.();
+          stop.current = scrambleText(label.current, text, motionPriority.interaction, 5);
+          timer.current = setTimeout(() => { onNavigate(); goToAnchor(link, () => {}); }, 200);
+        } else {
+          onNavigate?.();
+          followAnchor(event);
+        }
+      }}
       onPointerEnter={(event) => {
         if (event.pointerType === "touch" || !canHoverWithMotion() || !label.current) return;
         stop.current?.();

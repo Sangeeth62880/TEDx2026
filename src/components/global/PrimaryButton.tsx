@@ -6,7 +6,6 @@ import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion 
 import { Corners } from "./Cursor";
 import styles from "./global.module.css";
 
-const cellSize = 12;
 const erodeDuration = 0.25;
 const travelTime = erodeDuration - 0.08;
 const magneticLimit = 10;
@@ -15,10 +14,11 @@ type PrimaryProps = {
   children: string;
   href?: string;
   disabled?: boolean;
+  wide?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
-export function PrimaryButton({ children, href, disabled, onClick }: PrimaryProps) {
+export function PrimaryButton({ children, href, disabled, wide = false, onClick }: PrimaryProps) {
   const control = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const shutter = useRef<HTMLSpanElement>(null);
@@ -82,6 +82,7 @@ export function PrimaryButton({ children, href, disabled, onClick }: PrimaryProp
       const originX = Math.min(width, Math.max(0, event.clientX - rect.left));
       const originY = Math.min(height, Math.max(0, event.clientY - rect.top));
       const maxDistance = Math.hypot(Math.max(originX, width - originX), Math.max(originY, height - originY)) || 1;
+      const cellSize = wide ? 24 : 12;
       const next = [];
       for (let y = 0; y < height; y += cellSize) {
         for (let x = 0; x < width; x += cellSize) {
@@ -97,7 +98,7 @@ export function PrimaryButton({ children, href, disabled, onClick }: PrimaryProp
     }
 
     function move(event: PointerEvent) {
-      if (!hovered || event.pointerType === "touch") return;
+      if (wide || !hovered || event.pointerType === "touch") return;
       const rect = root.getBoundingClientRect();
       const x = (event.clientX - rect.left - rect.width / 2) / (rect.width / 2);
       const y = (event.clientY - rect.top - rect.height / 2) / (rect.height / 2);
@@ -162,14 +163,16 @@ export function PrimaryButton({ children, href, disabled, onClick }: PrimaryProp
       pullX.tween.kill();
       pullY.tween.kill();
     };
-  }, [disabled]);
+  }, [disabled, wide]);
 
   const content = (
     <>
       <span className={styles.plate} ref={plate}>
         <span className={styles.shutter} ref={shutter}>
-          {children}
-          <span className={styles.fill} ref={fill} aria-hidden="true" data-erosion-mask>{children}</span>
+          {wide ? <span className={styles.wideLabel}>{children}<span aria-hidden="true">↗</span></span> : children}
+          <span className={styles.fill} ref={fill} aria-hidden="true" data-erosion-mask>
+            {wide ? <span className={styles.wideLabel}>{children}<span>↗</span></span> : children}
+          </span>
         </span>
       </span>
       <span className={styles.focusCorners} aria-hidden="true"><Corners /></span>
@@ -177,11 +180,11 @@ export function PrimaryButton({ children, href, disabled, onClick }: PrimaryProp
   );
 
   return href && !disabled ? (
-    <a href={href} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-cursor="link">
+    <a href={href} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
       {content}
     </a>
   ) : (
-    <button type="button" ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-cursor={disabled ? undefined : "link"}>
+    <button type="button" ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
       {content}
     </button>
   );

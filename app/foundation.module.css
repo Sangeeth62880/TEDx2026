@@ -297,3 +297,7 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
   :global(.calibration) { display: none; }
   .page:has(:global(.calibration)) { --entry: 1; }
 }
+
+@media (max-width: 47.99rem) {
+  .masthead > .nav { display: none; }
+}

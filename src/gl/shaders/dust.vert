@@ -6,6 +6,8 @@ layout(location=2) in float aDelay;
 layout(location=3) in float aSeed;
 layout(location=4) in float aTint;
 layout(location=5) in float aLogoRed;
+uniform vec4 uBorderRect;
+uniform float uRestore, uBorder, uRise;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uResidue, uSlice, uThin, uDeparture, uObserver;
@@ -82,6 +84,36 @@ void main(){
   if(uBurst >= 0.) {
     float angle = aSeed*17.;
     pos.xy = uFromRect.xy + vec2(cos(angle),sin(angle))*(8.+fract(aSeed)*37.)*(1.-pow(1.-uBurst,2.));
+  }
+  if (uRestore > .5 && uBurst < 0.) {
+    float scroll = min(1., uT / 1.51);
+    bool mark = gl_VertexID < 120;
+    bool odd = gl_VertexID == 64;
+    if (odd) pos.xy += vec2(9.) * e;
+    pos.y -= sin(3.14159265 * e) * (100. + fract(aSeed) * 120.);
+    shape = mark ? smoothstep(.45, .97, e) : 0.;
+    color = mix(color, odd ? special : vec3(.61,.59,.57), shape);
+    size = mix(size, odd ? 13. : 9., shape);
+    alpha *= mark ? 1. : 1. - smoothstep(.48, .98, scroll);
+  }
+  if (uRise > 0. && uBurst < 0.) {
+    pos.y -= uRise * uRise * uSize.y * (.56 + fract(aSeed) * .35);
+    pos.x += sin(aSeed * .5) * uRise * 52.;
+    shape *= 1. - smoothstep(0., .24, uRise);
+    alpha *= 1. - uRise;
+  }
+  if (uBorder > .5) {
+    vec2 sizeRect = uBorderRect.zw;
+    float offset = (float(gl_VertexID) / 3000.) * 2. * (sizeRect.x + sizeRect.y);
+    if (offset < sizeRect.x) pos.xy = vec2(offset,0.);
+    else if ((offset -= sizeRect.x) < sizeRect.y) pos.xy = vec2(sizeRect.x,offset);
+    else if ((offset -= sizeRect.y) < sizeRect.x) pos.xy = vec2(sizeRect.x-offset,sizeRect.y);
+    else pos.xy = vec2(0.,sizeRect.y-(offset-sizeRect.x));
+    pos.xy += uBorderRect.xy + vec2(sin(aSeed * 2.), cos(aSeed * 2.)) * (1. + fract(aSeed * 3.) * 5.);
+    pos.z = 0.;
+    alpha = .16 + fract(aSeed * 1.7) * .84;
+    size = 1.1 + fract(aSeed) * 2.;
+    shape = 0.;
   }
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;

@@ -5,6 +5,7 @@ import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
 
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { baselineCollapse, clampUnit } from "@/lib/baseline";
+import { finaleProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 
 const idle = { x: 0.5, y: 0.5, hover: 0 };
@@ -48,8 +49,22 @@ export class Experience {
   beforeFrame?: (now: number) => void;
   baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
 
+  finale?: { tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
+
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
+    if (this.finale) {
+      const { tickets, footer, lattice, border } = this.finale;
+      const { gather, restore } = finaleProgress(tickets.getBoundingClientRect(), footer.getBoundingClientRect(), innerHeight);
+      if (gather > 0) {
+        const hovering = tickets.dataset.ticketStatus === "open" && border.matches(":hover") && observer.getPointer().type !== "touch";
+        this.dust.scrollFinale(gather, restore, tickets, lattice, hovering ? border : undefined);
+        this.canvas.toggleAttribute("data-footer-field", restore > 0);
+        return;
+      }
+      this.dust.leaveFinale();
+      this.canvas.removeAttribute("data-footer-field");
+    }
     const { section, field, dock, subjects, archive } = this.baseline;
     const collapse = baselineCollapse(section.getBoundingClientRect());
     const dockTop = dock.getBoundingClientRect().top;
@@ -119,6 +134,7 @@ export class Experience {
   private onContextLost = (event: Event) => {
     event.preventDefault();
     delete this.canvas.dataset.heroReady;
+    this.canvas.removeAttribute("data-footer-field");
     this.shader = undefined;
     this.dust?.destroy();
     this.dust = undefined;
@@ -127,6 +143,7 @@ export class Experience {
 
   private onPreference = () => {
     if (this.reduced.matches) {
+      this.canvas.removeAttribute("data-footer-field");
       this.dust?.destroy();
       this.dust = undefined;
     } else if (this.logo && this.textures && !this.dust) {
@@ -269,5 +286,6 @@ export class Experience {
     this.shader?.destroy();
     this.shader = undefined;
     delete this.canvas.dataset.heroReady;
+    this.canvas.removeAttribute("data-footer-field");
   }
 }

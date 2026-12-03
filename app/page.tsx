@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { Finale } from "@/components/Finale";
+import { MobileMenu } from "@/components/MobileMenu";
 import { Team } from "@/components/Team";
 import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
@@ -6,13 +8,13 @@ import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { NavLink, TextLink } from "@/components/global/Links";
 import { PrimaryButton } from "@/components/global/PrimaryButton";
-import { artwork, content, siteCopy, TODO, type Speaker } from "@/content/content";
+import { artwork, content, siteCopy, type EventStatus, type Speaker } from "@/content/content";
 import styles from "./foundation.module.css";
 
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ debug?: string; speakers?: string; team?: string }>;
+  searchParams: Promise<{ debug?: string; speakers?: string; team?: string; status?: string }>;
 }) {
   const params = await searchParams;
   if (params.debug === "hero") {
@@ -38,6 +40,8 @@ export default async function Home({
   const lineup = demo ?? content.speakers.map(speaker => speaker.hidden
     ? { hidden: true, name: "", role: "", org: "", talk: "", bio: "", photo: "" }
     : speaker);
+  const statusPreview = process.env.NODE_ENV === "development" &&
+    (params.status === "soon" || params.status === "open" || params.status === "soldout") ? params.status as EventStatus : undefined;
   const { event } = content;
   const { about, speakers, tickets } = siteCopy.navigation;
 
@@ -53,8 +57,9 @@ export default async function Home({
             <NavLink href="#speakers" index="02">{speakers}</NavLink>
             <PrimaryButton href="#tickets">{tickets}</PrimaryButton>
           </nav>
+          <MobileMenu />
         </header>
-        <section id="hero" className={styles.subject} aria-labelledby="theme" data-hud-index="01" data-hud-name={siteCopy.subject}>
+        <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.theme} {event.title}</span>
             <span>{event.date}</span>
@@ -74,10 +79,7 @@ export default async function Home({
         <About />
         <Speakers speakers={lineup} />
         <Team members={roster} />
-        <section id="tickets" className={styles.anchor} tabIndex={-1} aria-labelledby="tickets-heading">
-          <h2 id="tickets-heading" className="label">{tickets}</h2>
-          {event.ticketUrl === TODO ? <p className="label">{TODO}</p> : <TextLink href={event.ticketUrl}>{tickets}</TextLink>}
-        </section>
+        <Finale statusPreview={statusPreview} />
       </div>
     </main>
   );

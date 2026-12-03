@@ -261,3 +261,11 @@
   font-size: .625rem;
 }
 :global(main:has(.calibration)) .hud { visibility: hidden; }
+
+.primary[data-wide-primary] { width: 100%; font: 750 clamp(2rem,7.7vw,10rem)/.92 var(--font-display),sans-serif; text-transform: none; letter-spacing: -.065em; }
+[data-wide-primary] .shutter { min-height: 25svh; padding: 0; border-color: var(--hair); background: #050405; }
+[data-wide-primary] .wideLabel { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: .3em; padding-inline: clamp(.8rem,3vw,3.5rem); }
+[data-wide-primary] .wideLabel > span { font: .65em/1 var(--font-body),sans-serif; }
+[data-wide-primary]:disabled { opacity: 1; font: 400 clamp(1.6rem,4vw,5rem)/1 var(--font-mono),monospace; letter-spacing: .08em; text-transform: uppercase; }
+[data-wide-primary]:disabled .shutter { background: var(--bg-2); color: var(--muted); }
+[data-wide-primary]:disabled :is(.fill,.wideLabel > span) { display: none; }

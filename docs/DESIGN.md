@@ -120,3 +120,13 @@ One viewport-sized WebGL surface follows the visible rows. The shader samples co
 The development query accepts team=12, team=24 or team=40. The fixture repeats the existing portrait for optical comparisons. Production takes all members from the content roster. [Screenshots and measurements](critiques/P7.md)
 
 The development homepage shows 12 fixture members and six sample roles while the Team roster is empty. The `?team=live` override previews the public roster in development. The numbered fixture names and repeated source portrait distinguish the preview from editorial content.
+
+## P8 · Store, Tickets and Footer
+
+The Store uses the existing merchandise content, with an optional merch URL for the full-width link. The incoming scanline drives the section clip over 900 ms and carries a 120 ms band of grayscale grain. Alternate product images use five horizontal cuts. The fixed merch chip appears when a real URL is supplied.
+
+Tickets extends the existing PrimaryButton with a full-width plate and 24 px erosion cells. The shared dust context gathers the existing figure samples from the corners at 1.6× the finale base scale. A separate 3,000-point pass traces the CTA rectangle during hover. Scroll position drives the figure’s upward arc into the footer lattice. Reduced motion uses the portrait and lattice statically.
+
+The footer holds the public email, supplied social destinations, a live Asia/Kolkata clock, the licence line and a return to the top. The mobile index uses a native modal dialog with a dust backdrop. The 404 reuses the lattice with one missing cross.
+
+Production derives titles, URLs and ticket status from content. Missing values retain TODO placeholders. The open preview is inert when a ticket URL is unavailable. [Capture review and verification](critiques/P8.md)

@@ -1,0 +1,13 @@
+.mobile { display: none; }
+@media (max-width:47.99rem) {
+  .mobile { display: block; }
+  .mobile button { padding: .55rem .8rem; color: var(--ink); background: var(--bg); border: 1px solid var(--hair); font-size: .75rem; }
+}
+.dialog { max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; border: 0; color: var(--ink); background: var(--bg); padding: var(--gutter); }
+.dialog[open] { display: grid; align-content: center; min-height: 100%; }
+.dialog canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.close { position: absolute; right: var(--gutter); top: var(--gutter); z-index: 1; }
+.dialog ol { padding: 0; margin: 3rem 0 0; position: relative; list-style: none; border-top: 1px solid var(--hair); }
+.dialog li { border-bottom: 1px solid var(--hair); }
+.dialog li a { display: flex; min-height: clamp(2.5rem,8vh,5rem); width: 100%; align-items: center; font-size: clamp(1rem,6vw,2rem); }
+.dialog li a span:first-child { font-size: .7rem; align-self: center; }

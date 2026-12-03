@@ -86,12 +86,13 @@ export function connectGlobalMotion() {
   };
 }
 
-export function scrollToSection(element: HTMLElement) {
+export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
   if (!lenis || prefersReducedMotion()) {
-    element.scrollIntoView({ behavior: "instant" });
+    if (motion?.toTop) window.scrollTo({ top: 0, behavior: "instant" });
+    else element.scrollIntoView({ behavior: "instant" });
     return;
   }
-  lenis.scrollTo(element, { duration: 1.4, easing: gsap.parseEase("power3.inOut") });
+  lenis.scrollTo(motion?.toTop ? 0 : element, motion ?? { duration: 1.4, easing: gsap.parseEase("power3.inOut") });
 }
 
 export function lockScroll() {

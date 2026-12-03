@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { siteCopy } from "@/content/content";
+import { useReducedMotion } from "@/lib/motion";
+import { lockScroll } from "@/lib/scroll";
+import { NavLink } from "./global/Links";
+import styles from "./mobile-menu.module.css";
+
+const copy = siteCopy.navigation;
+const links = [
+  ["hero", copy.theme], ["about", copy.about], ["journey", copy.journey],
+  ["speakers", copy.speakers], ["team", copy.team], ["store", copy.store], ["tickets", copy.tickets],
+];
+
+export function MobileMenu() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dust = useRef<HTMLCanvasElement>(null);
+  const unlock = useRef<(() => void) | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  const reduced = useReducedMotion();
+
+  function close(restore = true) {
+    dialog.current?.close();
+    unlock.current?.();
+    unlock.current = undefined;
+    setOpen(false);
+    if (restore) trigger.current?.focus();
+  }
+
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 48rem)");
+    const resize = () => { if (wide.matches && dialog.current?.open) close(false); };
+    wide.addEventListener("change", resize);
+    return () => { wide.removeEventListener("change", resize); unlock.current?.(); };
+  }, []);
+
+  useEffect(() => {
+    if (!open || reduced) return;
+    const field = dust.current!;
+    const ctx = field.getContext("2d");
+    if (!ctx) return;
+    const grains = Array.from({ length: 550 }, () => [Math.random(), Math.random(), Math.random()]);
+    let id = 0;
+    function paint(now: number) {
+      if (!ctx || document.hidden) { id = 0; return; }
+      const width = field.clientWidth, height = field.clientHeight;
+      if (field.width !== width || field.height !== height) { field.width = width; field.height = height; }
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#edece7";
+      grains.forEach(([x, y, strength]) => {
+        ctx.globalAlpha = .05 + strength * .24;
+        ctx.fillRect(x * width + Math.sin(now * .00035 + y * 12) * 10,
+          ((y + 1 - (now * (.00001 + strength * .000008)) % 1) % 1) * height, strength > .88 ? 2 : 1, 1);
+      });
+      id = requestAnimationFrame(paint);
+    }
+    const wake = () => { if (!id && !document.hidden) id = requestAnimationFrame(paint); };
+    document.addEventListener("visibilitychange", wake);
+    wake();
+    return () => { cancelAnimationFrame(id); document.removeEventListener("visibilitychange", wake); };
+  }, [open, reduced]);
+
+  return <div className={styles.mobile}>
+    <button type="button" className="label" ref={trigger} aria-expanded={open} aria-controls="mobile-menu"
+      onClick={() => { dialog.current?.showModal(); unlock.current = lockScroll(); setOpen(true); }}>{copy.menu}</button>
+    <dialog className={styles.dialog} id="mobile-menu" aria-label={copy.menu} ref={dialog}
+      onCancel={event => { event.preventDefault(); close(); }}>
+      <canvas ref={dust} hidden={!open || reduced} aria-hidden="true" />
+      <button type="button" className={`label ${styles.close}`} onClick={() => close()}>{siteCopy.close}</button>
+      {open && <nav aria-label={copy.label}>
+        <ol>{links.map(([id, label], index) =>
+          <li key={id}><NavLink href={`#${id}`} index={String(index + 1).padStart(2,"0")} onNavigate={() => close(false)}>{label}</NavLink></li>
+        )}</ol>
+      </nav>}
+    </dialog>
+  </div>;
+}

@@ -36,6 +36,11 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       if (disposed) return;
       instance = new Experience(element, plane);
       instance.dissolve = dissolve.current.value;
+      if (!debug) instance.baseline = {
+        section: document.getElementById("about")!,
+        field: document.getElementById("baseline-field")!,
+        dock: document.getElementById("ruler-dock")!,
+      };
       experience.current = instance;
       await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); });
       if (!disposed) setReady(instance);
@@ -60,6 +65,7 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
   useEffect(() => {
     if (debug) return;
     const state = dissolve.current;
+    const hero = document.getElementById("hero")!;
     if (reduced) {
       state.value = 0;
       if (experience.current) experience.current.dissolve = 0;
@@ -70,6 +76,8 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       ease: "none",
       onUpdate: () => {
         if (experience.current) experience.current.dissolve = state.value;
+        hero.style.setProperty("--erosion", String(state.value));
+        hero.toggleAttribute("data-erosion", state.value > 0);
       },
       scrollTrigger: {
         trigger: "#hero",
@@ -81,6 +89,8 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
     return () => {
       trigger.scrollTrigger?.kill();
       trigger.kill();
+      hero.style.removeProperty("--erosion");
+      hero.removeAttribute("data-erosion");
     };
   }, [debug, reduced]);
 

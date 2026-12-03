@@ -9,7 +9,9 @@ layout(location=5) in float aLogoRed;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uResidue, uSlice, uThin, uDeparture, uObserver;
+uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound;
 out vec4 vColor;
+out vec2 vCross;
 float easeInOutCubic(float t) {
   return t < .5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)*.5;
 }
@@ -28,6 +30,49 @@ void main(){
   vec2 delta = pos.xy-uMouse;
   float push = 1.-smoothstep(0.,88.,length(delta));
   pos.xy += (delta/max(length(delta),1.)*17.+clamp(uMouseVel*.012,-14.,14.))*push*uObserver*(1.-uLogo);
+  float alpha = 1.;
+  float shape = 0.;
+  float rotation = 0.;
+  float size = mix(1.2,2.4,fract(aSeed*1.37));
+  vec3 special = vec3(.88,.176,.176);
+  vec3 color = mix(vec3(.93,.925,.905),special,mix(aTint,aLogoRed,uLogo));
+  if(uBaseline > .5 && uBurst < 0.) {
+    bool odd = float(gl_VertexID) == uAnomaly;
+    bool mark = float(gl_VertexID) < uMarks;
+    float scroll = min(1., uT / 1.51);
+    // In About's exit, collapse rows first and spread the columns into the dock.
+    if(uCollapse > 0.) {
+      start.xy += odd ? vec2(9.) : vec2(0.);
+      float vertical = smoothstep(0.,.78,uCollapse);
+      float horizontal = smoothstep(.16,1.,uCollapse);
+      vec2 baseline = vec2(end.x,uToRect.y);
+      pos.xy = vec2(mix(start.x,baseline.x,horizontal),mix(start.y,baseline.y,vertical));
+      pos.y += (end.y-uToRect.y)*smoothstep(.52,1.,uCollapse);
+      shape = 1.-smoothstep(.10,.82,uCollapse);
+      alpha = 1.;
+    } else {
+      t = clamp((scroll-aDelay)/max(.05,.76*(1.-aDelay)),0.,1.);
+      e = easeInOutCubic(t);
+      end.xy += odd ? vec2(9.) : vec2(0.);
+      pos = mix(start,end,e);
+      float arc = sin(3.14159265*e);
+      pos.xy += curlNoise(vec3(start.xy*.002,uTime*.1+aSeed)).xy*arc*uAmp;
+      pos.y += arc*uGravity;
+      alpha = smoothstep(aDelay-.025,aDelay+.085,scroll);
+      if(!mark) alpha *= 1.-smoothstep(.42,.94,e);
+      shape = smoothstep(.63,.98,e);
+    }
+    float fringe = mix(1., smoothstep(88.,220.,length(pos.xy-uMouse)), uObserver);
+    float phase = uTime * .62 + aSeed;
+    float noise = sin(phase) * (.68 + .32 * sin(phase*.83+aSeed));
+    float drift = odd ? 0. : noise * uDrift * fringe * shape;
+    pos.xy += vec2(cos(aSeed),sin(aSeed))*drift;
+    rotation = sin(aSeed)*drift*.075;
+    color = mix(vec3(.93,.925,.905),odd ? special : vec3(.69,.67,.64),shape);
+    float point = mix(3.8,4.5,fract(aSeed));
+    size = mix(size, mix(point,7.25*(odd ? 1.6 : 1.),shape),smoothstep(.08,.75,shape+uCollapse));
+    alpha *= mix(.78,odd ? mix(.82,1.,uFound) : .72,shape);
+  }
   if(uResidue > .5) {
     float n = fract(aSeed*3.17);
     pos.xy = vec2((n-.5)*.58, .23+.013*sin(n*8.+uTime*.22)+.011*fract(aSeed))*uSize;
@@ -38,8 +83,8 @@ void main(){
     pos.xy = uFromRect.xy + vec2(cos(angle),sin(angle))*(8.+fract(aSeed)*37.)*(1.-pow(1.-uBurst,2.));
   }
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
-  gl_PointSize = mix(1.2,2.4,fract(aSeed*1.37))*uDpr;
-  vec3 color = mix(vec3(.93,.925,.905),vec3(.88,.176,.176),mix(aTint,aLogoRed,uLogo));
+  gl_PointSize = size*uDpr;
+  vCross = vec2(shape,rotation);
   float budget = gl_VertexID < 8000 ? 1. : 1.-uThin;
-  vColor = vec4(color,budget*uOpacity*mix(.38,.92,fract(aSeed*3.7))*mix(1.,.48,clamp(pos.z,0.,1.)));
+  vColor = vec4(color,budget*uOpacity*alpha*mix(mix(.38,.92,fract(aSeed*3.7)),1.,max(shape,smoothstep(.45,1.,uCollapse)))*mix(1.,.48,clamp(pos.z,0.,1.)));
 }

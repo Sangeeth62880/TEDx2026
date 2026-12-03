@@ -3,6 +3,7 @@ import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
 
+import { baselineCollapse, clampUnit } from "@/lib/baseline";
 import { DustDirector } from "./DustDirector";
 
 const idle = { x: 0.5, y: 0.5, hover: 0 };
@@ -44,8 +45,20 @@ export class Experience {
     this.clock = origin + stillSeconds * 1000;
   }
   beforeFrame?: (now: number) => void;
+  baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement };
 
-  async start(intro = false, loaded = () => {}) {
+  private updateBaseline() {
+    if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
+    const { section, field, dock } = this.baseline;
+    const collapse = baselineCollapse(section.getBoundingClientRect());
+    const dockTop = dock.getBoundingClientRect().top;
+    this.dust.configureBaseline(field, dock);
+    this.dust.scrollBaseline(this.dissolveAmount, collapse, clampUnit((dockTop + 60) / 60));
+    if (hasActiveAnomaly()) this.dust.drift = 0;
+    this.dust.found = document.documentElement.dataset.anomalyFound === "true";
+  }
+
+  async start(intro = false, loaded = () => { }) {
     this.revealAmount = intro ? 0 : 1;
     const track = async (url: string) => {
       const image = await loadHeroImage(url);
@@ -189,6 +202,7 @@ export class Experience {
     if (!shader || document.hidden) return;
 
     this.beforeFrame?.(now);
+    this.updateBaseline();
     if (!this.beforeFrame && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();

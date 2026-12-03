@@ -84,9 +84,20 @@ test("Act 0 real-time budget and revisit", async ({ page }, info) => {
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(".calibration[data-still]")).toBeAttached();
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 2500 });
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "SKIP" }).click();
-  await expect(page.locator(".calibration")).toHaveCount(0);
+  // Exercise Skip while a real asset is pending, without racing the 1.2 s revisit.
+  let releaseDepth!: () => void;
+  const pendingDepth = new Promise<void>(resolve => { releaseDepth = resolve; });
+  await page.route(`**${artwork.hero.depth}`, async route => {
+    await pendingDepth;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "SKIP" }).click();
+    await expect(page.locator(".calibration")).toHaveCount(0);
+  } finally {
+    releaseDepth();
+  }
 });
 
 test("reduced motion fades for 600ms without drawing dust", async ({ page }, info) => {

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
+import { baselineCollapse } from "@/lib/baseline";
 import { scrambleText } from "@/lib/scramble";
 import styles from "./global.module.css";
 
@@ -75,7 +76,7 @@ export function SliceReveal({ text, id, className = "" }: HeadingProps) {
   );
 }
 
-export function WordScrub({ text, className }: { text: string; className?: string }) {
+export function WordScrub({ text, className, steppedExit = false }: { text: string; className?: string; steppedExit?: boolean }) {
   const root = useRef<HTMLParagraphElement>(null);
   const reduced = useReducedMotion();
   const parts = text.split(/(\s+)/u);
@@ -83,6 +84,7 @@ export function WordScrub({ text, className }: { text: string; className?: strin
   useEffect(() => {
     if (reduced) return;
     const node = root.current!;
+    const section = steppedExit ? node.closest("section")! : null;
     const words = [...node.querySelectorAll<HTMLElement>("[data-word]")];
     let release: (() => void) | undefined;
     let idle: ReturnType<typeof setTimeout>;
@@ -97,16 +99,20 @@ export function WordScrub({ text, className }: { text: string; className?: strin
       relinquish();
     }
     function paint(progress: number) {
+      const exit = section ? baselineCollapse(section.getBoundingClientRect()) : 0;
       words.forEach((word, index) => {
-        const amount = gsap.utils.clamp(0, 1, (progress - index / words.length * 0.68) / 0.32);
-        word.style.opacity = (0.2 + amount * 0.8).toFixed(3);
+        const entrance = gsap.utils.clamp(0, 1, (progress - index / words.length * 0.68) / 0.32);
+        const localExit = gsap.utils.clamp(0, 1, (exit - index / words.length * .28) / .72);
+        const visibility = 1 - Math.floor(localExit * 4) / 4;
+        word.style.opacity = ((.2 + entrance * .8) * visibility).toFixed(3);
       });
     }
 
     const trigger = ScrollTrigger.create({
       trigger: node,
       start: "top 92%",
-      end: "bottom 53%",
+      endTrigger: section ?? node,
+      end: section ? "top 6%" : "bottom 53%",
       onUpdate: ({ progress }) => {
         if (progress === 0 || progress === 1) {
           relinquish();
@@ -120,12 +126,15 @@ export function WordScrub({ text, className }: { text: string; className?: strin
         idle = setTimeout(relinquish, 120);
       },
     });
+    const updateExit = () => paint(trigger.progress);
+    if (steppedExit) window.addEventListener("scroll", updateExit, { passive: true });
     paint(trigger.progress);
     return () => {
       trigger.kill();
+      window.removeEventListener("scroll", updateExit);
       settle();
     };
-  }, [reduced, text]);
+  }, [reduced, steppedExit, text]);
 
   return (
     <p ref={root} className={className}>

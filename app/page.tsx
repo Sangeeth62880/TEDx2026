@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { NavLink, TextLink } from "@/components/global/Links";
@@ -35,7 +36,7 @@ export default async function Home({
             <PrimaryButton href="#tickets">{tickets}</PrimaryButton>
           </nav>
         </header>
-        <section id="hero" className={styles.subject} aria-labelledby="theme">
+        <section id="hero" className={styles.subject} aria-labelledby="theme" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.theme} {event.title}</span>
             <span>{event.date}</span>
@@ -52,10 +53,7 @@ export default async function Home({
         <HeroCanvas className={styles.canvas} />
       </div>
       <div className={styles.continuation}>
-        <section id="about" className={styles.about} tabIndex={-1} aria-labelledby="about-heading">
-          <h2 id="about-heading" className="label">{siteCopy.about}</h2>
-          <p className="display">{content.about.statement}</p>
-        </section>
+        <About />
         <section id="speakers" className={styles.anchor} tabIndex={-1} aria-labelledby="speakers-heading">
           <h2 id="speakers-heading" className="label">{speakers}</h2>
           {content.speakers.length === 0 ? <p className="label">{TODO}</p> :

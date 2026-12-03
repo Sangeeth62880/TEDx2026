@@ -11,7 +11,7 @@ import styles from "./global.module.css";
 
 export type HudSection = { index: string; name: string };
 
-export function Hud({ firstSection }: { firstSection: HudSection }) {
+export function Hud({ firstSection, found }: { firstSection: HudSection; found?: string }) {
   const index = useRef<HTMLSpanElement>(null);
   const name = useRef<HTMLSpanElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
@@ -33,20 +33,22 @@ export function Hud({ firstSection }: { firstSection: HudSection }) {
       activeName = next;
       sectionIndex.textContent = section.dataset.hudIndex ?? "";
       stopScramble?.();
-      stopScramble = scrambleText(sectionName, next, motionPriority.hud);
+      const priority = section.hasAttribute("data-hud-reveal") ? motionPriority.reveal : motionPriority.hud;
+      stopScramble = scrambleText(sectionName, next, priority);
     }
 
     const sections = [...document.querySelectorAll<HTMLElement>("[data-hud-name]")];
+    const sectionLine = (section: HTMLElement) => section.hasAttribute("data-hud-reveal") ? 28 : 50;
     const triggers = sections.map((section) => ScrollTrigger.create({
       trigger: section,
-      start: "top center",
-      end: "bottom center",
+      start: `top ${sectionLine(section)}%`,
+      end: `bottom ${sectionLine(section)}%`,
       onEnter: () => setSection(section),
       onEnterBack: () => setSection(section),
     }));
 
     const syncSection = () => {
-      const current = sections.findLast((section) => section.getBoundingClientRect().top <= innerHeight / 2);
+      const current = sections.findLast((section) => section.getBoundingClientRect().top <= innerHeight * sectionLine(section) / 100);
       if (current) setSection(current);
     };
     ScrollTrigger.addEventListener("refresh", syncSection);
@@ -85,6 +87,7 @@ export function Hud({ firstSection }: { firstSection: HudSection }) {
   return (
     <div className={`label ${styles.hud}`} aria-hidden="true" data-hud>
       <p className={styles.hudSection} data-hud-section><span ref={index}>{firstSection.index}</span> / <span ref={name}>{firstSection.name.toUpperCase()}</span></p>
+      {found && <p className={styles.hudFound}>{found}</p>}
       <p className={styles.hudFrame} data-hud-frame>{globalCopy.frame} <span ref={counter}>0000</span></p>
       <div className={styles.hudTrack} data-hud-track ref={stack}><span ref={tick} /></div>
     </div>

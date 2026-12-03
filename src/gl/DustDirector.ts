@@ -1,7 +1,7 @@
 import vertex from "./shaders/dust.vert";
 import fragment from "./shaders/dust.frag";
 import { observer } from "@/lib/observer";
-import { sample, raster, scatter, lattice, ruler } from "./targets";
+import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, anomalyCell } from "./targets";
 
 type Rect = [number, number, number, number];
 type Delay = "center" | "edge" | "random";
@@ -36,6 +36,14 @@ export class DustDirector {
   departure = 0;
   private thinAt?: number;
   slice = false;
+  gravity = 0;
+  drift = 0;
+  found = false;
+  private marks = 0;
+  private anomaly = -1;
+  private mobileGrid?: boolean;
+  private activeGrid = "";
+
 
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
     logo: HTMLImageElement, portrait: HTMLImageElement, depth: HTMLImageElement, plane: HTMLElement) {
@@ -91,19 +99,49 @@ export class DustDirector {
       plume[3 * i + 2] = strand * .65;
     }
     this.targets.set("plume", { points: plume, rect: () => [0, 0, innerWidth, innerHeight] });
-    this.register("lattice", lattice(32, 18, { width: innerWidth * .8, height: innerHeight * .7 }));
-    this.register("ruler", ruler(innerWidth * .8, 8));
     this.scrub("scatter", "logo", () => 0);
     this.opacity = 0;
     window.addEventListener("dust:burst", this.burst);
   }
 
-  register(name: string, points: Float32Array) {
+  register(name: string, points: Float32Array, rect: () => Rect = () => unit) {
     if (!points.length || points.length % 3) throw new Error("Expected xyz dust positions");
     const expanded = new Float32Array(this.capacity * 3);
     for (let i = 0; i < expanded.length; i++) expanded[i] = points[i % points.length];
-    this.targets.set(name, { points: expanded, rect: () => unit });
+    this.targets.set(name, { points: expanded, rect });
   }
+
+  configureBaseline(field: HTMLElement, dock: HTMLElement) {
+    const mobile = innerWidth < 768;
+    if (mobile === this.mobileGrid) return;
+    this.mobileGrid = mobile;
+    const { cols, rows } = latticeGrid(mobile);
+    const { col, row } = anomalyCell(cols, rows);
+    this.marks = cols * rows;
+    this.anomaly = row * cols + col;
+    const rectFor = (element: HTMLElement): Rect => {
+      const r = element.getBoundingClientRect();
+      return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
+    };
+    this.register("lattice", lattice(cols, rows, { width: 1, height: 1 }, "centers"), () => rectFor(field));
+    this.register("ruler", rulerFromLattice(1, 8, cols, rows), () => rectFor(dock));
+    this.activeGrid = "";
+  }
+
+  scrollBaseline(erosion: number, collapse: number, visibility: number) {
+    const grid = collapse > 0 ? "ruler" : "lattice";
+    this.baselineProgress = grid === "ruler" ? collapse : erosion;
+    if (grid !== this.activeGrid) {
+      this.scrub(grid === "ruler" ? "lattice" : "figure", grid, () => this.baselineProgress, "edge");
+      this.activeGrid = grid;
+    }
+    this.opacity = grid === "ruler" ? visibility : Math.min(1, erosion * 16);
+    this.amplitude = grid === "lattice" ? 52 : 0;
+    this.gravity = grid === "lattice" ? 64 : 0;
+    this.drift = this.mobileGrid ? 0 : 6;
+  }
+
+  private baselineProgress = 0;
 
   private upload(i: number, data: Float32Array) {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.buffers[i]);
@@ -113,6 +151,7 @@ export class DustDirector {
   scrub(from: string, to: string, progressGetter: () => number, delayBy: Delay = "center") {
     const a = this.targets.get(from), b = this.targets.get(to);
     if (!a || !b) throw new Error("Unknown dust target");
+    this.activeGrid = "";
     this.from = from;
     this.to = to;
     this.progress = progressGetter;
@@ -125,7 +164,10 @@ export class DustDirector {
     for (let i = 0; i < delays.length; i++) {
       const radial = Math.hypot(b.points[3 * i] * w, b.points[3 * i + 1] * h) / radius;
       const order = delayBy === "random" ? Math.random() : delayBy === "center" ? radial : b.edge?.[i] ?? 1 - radial;
-      delays[i] = .48 * order + (to === "figure" ? .53 * this.tint[i] : 0);
+      // Match the bottom-up P2 erosion front in source-plane coordinates.
+      const release = clamp((.61 - a.points[3 * i + 1]) / 1.22);
+      delays[i] = from === "figure" && to === "lattice" ? 1.03 * release
+        : to === "ruler" ? 0 : .48 * order + (to === "figure" ? .53 * this.tint[i] : 0);
     }
     this.upload(2, delays);
     this.opacity = 1;
@@ -163,6 +205,7 @@ export class DustDirector {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const scalar = (name: string, value: number) => gl.uniform1f(this.location(name), value);
+    const baseline = Boolean(this.activeGrid);
     const mouse = observer.getSnapshot();
     const pointer = observer.getPointer();
     const active = pointer.active && pointer.type !== "touch";
@@ -170,12 +213,20 @@ export class DustDirector {
     this.lastFrame = now;
     this.observerStrength += (Number(active) - this.observerStrength) * (1 - Math.exp(-elapsed / 85));
     gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
-    gl.uniform2f(this.location("uMouse"), mouse.x - innerWidth / 2, mouse.y - innerHeight / 2);
+    const position = baseline && active ? pointer : mouse;
+    gl.uniform2f(this.location("uMouse"), position.x - innerWidth / 2, position.y - innerHeight / 2);
     gl.uniform2f(this.location("uMouseVel"), mouse.vx, mouse.vy);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
     gl.uniform4fv(this.location("uToRect"), this.targets.get(this.to)!.rect());
-    scalar("uObserver", this.observerStrength);
+    scalar("uObserver", baseline ? Number(active) : this.observerStrength);
     scalar("uTime", now / 1000);
+    scalar("uBaseline", Number(baseline));
+    scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
+    scalar("uGravity", baseline ? this.gravity : 0);
+    scalar("uDrift", baseline ? this.drift : 0);
+    scalar("uMarks", this.marks);
+    scalar("uAnomaly", this.anomaly);
+    scalar("uFound", Number(this.found));
     scalar("uDpr", gl.drawingBufferWidth / innerWidth);
     scalar("uAmp", this.amplitude);
     scalar("uLogo", this.logoColor);
@@ -188,7 +239,10 @@ export class DustDirector {
     scalar("uResidue", 0);
     scalar("uSlice", Number(this.slice));
     scalar("uBurst", -1);
-    if (benchmarking || this.opacity > 0) gl.drawArrays(gl.POINTS, 0, this.count);
+    if (benchmarking || this.opacity > 0) {
+      const settled = baseline && (this.activeGrid === "ruler" || this.baselineProgress === 1);
+      gl.drawArrays(gl.POINTS, 0, settled ? this.marks : this.count);
+    }
     if (this.residue > 0) {
       scalar("uResidue", 1);
       scalar("uOpacity", this.residue * .65);

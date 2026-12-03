@@ -252,3 +252,12 @@
   .primary:focus-visible { outline: 2px solid Highlight; }
   .focusCorners { display: none; }
 }
+
+.hudFound {
+  position: fixed;
+  bottom: calc(max(var(--hud-inset), env(safe-area-inset-bottom)) + 1.35rem);
+  left: calc(var(--gutter) - .38rem);
+  color: var(--ink);
+  font-size: .625rem;
+}
+:global(main:has(.calibration)) .hud { visibility: hidden; }

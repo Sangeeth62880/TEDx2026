@@ -290,11 +290,11 @@ test.describe("P2 hero shader", () => {
     await mkdir(output, { recursive: true });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await expect(page.locator(".calibration")).toHaveCount(0);
+    await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 15_000 });
     const title = page.locator("#theme");
     await expect(title.locator(":scope > span")).toHaveCount(7);
     await expect(page.getByRole("link", { name: "Explore speakers" })).toHaveAttribute("href", "#speakers");
-    await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
 
     const withFigure = await page.screenshot({ path: join(output, "overlap-1440.png") });

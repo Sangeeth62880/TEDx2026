@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { join } from "node:path";
 import { globalCopy as copy, siteCopy } from "../src/content/content";
 
+test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "The component lab is development-only.");
+
 async function boot(page: Page, clock = true) {
   if (clock) await page.clock.install();
   await page.addInitScript(() => {
@@ -128,6 +130,7 @@ test("primary erodes from both entry sides, reverses and dispatches one press bu
 test("link slices, nav scrambles and cursor locks the link and media bounds", async ({ page, isMobile }, info) => {
   test.skip(isMobile, "Cursor and link shift are fine-pointer interactions.");
   await boot(page);
+  await page.evaluate(() => { ((window as Window & { shifts?: unknown[] }).shifts ?? []).length = 0; });
   const text = page.getByRole("link", { name: copy.scrollToMotion });
   const nav = page.getByRole("link", { name: copy.sections.motion.name, exact: true });
   const resolved = copy.sections.motion.name.toUpperCase();

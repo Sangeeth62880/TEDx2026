@@ -11,3 +11,10 @@
 .dialog li { border-bottom: 1px solid var(--hair); }
 .dialog li a { display: flex; min-height: clamp(2.5rem,8vh,5rem); width: 100%; align-items: center; font-size: clamp(1rem,6vw,2rem); }
 .dialog li a span:first-child { font-size: .7rem; align-self: center; }
+
+@media (scripting: none) {
+  .trigger { display: none; }
+  .fallbackMenu summary { padding: .65rem; border: 1px solid var(--hair); }
+  .fallbackMenu nav { position: absolute; inset: 100% 0 auto auto; width: min(15rem,80vw); background: var(--bg); }
+  .fallbackMenu a { display: block; padding: .6rem; border-bottom: 1px solid var(--hair); }
+}

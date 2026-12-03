@@ -47,7 +47,7 @@
 .tick i::before,.tick i::after { content: ''; }
 .tick i::before { left: -100%; } .tick i::after { right: 0; }
 .head { position: absolute; bottom: -2px; height: 35px; width: 2px; background: var(--red); }
-.head output { position: absolute; bottom: 100%; left: 0; padding: 3px 6px; white-space: nowrap; background: var(--red); color: #fff; font: .72rem var(--font-mono); }
+.head output { position: absolute; bottom: 100%; left: 0; padding: 3px 6px; white-space: nowrap; background: var(--red); color: #000; font: .72rem var(--font-mono); }
 .mobileHead { display: none; }
 .sheet { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: var(--gutter); border: 0; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
 .sheet[open] { animation: sheet-in .45s var(--ease-transition) both; }
@@ -88,4 +88,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .transport,.mobileHead { opacity: var(--ruler-opacity,1); }
+}
+
+
+@media (scripting: none) {
+  .archive { height: auto; }
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); }
+  .frame, .frame + .frame { grid-template: auto 9rem auto / minmax(0,1fr); padding: .65rem; }
+  .transport, .hit { display: none; }
 }

@@ -32,7 +32,7 @@ export function Noise({ active, final }: { active: boolean; final: boolean }) {
     const timer = window.setInterval(paint,1000/6);
     return () => clearInterval(timer);
   },[active,final,reduced]);
-  return <canvas className={styles.noise} ref={ref} width={192} height={96} aria-hidden="true" />;
+  return <canvas className={styles.noise} ref={ref} width={192} height={96} aria-hidden="true" aria-label={siteCopy.archiveTexture} />;
 }
 
 export function ArchivePhoto({ src, alt, sheet = false }: { src: string; alt: string; sheet?: boolean }) {
@@ -72,7 +72,7 @@ export function ArchivePhoto({ src, alt, sheet = false }: { src: string; alt: st
   return <div className={styles.photo} data-archive-photo="">
     {!src || src.startsWith(TODO) || failed ? <span>{siteCopy.photoPending}</span> :
       <><img ref={image} src={src} alt={alt} crossOrigin="anonymous" onError={() => setFailed(true)} />
-      <canvas hidden ref={layer} aria-hidden="true" /></>}
+      <canvas hidden ref={layer} aria-hidden="true" aria-label={siteCopy.archiveDisplay} /></>}
   </div>;
 }
 

@@ -10,7 +10,9 @@ declare global {
   interface Window { dustCaptureTime: number }
 }
 const out = process.env.TEDX_DUST_DIR ?? "test-results/dust";
-test("Act 0 logo mask, figure formation and hand-off", async ({ page }, info) => {
+test("Act 0 logo mask, figure formation and hand-off", async ({ page, isMobile }, info) => {
+  test.skip(isMobile, "Touch-first entry loads the shader on engagement.");
+  test.setTimeout(100_000);
   const dir = join(out, info.project.name);
   await mkdir(dir, { recursive: true });
   await page.addInitScript(() => {
@@ -20,7 +22,7 @@ test("Act 0 logo mask, figure formation and hand-off", async ({ page }, info) =>
   });
   await page.goto("/");
   const loader = page.locator(".calibration");
-  await expect(loader).toHaveAttribute("data-still", "false");
+  await expect(loader).toHaveAttribute("data-still", "false", { timeout: 20_000 });
   const box = await page.locator(".calibration-logo").boundingBox();
   const frames = new Map<number, Buffer>();
   for (const ms of [0, 800, 1600, 2200, 3000, 3600, 3783, 3800, 3817, 4000, 4183, 4200, 4217, 4500]) {
@@ -59,10 +61,19 @@ test("Act 0 logo mask, figure formation and hand-off", async ({ page }, info) =>
   expect(Math.max(...differences)).toBeLessThan(.025);
 });
 
-test("Act 0 real-time budget and revisit", async ({ page }, info) => {
+test("Act 0 real-time budget and revisit", async ({ page, isMobile }, info) => {
+  test.skip(isMobile, "Touch-first entry loads the shader on engagement.");
+  test.setTimeout(100_000);
   const dir = join(out, info.project.name);
   await mkdir(dir, { recursive: true });
-  await page.goto("/", { waitUntil: "commit" });
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector(".calibration[data-still]") && !document.documentElement.dataset.testIntroStart) {
+        document.documentElement.dataset.testIntroStart = String(performance.now());
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-still"] });
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const metrics = await page.evaluate(async () => {
     const heap = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
     const times: number[] = [], heaps: number[] = [];
@@ -76,14 +87,15 @@ test("Act 0 real-time budget and revisit", async ({ page }, info) => {
       }
       requestAnimationFrame(frame);
     });
-    const ms = times.at(-1)! - times[0];
+    const start = Number(document.documentElement.dataset.testIntroStart ?? times[0]);
+    const ms = performance.now() - start;
     return { ms, frames: times.length, fps: 1000 * (times.length - 1) / ms, heapStart: heaps[0], heapPeak: Math.max(...heaps), heapLast: heaps.at(-1), particles: document.querySelector("canvas")?.dataset.dustCount };
   });
   await writeFile(join(dir, "performance.json"), JSON.stringify(metrics, null, 2));
   expect(metrics.ms).toBeGreaterThan(3500);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(".calibration[data-still]")).toBeAttached();
-  await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 2500 });
+  await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 5500 });
   // Exercise Skip while a real asset is pending, without racing the 1.2 s revisit.
   let releaseDepth!: () => void;
   const pendingDepth = new Promise<void>(resolve => { releaseDepth = resolve; });

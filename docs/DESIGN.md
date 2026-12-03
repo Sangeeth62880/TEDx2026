@@ -138,3 +138,11 @@ The masthead is a fixed banner with a reserved row in the hero layout. The logo 
 A ScrollTrigger reader tracks the section at 44% of the viewport. The desktop links share one 4 px marker, and the mobile index uses the same active section. The existing Tickets control uses the shared anchor handler. Lenis leaves room for the masthead and uses the site transition curve over 1.4 seconds. Completion cues the HUD to scramble the destination label. Reduced motion uses an immediate anchor jump and static state changes.
 
 The masthead and HUD continue to use the existing artwork and display tokens. [Navigation captures and acceptance](critiques/P9.md)
+
+## P10 · Release polish
+
+Touch-first entry shows the prerendered hero, title and navigation immediately. The first touch, scroll or navigation key schedules the same WebGL renderer and then crossfades the still artwork into it. Fine-pointer entry keeps the full calibration sequence, and reduced motion still uses the held shader frame. This keeps shader compilation out of a touch user’s initial reading path. The fallback uses the established portrait with a small raster grain tile and a smaller mobile source.
+
+The shared renderer samples active dust frames in two-second windows. At more than 20 ms per frame it lowers the point count by 25%, with a short fade at the cutoff. Hidden and inactive windows do not affect the sample. The hero’s target textures remain RGBA8, the drawing buffer is capped at 3072 px per axis, and the lens can build its atlas on a detached HTML canvas when OffscreenCanvas is unavailable. The reference shader sources and their default frame math are preserved.
+
+The simulated Store sweep holds the Tickets gather until the wipe finishes. T3 starts from the terminal archive plate. Public purchase, social and photo data continue to come only from the content file. Production prerenders the homepage and omits the laboratory routes and preview data. [QA report](QA-report.md)

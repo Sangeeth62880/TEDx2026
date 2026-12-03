@@ -95,6 +95,7 @@ export const artwork = {
   },
   subject: {
     src: "/hero-2026/portrait.webp",
+    mobile: "/hero-2026/portrait-mobile.webp",
     alt: "",
     width: 2326,
     height: 1290,
@@ -103,6 +104,14 @@ export const artwork = {
 
 export const siteCopy = {
   calibrating: "CALIBRATING",
+  heroArtwork: "The Anomaly figure",
+  teamDisplay: "Team photograph resolution",
+  archiveTexture: "Archive frame texture",
+  archiveDisplay: "Archive photograph treatment",
+  portraitDisplay: "Speaker portrait treatment",
+  cursorTrail: "Cursor dust trail",
+  menuDust: "Menu dust",
+  staticReady: "Static artwork ready",
   skip: "SKIP",
   theme: "THEME:",
   exploreSpeakers: "Explore speakers",

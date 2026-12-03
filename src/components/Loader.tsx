@@ -35,7 +35,7 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
   }, []);
 
   useEffect(() => {
-    if (done) return;
+    if (done || matchMedia("(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)").matches) return;
     const unlock = lockScroll();
     const nodes = document.querySelectorAll<HTMLElement>("[data-site-header], #hero, main > div:nth-child(2)");
     nodes.forEach(node => node.inert = true);
@@ -89,12 +89,18 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
       if (t >= 4.2) complete();
       else if (still) id = requestAnimationFrame(paint);
     }
-    if (still) id = requestAnimationFrame(paint);
+    function visibility() {
+      if (document.hidden) { cancelAnimationFrame(id); id = 0; }
+      else if (still && !id) id = requestAnimationFrame(paint);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    if (still) visibility();
     else if (experience) {
       experience.beforeFrame = paint;
       experience.requestFrame();
     }
     return () => {
+      document.removeEventListener("visibilitychange", visibility);
       cancelAnimationFrame(id);
       if (experience) experience.beforeFrame = undefined;
       document.documentElement.style.removeProperty("--entry");
@@ -105,7 +111,10 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
   return <div className="calibration" ref={root} data-calibration="">
     <div className="calibration-ground" />
     <img className="calibration-logo" src={artwork.logo.src} alt={artwork.logo.alt} width={artwork.logo.width} height={artwork.logo.height} />
-    <div className="calibration-readout label"><span role="status">{siteCopy.calibrating}</span><output>{Math.round(100 * (assets + fonts) / (3 + fontTotal))}%</output></div>
+    <div className="calibration-readout label" role="status" aria-live="polite" aria-atomic="true">
+      <span>{failed ? siteCopy.staticReady : siteCopy.calibrating}</span>
+      <span>{failed ? 100 : Math.round(100 * (assets + fonts) / (3 + fontTotal))}%</span>
+    </div>
     <button className="calibration-skip label" onClick={complete}>{siteCopy.skip}</button>
   </div>;
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { canHoverWithMotion, hasActiveAnomaly } from "@/lib/motion";
+import { siteCopy } from "@/content/content";
 import { observer } from "@/lib/observer";
 import styles from "./global.module.css";
 
@@ -14,6 +15,18 @@ export function Corners() {
 }
 
 export function Cursor() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const query = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const sync = () => setEnabled(query.matches);
+    query.addEventListener("change", sync);
+    sync();
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return enabled ? <CursorOverlay /> : null;
+}
+
+function CursorOverlay() {
   const mark = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
@@ -41,6 +54,7 @@ export function Cursor() {
     let hoveredX = -1;
     let hoveredY = -1;
     let previousScroll = -1;
+    let insideObserverScene = false;
 
     function sizeCanvas() {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -58,6 +72,7 @@ export function Cursor() {
       ctx?.clearRect(0, 0, width, height);
       dust.forEach((grain) => { grain.birth = -Infinity; });
       painted = false;
+      surface.hidden = true;
     }
 
     function paintTrail(now: number, emit: boolean, x: number, y: number) {
@@ -86,6 +101,7 @@ export function Cursor() {
         );
         painted = true;
       }
+      surface.hidden = !painted;
     }
 
     function setActive(value: boolean) {
@@ -120,7 +136,9 @@ export function Cursor() {
         hoveredX = pointer.x;
         hoveredY = pointer.y;
         previousScroll = window.scrollY;
-        const next = document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
+        const hovered = document.elementFromPoint(pointer.x, pointer.y);
+        const next = hovered?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
+        insideObserverScene = Boolean(hovered?.closest("#hero, #about, #team:has(canvas[data-atlas])"));
         if (next !== target || crosshair.hidden === brackets.hidden) {
           tween?.kill();
           if (next) {
@@ -149,8 +167,9 @@ export function Cursor() {
       } else {
         if (moved || crosshair.hidden) crosshair.style.transform = `translate3d(${Math.round(x - 4.5)}px, ${Math.round(y - 4.5)}px, 0)`;
         crosshair.hidden = false;
-        if (hasActiveAnomaly()) clearTrail();
-        else paintTrail(time * 1000, moved && Math.hypot(vx, vy) > 40, x, y);
+        if (insideObserverScene || hasActiveAnomaly() || document.querySelector("[data-dust-transition]")) clearTrail();
+        else paintTrail(time * 1000, moved && Math.hypot(vx, vy) > 40 &&
+          (!document.querySelector("[data-site-header]") || Boolean(document.querySelector("[data-hero-painted]"))), x, y);
       }
       lastX = x;
       lastY = y;
@@ -173,7 +192,7 @@ export function Cursor() {
 
   return (
     <div className={styles.cursor} aria-hidden="true">
-      <canvas className={styles.dust} ref={canvas} data-cursor-dust />
+      <canvas className={styles.dust} ref={canvas} data-cursor-dust hidden aria-hidden="true" aria-label={siteCopy.cursorTrail} />
       <div className={styles.crosshair} ref={mark} data-cursor-crosshair hidden />
       <div className={styles.lock} ref={frame} data-cursor-lock hidden>
         <Corners />

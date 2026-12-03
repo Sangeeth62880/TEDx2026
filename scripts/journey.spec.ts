@@ -1,3 +1,4 @@
+import { enterExperience } from "./intro";
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,7 +8,7 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
   const dir = join(process.env.TEDX_JOURNEY_DIR ?? "test-results/journey",info.project.name);
   await mkdir(dir,{recursive:true});
   await page.goto("/");
-  await page.getByRole("button",{name:siteCopy.skip}).click();
+  await enterExperience(page);
   const journey = page.locator("#journey");
   const mobile = info.project.name==="390";
   expect(await journey.locator("[data-frame]").count()).toBe(8);
@@ -25,7 +26,6 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
         });
         window.scrollTo(0,y);
         const count = await burst;
-        await new Promise(requestAnimationFrame);
         return { count, y: scrollY, code: document.querySelector("#journey output")!.textContent };
       }, Math.ceil(start+1.3*height*4/7));
       expect(held.count).toBe(20);

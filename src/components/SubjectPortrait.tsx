@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TODO, siteCopy } from "@/content/content";
-import { createSubjectPortrait } from "@/gl/SubjectPortrait";
+import type { createSubjectPortrait } from "@/gl/SubjectPortrait";
 import { claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
 import { clampUnit } from "@/lib/baseline";
 import styles from "./speakers.module.css";
@@ -16,6 +16,7 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
   const progress = useRef(0);
   const renderer = useRef<ReturnType<typeof createSubjectPortrait>>(undefined);
   const [loaded, setLoaded] = useState(false);
+  const [rendererReady, setRendererReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const exit = useRef(onExit);
   useEffect(() => { exit.current = onExit; }, [onExit]);
@@ -23,16 +24,23 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
   useEffect(() => {
     const img = image.current;
     const canvas = output.current;
-    if (!loaded || !img?.naturalWidth || !canvas || prefersReducedMotion()) return;
-    renderer.current = createSubjectPortrait(canvas, img);
-    return () => { renderer.current?.dispose(); renderer.current = undefined; };
+    if (!loaded || !img?.naturalWidth || !canvas) return;
+    if (prefersReducedMotion()) { setRendererReady(true); return; }
+    let disposed = false;
+    void import("@/gl/SubjectPortrait").then(module => {
+      if (!disposed) renderer.current = module.createSubjectPortrait(canvas, img);
+    }).catch(() => { /* The DOM image remains available. */ }).finally(() => {
+      if (!disposed) setRendererReady(true);
+    });
+    return () => { disposed = true; renderer.current?.dispose(); renderer.current = undefined; };
   }, [loaded]);
 
   useEffect(() => {
     const root = host.current!;
-    if (!loaded && !leaving) return;
+    if (!rendererReady && !leaving) return;
     let raf = 0;
     let started: number | undefined;
+    let settled = false;
     const from = progress.current;
     const target = leaving ? 0 : 1;
     const release = claimAnomaly(motionPriority.interaction, () => {
@@ -50,17 +58,26 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
       root.toggleAttribute("data-gl", Boolean(gl));
       root.style.setProperty("--portrait-opacity", String(leaving ? value : gl ? .72 + .28 * value : value));
       if (fraction < 1) raf = requestAnimationFrame(render);
-      else { release?.(); if (leaving) exit.current?.(); }
+      else { settled = true; release?.(); if (leaving) exit.current?.(); }
     }
-    raf = requestAnimationFrame(render);
-    return () => { cancelAnimationFrame(raf); release?.(); };
-  }, [leaving, loaded]);
+    function visibility() {
+      cancelAnimationFrame(raf);
+      if (!document.hidden && !settled) raf = requestAnimationFrame(render);
+    }
+    document.addEventListener("visibilitychange", visibility);
+    visibility();
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      cancelAnimationFrame(raf);
+      release?.();
+    };
+  }, [leaving, rendererReady]);
 
   const pending = !src || src.startsWith(TODO) || failed;
   return <div ref={host} className={`${styles.portrait} ${className ?? ""}`} data-subject-portrait>
     {pending ? <span className="label">{siteCopy.photoPending}</span> : <>
       <img ref={image} src={src} alt="" crossOrigin="anonymous" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
-      <canvas ref={output} aria-hidden="true" />
+      <canvas ref={output} aria-hidden="true" aria-label={siteCopy.portraitDisplay} />
     </>}
   </div>;
 }

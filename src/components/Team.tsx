@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { siteCopy, TODO, type TeamMember } from "@/content/content";
-import { canHoverWithMotion, hasFinePointer, motionPriority, useReducedMotion } from "@/lib/motion";
+import { canHoverWithMotion, hasActiveAnomaly, hasFinePointer, motionPriority, useReducedMotion } from "@/lib/motion";
 import { observer } from "@/lib/observer";
 import { scrambleText } from "@/lib/scramble";
 import styles from "./team.module.css";
@@ -21,7 +21,7 @@ export function Team({ members }: { members: TeamMember[] }) {
   const cancel = useRef<() => void>(undefined);
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!members.some(({ photo }) => photo && photo !== TODO) || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const root = grid.current!;
     const canvas = surface.current!;
     const images = Array.from(root.querySelectorAll("img"));
@@ -41,6 +41,13 @@ export function Team({ members }: { members: TeamMember[] }) {
       frame = 0;
       if (!visible || document.hidden || !lens) return;
       const bounds = root.getBoundingClientRect();
+      const otherEffect = hasActiveAnomaly() || Boolean(document.querySelector("#store[data-scanning]"));
+      if (otherEffect) {
+        canvas.style.transform = `translateY(${Math.max(0, -bounds.top)}px)`;
+        // Retain the last frame so a neighboring transition cannot hard-cut the atlas.
+        if (bounds.bottom > 0 && bounds.top < innerHeight) schedule();
+        return;
+      }
       if (dirty) {
         previousFrame = "";
         previousLens = undefined;
@@ -108,7 +115,11 @@ export function Team({ members }: { members: TeamMember[] }) {
     capability.addEventListener("change", schedule);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    document.addEventListener("visibilitychange", schedule);
+    function visibility() {
+      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      else schedule();
+    }
+    document.addEventListener("visibilitychange", visibility);
     async function init() {
       const { createTeamLens } = await import("@/gl/TeamLens");
       await Promise.all(images.map(async img => {
@@ -134,7 +145,7 @@ export function Team({ members }: { members: TeamMember[] }) {
       capability.removeEventListener("change", schedule);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      document.removeEventListener("visibilitychange", schedule);
+      document.removeEventListener("visibilitychange", visibility);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", init);
       lens?.dispose();
@@ -156,7 +167,8 @@ export function Team({ members }: { members: TeamMember[] }) {
           <figcaption><span className={styles.sr}>{name || TODO}</span><span data-name aria-hidden="true">{name || TODO}</span><small>{role || TODO}</small></figcaption>
         </figure>;
       })}
-      {!reduced && <canvas ref={surface} aria-hidden="true" />}
+      {!reduced && members.some(({ photo }) => photo && photo !== TODO) &&
+        <canvas ref={surface} aria-hidden="true" aria-label={siteCopy.teamDisplay} />}
     </div>
   </section>;
 }

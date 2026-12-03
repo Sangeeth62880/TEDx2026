@@ -1,3 +1,4 @@
+import { enterExperience } from "./intro";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
   await page.goto("/");
-  await page.getByRole("button", { name: siteCopy.skip }).click();
+  await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   const hudLabel = page.locator("[data-hud-section] span").last();
   await hudLabel.evaluate(node => {
@@ -62,7 +63,7 @@ test("observer steadies nearby crosses and discovers the displaced mark", async 
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
   await page.goto("/");
-  await page.getByRole("button", { name: siteCopy.skip }).click();
+  await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   await go(page, (await page.locator("#about").boundingBox())!.y);
   const button = page.getByRole("button", { name: siteCopy.baselineAnomaly });

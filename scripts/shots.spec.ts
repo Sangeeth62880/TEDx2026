@@ -9,7 +9,8 @@ async function settle(page: Page) {
     await new Promise(requestAnimationFrame);
     document.body.getBoundingClientRect();
     await document.fonts.ready;
-    await Promise.all(Array.from(document.images, (image) => image.decode()));
+    await Promise.all(Array.from(document.images).filter(image => image.loading !== "lazy" || image.complete)
+      .map(image => image.decode()));
   });
 }
 

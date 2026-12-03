@@ -1,3 +1,4 @@
+import { enterExperience } from "./intro";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -7,7 +8,7 @@ const output = process.env.TEDX_SPEAKERS_DIR ?? "test-results/speakers";
 const production = process.env.TEDX_PLAYWRIGHT_SERVER === "production";
 
 async function skipIntro(page: Page) {
-  await page.getByRole("button", { name: siteCopy.skip }).click();
+  await enterExperience(page);
   await expect(page.locator(".calibration")).toHaveCount(0);
 }
 

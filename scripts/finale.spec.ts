@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { enterExperience } from "./intro";
 import { join } from "node:path";
 import { siteCopy } from "../src/content/content";
 
@@ -42,6 +43,7 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
   test.setTimeout(150000);
   const path = (file: string) => join(output, info.project.name, file + ".jpg");
   await page.goto("/?team=live&status=open");
+  if (info.project.name === "390") await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 20000 });
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
   await place(page, "#store", 1.1);

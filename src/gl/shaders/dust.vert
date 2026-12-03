@@ -7,7 +7,7 @@ layout(location=3) in float aSeed;
 layout(location=4) in float aTint;
 layout(location=5) in float aLogoRed;
 uniform vec4 uBorderRect;
-uniform float uRestore, uBorder, uRise;
+uniform float uRestore, uBorder, uRise, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uResidue, uSlice, uThin, uDeparture, uObserver;
@@ -118,6 +118,6 @@ void main(){
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;
   vCross = vec2(shape,rotation);
-  float budget = gl_VertexID < 8000 ? 1. : 1.-uThin;
+  float budget = uBorder > .5 || float(gl_VertexID) < uBudget ? 1. : 1.-uThin;
   vColor = vec4(color,budget*uOpacity*alpha*mix(mix(.38,.92,fract(aSeed*3.7)),1.,max(shape,smoothstep(.45,1.,uCollapse)))*mix(1.,.48,clamp(pos.z,0.,1.)));
 }

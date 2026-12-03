@@ -100,11 +100,14 @@ export function WordScrub({ text, className, steppedExit = false }: { text: stri
     }
     function paint(progress: number) {
       const exit = section ? baselineCollapse(section.getBoundingClientRect()) : 0;
+      const hero = section && document.getElementById("hero");
+      const handoff = Boolean(hero && hero.getBoundingClientRect().bottom > 0);
+      const minimum = section ? .66 : .2;
       words.forEach((word, index) => {
         const entrance = gsap.utils.clamp(0, 1, (progress - index / words.length * 0.68) / 0.32);
         const localExit = gsap.utils.clamp(0, 1, (exit - index / words.length * .28) / .72);
         const visibility = 1 - Math.floor(localExit * 4) / 4;
-        word.style.opacity = ((.2 + entrance * .8) * visibility).toFixed(3);
+        word.style.opacity = ((handoff ? minimum : minimum + entrance * (1 - minimum)) * visibility).toFixed(3);
       });
     }
 

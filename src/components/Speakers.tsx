@@ -41,7 +41,7 @@ function Redaction({ length }: { length: number }) {
     };
   }, [blocks]);
 
-  return <div className={styles.redaction}>
+  return <div className={styles.redaction} data-redaction>
     <span className={styles.sr}>{siteCopy.redacted}</span>
     <span className={styles.blocks} ref={label} aria-hidden="true" style={{ width: length + "ch" }}>{blocks}</span>
   </div>;
@@ -150,12 +150,19 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     const section = root.current!;
     const frames = [...document.querySelectorAll<HTMLElement>("#journey [data-frame]")];
     const archive = document.getElementById("journey")!;
+    const lastRedaction = section.querySelector<HTMLElement>("li:last-child [data-redaction]");
     let last = -1;
     let interrupted = false;
     let release: (() => void) | undefined;
     function settle() { release?.(); release = undefined; }
     function interrupt() { interrupted = true; settle(); }
     function scrub() {
+      if (lastRedaction && !document.querySelector("#store[data-scanning]")) {
+        const position = lastRedaction.getBoundingClientRect().top / innerHeight;
+        const step = Math.floor(clampUnit((.86 - position) / .37) * 5);
+        lastRedaction.toggleAttribute("data-breakup", step > 0);
+        if (step) lastRedaction.style.setProperty("--redaction-pixel", `${[0, 8, 17, 28, 44, 64][step]}px`);
+      }
       const measured = subjectsTransition(section);
       if (measured === 0 || measured === 1) { settle(); interrupted = false; }
       else if (!release && !interrupted) {
@@ -190,6 +197,8 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
       gsap.ticker.remove(scrub);
       settle();
       section.removeAttribute("data-transition-interrupted");
+      lastRedaction?.removeAttribute("data-breakup");
+      lastRedaction?.style.removeProperty("--redaction-pixel");
       section.style.removeProperty("--wipe");
       archive.style.removeProperty("--ruler-opacity");
       frames.forEach(frame => { frame.style.clipPath = ""; });

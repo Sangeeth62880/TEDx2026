@@ -5,6 +5,7 @@ import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
+import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, type EventStatus, type Speaker } from "@/content/content";
 import styles from "./foundation.module.css";
@@ -14,8 +15,8 @@ export default async function Home({
 }: {
   searchParams: Promise<{ debug?: string; speakers?: string; team?: string; status?: string }>;
 }) {
-  const params = await searchParams;
-  if (params.debug === "hero") {
+  const params = process.env.NODE_ENV === "development" ? await searchParams : {};
+  if (process.env.NODE_ENV === "development" && params.debug === "hero") {
     return (
       <main className={styles.debug}>
         <HeroCanvas debug className={styles.canvas} />
@@ -44,15 +45,25 @@ export default async function Home({
 
   return <>
     <SiteHeader />
+    <Cursor />
     <main>
       <div className={styles.page}>
-        <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" data-hud-index="01" data-hud-name={siteCopy.subject}>
+        <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.theme} {event.title}</span>
             <span>{event.date}</span>
             <span>{event.venue}</span>
           </p>
-          <div id="hero-plane" className={styles.plane} aria-hidden="true"><noscript><img src={artwork.subject.src} alt="" /></noscript></div>
+          <div id="hero-plane" className={styles.plane}>
+            <div className={styles.fallback} data-hero-fallback>
+              <picture>
+                <source media="(max-width: 47.99rem)" srcSet={artwork.subject.mobile} />
+                <img src={artwork.subject.src} width={artwork.subject.width} height={artwork.subject.height}
+                  fetchPriority="high" alt="" />
+              </picture>
+            </div>
+          </div>
+          <span className={styles.sr} id="hero-artwork">{siteCopy.heroArtwork}</span>
           <div className={styles.registration}>
             <HeroHeadline title={event.title} />
             <div className={styles.explore}>

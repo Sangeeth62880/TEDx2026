@@ -1,0 +1,26 @@
+{
+  "fullScreenBlend": {
+    "count": 40,
+    "atlas": [
+      4096,
+      3200,
+      40
+    ],
+    "frames": 120,
+    "focusMeanError": 1.543701171875,
+    "averageFps": 14.54598349030874,
+    "medianMs": 66.69999999999891
+  },
+  "crosshairBlend": {
+    "count": 40,
+    "atlas": [
+      4096,
+      3200,
+      40
+    ],
+    "frames": 120,
+    "focusMeanError": 1.543701171875,
+    "averageFps": 59.0173609403433,
+    "medianMs": 16.69999999999891
+  }
+}

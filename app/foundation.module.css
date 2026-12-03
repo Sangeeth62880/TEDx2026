@@ -39,6 +39,16 @@
   block-size: 88%;
 }
 
+.fallback { position: absolute; inset: 0; overflow: hidden; }
+.fallback img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
+.fallback::after {
+  content: ""; position: absolute; inset: 0; opacity: .20;
+  background-image: url("/hero-2026/grain.png");
+}
+.page:has(canvas[data-hero-painted]) .fallback,
+.page:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"])) .fallback { visibility: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 .canvas {
   position: fixed;
   inset: 0;
@@ -261,4 +271,15 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
   :global(html):has(:global(.calibration)) { overflow: auto; }
   :global(.calibration) { display: none; }
   .page:has(:global(.calibration)) { --entry: 1; }
+}
+
+
+/* Let touch users read and navigate while the optional renderer is still cold. */
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .fallback { transition: opacity 160ms linear, visibility 0s 160ms; }
+  .page:has(canvas[data-hero-painted]) .fallback { opacity: 0; }
+  .page:has(:global(.calibration)) { --entry: 1; }
+  .page:has(:global(.calibration)) .glyph { color: inherit; }
+  .page:has(:global(.calibration)) .introBands { display: none; }
+  :global(.calibration) { display: none; }
 }

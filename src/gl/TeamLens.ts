@@ -69,8 +69,11 @@ export function createTeamLens(canvas: HTMLCanvasElement, images: HTMLImageEleme
   const rows = Math.ceil(images.length / columns);
   const w = Math.min(512, Math.floor(limit / columns), Math.floor(limit / rows * .8));
   const h = Math.floor(w * 1.25);
-  const tile = new OffscreenCanvas(w, h);
-  const ctx = tile.getContext("2d")!;
+  const tile = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(w, h) : document.createElement("canvas");
+  tile.width = w;
+  tile.height = h;
+  const ctx = tile.getContext("2d");
+  if (!ctx) { dispose(); return; }
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, columns * w, rows * h);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);

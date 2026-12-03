@@ -79,6 +79,8 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
     let scanStart: number | undefined;
     let frame = 0;
     let finished = false;
+    let pausedGather = false;
+    let gatherResume: number | undefined;
     let release: (() => void) | undefined;
     function settleScan() {
       line.hidden = true;
@@ -99,6 +101,8 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         line.hidden = true;
         release?.();
         release = undefined;
+      } else if (!finished && box.top > innerHeight * .78 && scanStart === undefined) {
+        panel.style.clipPath = "inset(0 0 100%)";
       } else if (!finished && box.bottom > 0) {
         if (scanStart === undefined) {
           scanStart = now;
@@ -117,17 +121,42 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         }
       } else if (!finished && scanStart !== undefined) settleScan();
 
-      const { gather, restore } = finaleProgress(ticket.getBoundingClientRect(), end.getBoundingClientRect(), innerHeight);
+      const finale = finaleProgress(ticket.getBoundingClientRect(), end.getBoundingClientRect(), innerHeight);
+      let gather = finale.gather;
+      const { restore } = finale;
+      if (gather === 0) {
+        pausedGather = false;
+        gatherResume = undefined;
+      } else if (!line.hidden) {
+        pausedGather = true;
+        gather = 0;
+      } else if (pausedGather) {
+        gatherResume ??= now;
+        const release = Math.min(1, (now - gatherResume) / 280);
+        gather *= release * release * (3 - 2 * release);
+        if (release === 1) { pausedGather = false; gatherResume = undefined; }
+        else schedule();
+      }
       const amount = gather * (1 - restore);
       ground.style.setProperty("--climax", String(amount));
-      ticket.dataset.gather = gather.toFixed(3);
+      const progress = gather.toFixed(3);
+      if (ticket.dataset.gather !== progress) {
+        ticket.dataset.gather = progress;
+        if (gather > 0) window.dispatchEvent(new Event("dust:wake"));
+      }
       end.dataset.restore = restore.toFixed(3);
     }
-    function schedule() { if (!frame) frame = requestAnimationFrame(paint); }
+    function schedule() { if (!frame && !document.hidden) frame = requestAnimationFrame(paint); }
+    function visibility() {
+      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      else schedule();
+    }
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     schedule();
     return () => {
+      document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
@@ -168,7 +197,7 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
     <div className={styles.scanline} ref={scanline} hidden aria-hidden="true" />
     <section id="tickets" ref={tickets} tabIndex={-1} className={styles.tickets} aria-labelledby="tickets-heading"
       data-hud-index="07" data-hud-name={siteCopy.resolve} data-ticket-status={status}>
-      <img className={styles.stillFigure} src={artwork.hero.portrait} alt="" aria-hidden="true" />
+      <img className={styles.stillFigure} src={artwork.hero.portrait} loading="lazy" alt="" aria-hidden="true" />
       <div className={styles.booking}>
         <h2 className={styles.sr} id="tickets-heading">{siteCopy.navigation.tickets}</h2>
         <dl className={`label ${styles.metadata}`}>

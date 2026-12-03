@@ -7,7 +7,7 @@ import { content, siteCopy, TODO, type Edition } from "@/content/content";
 import { clampUnit } from "@/lib/baseline";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot } from "@/lib/scroll";
-import { createJourneySmear } from "@/gl/JourneySmear";
+import type { createJourneySmear } from "@/gl/JourneySmear";
 import { TextLink } from "./global/Links";
 import { ArchivePhoto, ContactSheet, Noise } from "./ArchiveMedia";
 import styles from "./journey.module.css";
@@ -35,6 +35,16 @@ export function Journey() {
     const media = gsap.matchMedia();
     let renderer: ReturnType<typeof createJourneySmear>;
     let attempted = false;
+    let disposed = false;
+    let factory: typeof createJourneySmear | undefined;
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || !matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches) return;
+      preload.disconnect();
+      void import("@/gl/JourneySmear").then(module => {
+        if (!disposed) factory = module.createJourneySmear;
+      }).catch(() => { /* The DOM photograph remains visible. */ });
+    }, { rootMargin: "30% 0px" });
+    preload.observe(root);
     media.add({ desktop:"(min-width: 48rem) and (prefers-reduced-motion: no-preference)", all:"all" }, context => {
       const pinned = Boolean(context.conditions?.desktop);
       const transport = { progress: 0 };
@@ -103,7 +113,7 @@ export function Journey() {
             canvas.hidden = true;
             continue;
           }
-          if (!attempted) { attempted = true; renderer = createJourneySmear(); }
+          if (!attempted && factory) { attempted = true; renderer = factory(); }
           renderer?.draw(img,canvas,intensity);
         }
       };
@@ -118,7 +128,7 @@ export function Journey() {
         trigger.current = null;
       };
     });
-    return () => { media.revert(); renderer?.dispose(); };
+    return () => { disposed = true; preload.disconnect(); media.revert(); renderer?.dispose(); };
   },[]);
   function open(edition: Edition, button: HTMLButtonElement) {
     opener.current = button;
@@ -136,7 +146,7 @@ export function Journey() {
         return <article key={year} className={styles.frame} data-frame={year} data-gap={!edition || undefined}
           data-cursor="media" data-cursor-label={siteCopy.view}>
           <div className={styles.year}>{year}</div>
-          <div className={styles.images}>
+          <div className={styles.images} data-archive-terminal={final || undefined}>
             {!edition || final ? <Noise active={active===i} final={final} /> :
               (edition.photos.length ? edition.photos : [TODO]).slice(0,3).map((src,j) =>
                 <ArchivePhoto key={j} src={src} alt={name+" · "+(j+1)} />)}

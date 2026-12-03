@@ -64,11 +64,19 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
   }, [open, reduced]);
 
   return <div className={styles.mobile}>
-    <button type="button" className="label" ref={trigger} aria-expanded={open} aria-controls="mobile-menu"
+    <button type="button" className={`label ${styles.trigger}`} ref={trigger} aria-expanded={open} aria-controls="mobile-menu"
       onClick={() => { dialog.current?.showModal(); unlock.current = lockScroll(); setOpen(true); }}>{copy.menu}</button>
+    <noscript>
+      <details className={styles.fallbackMenu}>
+        <summary className="label">{copy.menu}</summary>
+        <nav className="label" aria-label={copy.label}>
+          {links.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+        </nav>
+      </details>
+    </noscript>
     <dialog className={styles.dialog} id="mobile-menu" aria-label={copy.menu} ref={dialog}
       onCancel={event => { event.preventDefault(); close(); }}>
-      <canvas ref={dust} hidden={!open || reduced} aria-hidden="true" />
+      <canvas ref={dust} hidden={!open || reduced} aria-hidden="true" aria-label={siteCopy.menuDust} />
       <button type="button" className={`label ${styles.close}`} onClick={() => close()}>{siteCopy.close}</button>
       {open && <nav aria-label={copy.label}>
         <ol>{links.map(([id, label], index) =>

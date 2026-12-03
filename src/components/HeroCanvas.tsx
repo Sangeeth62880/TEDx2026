@@ -6,8 +6,7 @@ import { useReducedMotion } from "@/lib/motion";
 import { connectGlobalMotion } from "@/lib/scroll";
 import type { Experience } from "@/gl/Experience";
 
-import { createPortal } from "react-dom";
-import { artwork } from "@/content/content";
+import { siteCopy } from "@/content/content";
 import { Loader } from "./Loader";
 
 declare global {
@@ -17,6 +16,7 @@ declare global {
 }
 
 export function HeroCanvas({ debug = false, className }: { debug?: boolean; className: string }) {
+  const [touchFirst, setTouchFirst] = useState(false);
   const [ready, setReady] = useState<Experience | null>(null);
   const [assets,setAssets] = useState(0);
   const [failed,setFailed] = useState(false);
@@ -31,11 +31,14 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
     const disconnect = connectGlobalMotion();
     let disposed = false;
     let instance: Experience | undefined;
+    const deferred = !debug && matchMedia("(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)").matches;
+    setTouchFirst(deferred);
 
-    import("@/gl/Experience").then(async ({ Experience }) => {
+    const start = () => import("@/gl/Experience").then(async ({ Experience }) => {
       if (disposed) return;
       instance = new Experience(element, plane);
       instance.dissolve = dissolve.current.value;
+      instance.onUnavailable = () => { if (!disposed) setFailed(true); };
       if (!debug) instance.baseline = {
         section: document.getElementById("about")!,
         field: document.getElementById("baseline-field")!,
@@ -50,7 +53,8 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
         border: document.getElementById("ticket-border")!,
       };
       experience.current = instance;
-      await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); });
+      await instance.start(!debug && !deferred, () => { if (!disposed) setAssets(n => n+1); }, !debug);
+      if (deferred) instance.settleIntroClock();
       if (!disposed) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     }).catch((error: unknown) => {
@@ -61,7 +65,31 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       console.error(error);
     });
 
+    const idle = typeof window.requestIdleCallback === "function";
+    let task: number | undefined;
+    function removeActivation() {
+      window.removeEventListener("pointerdown", schedule);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("keydown", onKey);
+    }
+    function schedule() {
+      removeActivation();
+      task = idle ? window.requestIdleCallback(start, { timeout: 380 }) : window.setTimeout(start, 0);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) schedule();
+    }
+    if (debug) void start();
+    else if (deferred) {
+      window.addEventListener("pointerdown", schedule, { passive: true });
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("keydown", onKey);
+    } else schedule();
     return () => {
+      removeActivation();
+      if (task !== undefined) {
+        if (idle) window.cancelIdleCallback(task); else window.clearTimeout(task);
+      }
       disposed = true;
       instance?.destroy();
       experience.current = null;
@@ -103,8 +131,7 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
   }, [debug, reduced]);
 
   return <>
-    <canvas ref={canvas} className={className} aria-hidden="true" />
-    {!debug && failed && createPortal(<img src={artwork.subject.src} alt="" />, document.getElementById("hero-plane")!)}
-    {!debug && <Loader experience={ready} assets={assets} failed={failed} />}
+    <canvas ref={canvas} className={className} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    {!debug && !touchFirst && <Loader experience={ready} assets={assets} failed={failed} />}
   </>;
 }

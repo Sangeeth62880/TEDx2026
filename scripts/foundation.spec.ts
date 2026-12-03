@@ -1,24 +1,24 @@
 import { expect, test } from "@playwright/test";
 import { content, labCopy, siteCopy, TODO } from "../src/content/content";
 
-test("home serves the hero and its metadata with three local font preloads", async ({ page }) => {
+test("home serves the hero and its metadata with three local font preloads", async ({ page, isMobile }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("heading", { name: content.event.title, level: 1 })).toBeVisible();
   await expect(page.locator("#hero").getByText(TODO, { exact: true })).toHaveCount(2);
-  await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
+  if (isMobile) await expect(page.locator("[data-hero-fallback] img")).toBeVisible();
+  else await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   await expect(page.locator('a[href^="/lab"]')).toHaveCount(0);
 
-  const assets = await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(Array.from(document.images, (image) => image.decode()));
-    return Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]'), ({ href }) => href);
-  });
+  await expect(page.locator("[data-site-header] img")).toHaveAttribute("src", /tedxcusat-lockup/);
+  const assets = await page.locator('link[rel="preload"][as="font"]').evaluateAll(
+    nodes => nodes.map(node => (node as HTMLLinkElement).href));
   expect(assets).toHaveLength(3);
   expect(assets.every((url) => url.startsWith(new URL(page.url()).origin) && url.endsWith(".woff2"))).toBe(true);
 });
 
 test("type lab renders 24 combinations with supported width controls", async ({ page }) => {
+  test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "Lab routes are development-only.");
   await page.goto("/lab/type");
   const { display, body, mono } = labCopy;
   const displayPicker = page.getByLabel(display, { exact: true });
@@ -79,6 +79,7 @@ test("type lab renders 24 combinations with supported width controls", async ({ 
 });
 
 test("token lab renders the palette, type scale and spacing", async ({ page }) => {
+  test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "Lab routes are development-only.");
   await page.goto("/lab/tokens");
   for (const heading of [labCopy.palette, labCopy.typeScale, labCopy.spacing]) {
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();

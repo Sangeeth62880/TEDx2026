@@ -16,8 +16,12 @@ type FrameOptions = { time: number; reveal?: number; dissolve?: number };
 
 export class Experience {
   private readonly gl: WebGL2RenderingContext;
+  private readonly maxSize: number;
+  private lastVisualFrame = -Infinity;
+  onUnavailable?: () => void;
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly mobile = matchMedia("(max-width: 47.99rem)");
+  private readonly touch = matchMedia("(hover: none) and (pointer: coarse)");
   private readonly resizeObserver = new ResizeObserver(() => this.requestFrame());
   private shader?: HeroShader;
   private textures?: [HTMLImageElement, HTMLImageElement];
@@ -39,6 +43,7 @@ export class Experience {
     });
     if (!gl) throw new Error("The hero requires WebGL 2.");
     this.gl = gl;
+    this.maxSize = Math.min(3072, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0], gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]);
   }
 
   dust?: DustDirector;
@@ -55,8 +60,11 @@ export class Experience {
     if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
     if (this.finale) {
       const { tickets, footer, lattice, border } = this.finale;
-      const { gather, restore } = finaleProgress(tickets.getBoundingClientRect(), footer.getBoundingClientRect(), innerHeight);
+      const measured = finaleProgress(tickets.getBoundingClientRect(), footer.getBoundingClientRect(), innerHeight);
+      const gather = measured.gather > 0 ? Number(tickets.dataset.gather ?? measured.gather) : 0;
+      const { restore } = measured;
       if (gather > 0) {
+        this.canvas.toggleAttribute("data-dust-transition", gather < 1 || (restore > 0 && restore < 1));
         const hovering = tickets.dataset.ticketStatus === "open" && border.matches(":hover") && observer.getPointer().type !== "touch";
         this.dust.scrollFinale(gather, restore, tickets, lattice, hovering ? border : undefined);
         this.canvas.toggleAttribute("data-footer-field", restore > 0);
@@ -70,6 +78,8 @@ export class Experience {
     const dockTop = dock.getBoundingClientRect().top;
     this.dust.configureBaseline(field, dock);
     const exit = subjectsTransition(subjects);
+    this.canvas.toggleAttribute("data-dust-transition",
+      (this.dissolveAmount > 0 && this.dissolveAmount < 1) || (collapse > 0 && collapse < 1) || (exit > 0 && exit < 1));
     if (exit > 0 && !this.reduced.matches) {
       this.dust.scrollArchive(subjects.hasAttribute("data-transition-interrupted") ? 1 : exit, archive);
       return;
@@ -79,14 +89,14 @@ export class Experience {
     this.dust.found = document.documentElement.dataset.anomalyFound === "true";
   }
 
-  async start(intro = false, loaded = () => { }) {
+  async start(intro = false, loaded = () => { }, withDust = intro) {
     this.revealAmount = intro ? 0 : 1;
     const track = async (url: string) => {
       const image = await loadHeroImage(url);
       loaded();
       return image;
     };
-    if (intro) {
+    if (withDust) {
       const [portrait, depth, logo] = await Promise.all([
         track(artwork.hero.portrait), track(artwork.hero.depth), track(artwork.logo.src),
       ]);
@@ -104,11 +114,12 @@ export class Experience {
     this.resizeObserver.observe(this.canvas);
     this.resizeObserver.observe(this.plane);
     window.addEventListener("resize", this.requestFrame);
+    window.addEventListener("dust:wake", this.requestFrame);
     window.addEventListener("scroll", this.requestFrame, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", this.onPreference);
     this.canvas.addEventListener("webglcontextlost", this.onContextLost);
-    this.canvas.addEventListener("webglcontextrestored", this.mountShader);
+    this.canvas.addEventListener("webglcontextrestored", this.restoreShader);
     this.requestFrame();
   }
 
@@ -131,18 +142,40 @@ export class Experience {
     this.onPreference();
   };
 
+  private restoreShader = () => {
+    try { this.mountShader(); }
+    catch { this.unavailable(); }
+  };
+
+  private unavailable() {
+    this.shader?.destroy();
+    this.shader = undefined;
+    this.dust?.destroy();
+    this.dust = undefined;
+    delete this.canvas.dataset.heroReady;
+    delete this.canvas.dataset.heroPainted;
+    this.canvas.removeAttribute("data-footer-field");
+    this.clear();
+    this.stopFrame();
+    this.onUnavailable?.();
+  }
+
   private onContextLost = (event: Event) => {
     event.preventDefault();
     delete this.canvas.dataset.heroReady;
+    delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
+    this.canvas.removeAttribute("data-dust-transition");
     this.shader = undefined;
     this.dust?.destroy();
     this.dust = undefined;
     this.stopFrame();
+    this.onUnavailable?.();
   };
 
   private onPreference = () => {
     if (this.reduced.matches) {
+      this.canvas.removeAttribute("data-dust-transition");
       this.canvas.removeAttribute("data-footer-field");
       this.dust?.destroy();
       this.dust = undefined;
@@ -163,7 +196,7 @@ export class Experience {
   }
 
   private onVisibility = () => {
-    if (document.hidden) this.stopFrame();
+    if (document.hidden) { this.stopFrame(); this.dust?.pause(); }
     else this.requestFrame();
   };
 
@@ -190,7 +223,8 @@ export class Experience {
   private measure(): PlaneViewport {
     const rect = this.plane.getBoundingClientRect();
     const surface = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile.matches ? 1.5 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile.matches && !this.manual ? (this.touch.matches ? .75 : 1.5) : 2,
+      this.maxSize / Math.max(surface.width, surface.height, 1));
     const width = Math.max(1, Math.floor(surface.width * dpr));
     const height = Math.max(1, Math.floor(surface.height * dpr));
     if (this.canvas.width !== width) this.canvas.width = width;
@@ -224,6 +258,11 @@ export class Experience {
     const shader = this.shader;
     if (!shader || document.hidden) return;
 
+    if (this.touch.matches && now - this.lastVisualFrame < 1000 / 30) {
+      this.requestFrame();
+      return;
+    }
+    this.lastVisualFrame = now;
     this.beforeFrame?.(now);
     this.updateBaseline();
     if (!this.beforeFrame && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
@@ -241,20 +280,24 @@ export class Experience {
       return;
     }
 
-    shader.resize(viewport.width, viewport.height);
+    try { shader.resize(viewport.width, viewport.height); }
+    catch { this.unavailable(); return; }
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
 
     if (this.reduced.matches) {
       this.replay(stillSeconds, viewport, idle);
+      this.canvas.dataset.heroPainted = "";
       return;
     }
 
     if (this.previousFrame !== undefined) this.clock += now - this.previousFrame;
     this.previousFrame = now;
     shader.render(this.clock, viewport, this.readInput());
+    this.canvas.dataset.heroPainted = "";
     this.dust?.draw(now);
-    this.requestFrame();
+    const still = this.touch.matches && !this.beforeFrame && this.dissolveAmount === 0 && this.clock > origin + 1100;
+    if (!still) this.requestFrame();
   };
 
   // On the shader-only route, audit drivers can sample exact reference ticks.
@@ -278,14 +321,16 @@ export class Experience {
     this.stopFrame();
     this.resizeObserver.disconnect();
     window.removeEventListener("resize", this.requestFrame);
+    window.removeEventListener("dust:wake", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.reduced.removeEventListener("change", this.onPreference);
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
-    this.canvas.removeEventListener("webglcontextrestored", this.mountShader);
+    this.canvas.removeEventListener("webglcontextrestored", this.restoreShader);
     this.shader?.destroy();
     this.shader = undefined;
     delete this.canvas.dataset.heroReady;
+    delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
   }
 }

@@ -164,6 +164,7 @@ test.describe("P2 hero shader", () => {
   });
 
   test("golden frames, animation, pointer and compositing hooks", async ({ page }) => {
+    test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "The shader laboratory is development-only.");
     await mkdir(output, { recursive: true });
     await page.setViewportSize({ width, height });
     await page.goto("/?debug=hero");

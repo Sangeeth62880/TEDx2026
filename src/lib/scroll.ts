@@ -69,7 +69,9 @@ export function connectGlobalMotion() {
     scroller.options.smoothWheel = !reduced;
   }
 
+  function visibility() { if (document.hidden) gsap.ticker.sleep(); else gsap.ticker.wake(); }
   preference.addEventListener("change", changePreference);
+  document.addEventListener("visibilitychange", visibility);
   gsap.ticker.add(frame, false, true);
   ScrollTrigger.refresh();
 
@@ -77,6 +79,7 @@ export function connectGlobalMotion() {
     gsap.ticker.remove(frame);
     ScrollTrigger.removeEventListener("refreshInit", resize);
     preference.removeEventListener("change", changePreference);
+    document.removeEventListener("visibilitychange", visibility);
     unlisten();
     scroller.destroy();
     pointer.destroy();

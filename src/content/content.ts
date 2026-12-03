@@ -79,6 +79,10 @@ export const content: SiteContent = {
 };
 
 export const artwork = {
+  hero: {
+    portrait: "/hero/ravi_portrait.webp",
+    depth: "/hero/ravi_depth.png",
+  },
   logo: {
     src: "/hero-2026/tedxcusat-lockup.png",
     alt: "TEDxCUSAT",
@@ -94,6 +98,14 @@ export const artwork = {
 };
 
 export const siteCopy = {
+  theme: "THEME:",
+  exploreSpeakers: "Explore speakers",
+  navigation: {
+    label: "Main navigation",
+    about: "About",
+    speakers: "Speakers",
+    tickets: "Tickets",
+  },
   baseline: "02 — BASELINE",
   subject: "SUBJECT 00",
   about: "About TEDxCUSAT",

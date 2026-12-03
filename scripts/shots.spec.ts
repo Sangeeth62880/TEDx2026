@@ -22,13 +22,15 @@ const routes = [
 
 for (const { name, url, heading } of routes) {
   test(`@shots ${name}`, async ({ page }, info) => {
+    if (name === "home") await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url);
+    if (name === "home") await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await settle(page);
     await page.screenshot({
       path: join(outputDir, `${name}-${info.project.name}.jpg`),
       quality: 88,
-      fullPage: name !== "global",
+      fullPage: name !== "global" && name !== "home",
     });
   });
 }

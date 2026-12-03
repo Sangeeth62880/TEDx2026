@@ -11,7 +11,8 @@
     "start": "next start",
     "shots": "playwright test --grep @shots",
     "verify": "npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots",
-    "frames": "node scripts/frames.mjs"
+    "frames": "node scripts/frames.mjs",
+    "verify:shader": "playwright test shader.spec.ts --project=1440 --workers=1"
   },
   "dependencies": {
     "gsap": "3.15.1",
@@ -27,6 +28,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
+    "sharp": "0.35.6",
     "typescript": "5.9.3"
   }
 }

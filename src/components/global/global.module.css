@@ -125,7 +125,7 @@
   position: relative;
   align-items: center;
   min-height: var(--primary-height, 2.75rem);
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--primary-padding-inline, var(--space-6));
   color: var(--red);
   background: #000;
   border: 1px solid var(--red);

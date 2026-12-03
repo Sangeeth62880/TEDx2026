@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Team } from "@/components/Team";
 import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
@@ -11,7 +12,7 @@ import styles from "./foundation.module.css";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ debug?: string; speakers?: string }>;
+  searchParams: Promise<{ debug?: string; speakers?: string; team?: string }>;
 }) {
   const params = await searchParams;
   if (params.debug === "hero") {
@@ -22,8 +23,12 @@ export default async function Home({
     );
   }
 
+  let roster = content.team;
   let demo: Speaker[] | undefined;
   if (process.env.NODE_ENV === "development") {
+    if (["12", "24", "40"].includes(params.team ?? "")) {
+      roster = (await import("@/content/team.fixture")).teamFixture(Number(params.team));
+    }
     if (params.speakers === "redacted") demo = [];
     else if (params.speakers === "mock" || content.speakers.length === 0) {
       demo = (await import("@/content/speakers.mock")).speakerMock;
@@ -67,6 +72,7 @@ export default async function Home({
       <div className={styles.continuation}>
         <About />
         <Speakers speakers={lineup} />
+        <Team members={roster} />
         <section id="tickets" className={styles.anchor} tabIndex={-1} aria-labelledby="tickets-heading">
           <h2 id="tickets-heading" className="label">{tickets}</h2>
           {event.ticketUrl === TODO ? <p className="label">{TODO}</p> : <TextLink href={event.ticketUrl}>{tickets}</TextLink>}

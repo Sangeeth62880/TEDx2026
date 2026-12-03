@@ -110,3 +110,11 @@ The preview holds a 4:5 portrait in a floating plane with .12 pointer interpolat
 [Phase critique and verification](critiques/P6.md)
 
 When the real roster is empty, development shows the six labeled mock speakers by default. The explicit `?speakers=mock` preview still works, and `?speakers=redacted` opens the development empty state for review. The production build continues to use the real roster.
+
+## P7 · Team and T4
+
+The last redaction bar breaks into square gaps as the contact sheet enters. The Team section uses five columns on desktop, six on wide screens and two below 768px. Names and roles remain in figure captions. The atlas crops each portrait to the same 4:5 aperture as its DOM image. Missing portraits use the member’s initials on the section’s secondary background.
+
+One viewport-sized WebGL surface follows the visible rows. The shader samples coarse blocks on entry and slowly varies their size at rest. Inside the moving lens the sample size reaches one atlas texel. Registered sampling grids keep the outer ring from bending straight edges. Once T4 is complete, moving the lens only redraws its previous and current footprint. Touch reveals persist for the visit. Reduced motion uses the grayscale images directly.
+
+The development query accepts team=12, team=24 or team=40. The fixture repeats the existing portrait for optical comparisons. Production takes all members from the content roster. [Screenshots and measurements](critiques/P7.md)

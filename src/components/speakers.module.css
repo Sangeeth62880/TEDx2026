@@ -139,3 +139,18 @@ button.entry { cursor: pointer; }
   .blocks { clip-path: inset(0 calc((1 - var(--wipe, 1)) * 100%) 0 0); }
   .row:has(button) { clip-path: inset(0 calc((1 - var(--wipe, 1)) * 100%) 0 0); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .row:last-child .blocks {
+      animation: breakBar steps(5,end) both;
+      animation-timeline: view();
+      animation-range: cover 40% cover 63%;
+    }
+    @keyframes breakBar {
+      0% { mask-image: none; mask-size: 1px 1px; }
+      1% { mask-image: repeating-conic-gradient(#000 0 25%, transparent 0 50%, #000 0 100%); mask-size: 4px 4px; }
+      to { mask-image: repeating-conic-gradient(#000 0 25%, transparent 0 50%, #000 0 100%); mask-size: 64px 64px; }
+    }
+  }
+}

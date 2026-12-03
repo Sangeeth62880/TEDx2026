@@ -264,9 +264,9 @@ test.describe("P2 hero shader", () => {
     await page.setViewportSize({ width: 800, height: 550 });
     await page.goto("/");
     const canvas = page.locator("canvas[data-hero-ready]");
+    await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
     await expect(canvas).toHaveAttribute("data-rendered-dissolve", "0");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800);
-    await page.waitForTimeout(1100);
     await page.evaluate(() => {
       const frame = document.getElementById("hero")!;
       const rect = frame.getBoundingClientRect();

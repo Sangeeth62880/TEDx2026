@@ -1,9 +1,13 @@
 import portraitVertex from "./shaders/portrait.vert";
 import quadVertex from "./shaders/quad.vert";
 import portraitFragment from "./shaders/portrait.frag";
-import warpFragment from "./shaders/warp.frag";
+import warpTemplate from "./shaders/warp.frag";
 import ditherFragment from "./shaders/dither.frag";
 import compositeFragment from "./shaders/composite.frag";
+
+import streak from "./shaders/streak.frag";
+
+const warpFragment = warpTemplate.replace("/* shared streak field */\n", streak);
 
 // The original dither entry point still computes every output colour.
 const transparentDither = ditherFragment.replace(

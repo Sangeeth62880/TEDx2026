@@ -5,6 +5,7 @@ import { content, siteCopy } from "@/content/content";
 import { useReducedMotion } from "@/lib/motion";
 import { baselineMedia } from "@/lib/baseline";
 import { anomalyCell, lattice, latticeGrid } from "@/gl/targets";
+import { Journey } from "./Journey";
 import { Hud } from "./global/Hud";
 import { WordScrub } from "./global/TextEffects";
 import styles from "../../app/foundation.module.css";
@@ -70,12 +71,7 @@ export function About() {
         {siteCopy.aboutFacts.map(fact => <li key={fact}>{fact}</li>)}
       </ul>
     </section>
-    <section id="journey" tabIndex={-1} className={styles.journey} aria-labelledby="journey-heading" data-hud-index="03" data-hud-name={siteCopy.archiveName}>
-      <h2 id="journey-heading" className="label">{siteCopy.archive}</h2>
-      <div id="ruler-dock" className={styles.rulerDock} aria-hidden="true">
-        <div className={styles.staticRuler}>{Array.from({ length: 8 }, (_, i) => <span key={i} />)}</div>
-      </div>
-    </section>
+    <Journey />
     <Hud firstSection={{ index: "01", name: siteCopy.subject }} found={found ? siteCopy.foundCount : undefined} />
   </>;
 }

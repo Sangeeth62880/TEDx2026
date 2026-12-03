@@ -86,3 +86,15 @@ The 12-column About section places the supplied statement in the left eight colu
 T1 shares the original shader’s bottom-up `uDissolve` scroll progress. Dust delays are derived from each particle’s source height and the existing erosion threshold. A falling arc links the source positions to the field. Near the end, excess particles fade as one representative per cell settles and turns into the cross glyph. The hero headline exits left in three strips. The same canvas draws the lattice, with the observer holding nearby marks still and a noise displacement capped at 6 px elsewhere.
 
 T2 collapses the lattice rows toward the ruler’s baseline before spreading the columns and extending the tick marks. WordScrub resolves the supplied text on entry and applies a four-step stagger on exit. The Journey landing area provides the ruler dock for P5. At reduced motion, static vector marks and a static ruler accompany fully opaque text. [Phase critique and verification](critiques/P4.md)
+
+## P5 — Journey
+
+Journey uses a four-viewport desktop ScrollTrigger scrub. The upper strip moves one frame width per archive year. The full-range ruler below keeps every year on screen, with three subdivisions per year and a timecode that advances in 24 steps. The ruler's dock also receives the existing lattice-to-ruler dust target. The scroll track ends with the 2026 frame registered at the strip's leading edge. On narrow screens the strip becomes a vertical document list and the playhead marks the reading line. Reduced motion uses the list, static tiles and sharp photography.
+
+Dead years come from gaps in the edition records. The current dead frame can animate its Bayer noise at 6 fps. Crossing one on the pinned track holds the displayed position for 300 ms while native scroll continues and the director emits 20 points at the corresponding tick. The 2026 frame uses the current event title and pending date, with the Tickets link pointing to the site's Tickets section. The underlying edition record supplies its contact sheet.
+
+The hero warp's hash, Perlin noise and eight-octave FBM field moved into `src/gl/shaders/streak.frag`. The hero reassembles the original byte sequence before compiling. Journey runs the same field at three octaves and samples five vertical offsets for bright streaks. It caps the drawing surface at 720px wide and reveals the underlying image when the velocity settles. The [hero contact sheet](critiques/P5/hero/contact-sheet.png) and [pixel comparison](critiques/P5/hero/metrics.json) show zero changed pixels at all seven sampled reference positions and times.
+
+A native modal dialog supplies the top-layer contact sheet. The opener triggers the director burst and the dialog clips into view. Image canvases quantize each photo down to 32px cells and resolve as the image approaches viewport centre. The dialog locks page scroll, traps focus and restores it to the opener on close. The date and archive photographs still use the content store's pending values. The smear capture uses an isolated Playwright calibration image.
+
+[Phase critique and verification evidence](critiques/P5.md)

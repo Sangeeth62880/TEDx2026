@@ -4,7 +4,7 @@ import { content, labCopy, siteCopy, TODO } from "../src/content/content";
 test("home serves the hero and its metadata with three local font preloads", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
-  await expect(page.getByRole("heading", { name: content.event.title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: content.event.title, level: 1 })).toBeVisible();
   await expect(page.locator("#hero").getByText(TODO, { exact: true })).toHaveCount(2);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   await expect(page.locator('a[href^="/lab"]')).toHaveCount(0);

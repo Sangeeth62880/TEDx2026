@@ -154,7 +154,10 @@ test.describe("P2 hero shader", () => {
 
   test("reference assets and shader sources are unchanged", async () => {
     for (const [file, hash] of Object.entries(originals)) {
-      expect(createHash("sha256").update(await readFile(file)).digest("hex"), file).toBe(hash);
+      const source = file.endsWith("/warp.frag")
+        ? (await readFile(file, "utf8")).replace("/* shared streak field */\n", await readFile("src/gl/shaders/streak.frag", "utf8"))
+        : await readFile(file);
+      expect(createHash("sha256").update(source).digest("hex"), file).toBe(hash);
     }
   });
 

@@ -23,7 +23,7 @@ export class DustDirector {
   private from = "scatter";
   private to = "scatter";
   private progress = () => 0;
-  private bursts: { x: number; y: number; start: number }[] = [];
+  private bursts: { x: number; y: number; count: number; start: number }[] = [];
   private benchStart = 0;
   private benchFrames = 0;
   private observerStrength = 0;
@@ -181,10 +181,10 @@ export class DustDirector {
 
   private burst = (event: Event) => {
     if (this.preference.matches) return;
-    const point = (event as CustomEvent<{ x: number; y: number }>).detail;
+    const point = (event as CustomEvent<{ x: number; y: number; count?: number }>).detail;
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
     const { x, y } = point;
-    this.bursts.push({ x, y, start: performance.now() });
+    this.bursts.push({ x, y, count: Math.max(1, Math.min(60, point.count ?? 60)), start: performance.now() });
     this.wake();
   };
 
@@ -261,7 +261,7 @@ export class DustDirector {
       gl.uniform4f(this.location("uFromRect"), b.x - innerWidth / 2, b.y - innerHeight / 2, 1, 1);
       scalar("uBurst", t);
       scalar("uOpacity", 1 - t);
-      gl.drawArrays(gl.POINTS, 0, 60);
+      gl.drawArrays(gl.POINTS, 0, b.count);
     }
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);

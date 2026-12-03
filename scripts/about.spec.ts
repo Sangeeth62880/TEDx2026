@@ -53,7 +53,7 @@ test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async
   const samples = JSON.parse(await hudLabel.getAttribute("data-samples") ?? "[]") as string[];
   expect(samples.some(text => text.length === 8 && text !== siteCopy.baselineName)).toBe(true);
   await writeFile(join(dir, "hud.json"), JSON.stringify(samples, null, 2) + "\n");
-  await expect(page.locator("canvas")).toHaveCount(1);
+  await expect(page.locator("main canvas[data-hero-ready]")).toHaveCount(1);
   await go(page, about!.y);
   await expect(words.last()).toHaveCSS("opacity", "1");
 });

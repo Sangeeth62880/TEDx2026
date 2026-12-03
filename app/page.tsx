@@ -41,7 +41,7 @@ export default async function Home({
             <span>{event.date}</span>
             <span>{event.venue}</span>
           </p>
-          <div id="hero-plane" className={styles.plane} aria-hidden="true" />
+          <div id="hero-plane" className={styles.plane} aria-hidden="true"><noscript><img src={artwork.subject.src} alt="" /></noscript></div>
           <div className={styles.registration}>
             <HeroHeadline title={event.title} />
             <div className={styles.explore}>

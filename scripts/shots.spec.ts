@@ -27,6 +27,7 @@ for (const { name, url, heading } of routes) {
     if (name === "home") await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await settle(page);
+    if (name === "home") await expect(page.locator(".calibration")).toHaveCount(0);
     await page.screenshot({
       path: join(outputDir, `${name}-${info.project.name}.jpg`),
       quality: 88,

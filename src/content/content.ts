@@ -98,6 +98,8 @@ export const artwork = {
 };
 
 export const siteCopy = {
+  calibrating: "CALIBRATING",
+  skip: "SKIP",
   theme: "THEME:",
   exploreSpeakers: "Explore speakers",
   navigation: {

@@ -9,6 +9,10 @@ import styles from "./global.module.css";
 
 type HeadingProps = { text: string; id?: string; className?: string };
 
+export function SliceRevealBands({ text }: { text: string }) {
+  return Array.from({ length: 4 }, (_, band) => <span key={band}>{text}</span>);
+}
+
 export function SliceReveal({ text, id, className = "" }: HeadingProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const clips = useRef<HTMLSpanElement>(null);
@@ -65,7 +69,7 @@ export function SliceReveal({ text, id, className = "" }: HeadingProps) {
     <h2 ref={heading} className={`display ${styles.slice} ${className}`} id={id}>
       <span className={styles.sliceText}>{text}</span>
       <span className={styles.bands} ref={clips} aria-hidden="true">
-        {Array.from({ length: 4 }, (_, band) => <span key={band}>{text}</span>)}
+        <SliceRevealBands text={text} />
       </span>
     </h2>
   );

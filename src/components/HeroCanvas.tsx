@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useReducedMotion } from "@/lib/motion";
 import { connectGlobalMotion } from "@/lib/scroll";
 import type { Experience } from "@/gl/Experience";
+
+import { createPortal } from "react-dom";
+import { artwork } from "@/content/content";
+import { Loader } from "./Loader";
 
 declare global {
   interface Window {
@@ -13,6 +17,9 @@ declare global {
 }
 
 export function HeroCanvas({ debug = false, className }: { debug?: boolean; className: string }) {
+  const [ready, setReady] = useState<Experience | null>(null);
+  const [assets,setAssets] = useState(0);
+  const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dissolve = useRef({ value: 0 });
   const experience = useRef<Experience>(null);
@@ -30,12 +37,14 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       instance = new Experience(element, plane);
       instance.dissolve = dissolve.current.value;
       experience.current = instance;
-      await instance.start();
+      await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); });
+      if (!disposed) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     }).catch((error: unknown) => {
       if (disposed) return;
       instance?.destroy();
       experience.current = null;
+      setFailed(true);
       console.error(error);
     });
 
@@ -75,5 +84,9 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
     };
   }, [debug, reduced]);
 
-  return <canvas ref={canvas} className={className} aria-hidden="true" />;
+  return <>
+    <canvas ref={canvas} className={className} aria-hidden="true" />
+    {!debug && failed && createPortal(<img src={artwork.subject.src} alt="" />, document.getElementById("hero-plane")!)}
+    {!debug && <Loader experience={ready} assets={assets} failed={failed} />}
+  </>;
 }

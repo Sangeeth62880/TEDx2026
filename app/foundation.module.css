@@ -93,9 +93,9 @@
   position: absolute;
   inset: 0;
 }
-.band:nth-child(1) { clip-path: inset(-30% -20% 63% -20%); transform: translateX(-.05em); }
-.band:nth-child(2) { clip-path: inset(37% -20% 32% -20%); transform: translateX(.04em); }
-.band:nth-child(3) { clip-path: inset(68% -20% -30% -20%); transform: translateX(-.022em); }
+.band:nth-of-type(2) { clip-path: inset(-30% -20% 63% -20%); transform: translateX(-.05em); }
+.band:nth-of-type(3) { clip-path: inset(37% -20% 32% -20%); transform: translateX(.04em); }
+.band:nth-of-type(4) { clip-path: inset(68% -20% -30% -20%); transform: translateX(-.022em); }
 
 .explore {
   inline-size: fit-content;
@@ -161,4 +161,28 @@
 @media (prefers-reduced-motion: reduce) {
   .glyph[data-shift] { color: inherit; }
   .glyph[data-shift] .band { display: none; }
+}
+
+.page:has(:global(.calibration)) .masthead,
+.page:has(:global(.calibration)) .eyebrow,
+.page:has(:global(.calibration)) .title,
+.page:has(:global(.calibration)) .explore { opacity: var(--entry,0); }
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(:global(.calibration)) .masthead { transform: translateY(calc((var(--entry,0) - 1)*16px)); }
+}
+.introBands { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .page:has(:global(.calibration)) .glyph { color: transparent; }
+  .page:has(:global(.calibration)) .introBands { display: block; position: absolute; inset: 0; color: var(--ink); }
+  .introBands > span { position: absolute; inset: 0; transform: translateX(calc((1 - var(--entry,0)) * -.36em)); }
+  .introBands > span:nth-child(even) { transform: translateX(calc((1 - var(--entry,0)) * .36em)); }
+  .introBands > span:nth-child(1) { clip-path: inset(-20% -10% 75%); }
+  .introBands > span:nth-child(2) { clip-path: inset(25% -10% 50%); }
+  .introBands > span:nth-child(3) { clip-path: inset(50% -10% 25%); }
+  .introBands > span:nth-child(4) { clip-path: inset(75% -10% -20%); }
+}
+@media (scripting: none) {
+  :global(html):has(:global(.calibration)) { overflow: auto; }
+  :global(.calibration) { display: none; }
+  .page:has(:global(.calibration)) { --entry: 1; }
 }

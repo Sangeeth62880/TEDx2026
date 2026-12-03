@@ -290,6 +290,7 @@ test.describe("P2 hero shader", () => {
     await mkdir(output, { recursive: true });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
+    await expect(page.locator(".calibration")).toHaveCount(0);
     const title = page.locator("#theme");
     await expect(title.locator(":scope > span")).toHaveCount(7);
     await expect(page.getByRole("link", { name: "Explore speakers" })).toHaveAttribute("href", "#speakers");

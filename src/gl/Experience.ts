@@ -3,6 +3,8 @@ import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
 
+import { DustDirector } from "./DustDirector";
+
 const idle = { x: 0.5, y: 0.5, hover: 0 };
 const origin = 1000;
 const stillSeconds = 2;
@@ -36,11 +38,32 @@ export class Experience {
     this.gl = gl;
   }
 
-  async start() {
-    this.textures = await Promise.all([
-      loadHeroImage(artwork.hero.portrait),
-      loadHeroImage(artwork.hero.depth),
-    ]);
+  dust?: DustDirector;
+  private logo?: HTMLImageElement;
+  settleIntroClock() {
+    this.clock = origin + stillSeconds * 1000;
+  }
+  beforeFrame?: (now: number) => void;
+
+  async start(intro = false, loaded = () => {}) {
+    this.revealAmount = intro ? 0 : 1;
+    const track = async (url: string) => {
+      const image = await loadHeroImage(url);
+      loaded();
+      return image;
+    };
+    if (intro) {
+      const [portrait, depth, logo] = await Promise.all([
+        track(artwork.hero.portrait), track(artwork.hero.depth), track(artwork.logo.src),
+      ]);
+      this.textures = [portrait, depth];
+      this.logo = logo;
+    } else {
+      this.textures = await Promise.all([
+        loadHeroImage(artwork.hero.portrait),
+        loadHeroImage(artwork.hero.depth),
+      ]);
+    }
     if (this.disposed) return;
 
     this.mountShader();
@@ -78,10 +101,18 @@ export class Experience {
     event.preventDefault();
     delete this.canvas.dataset.heroReady;
     this.shader = undefined;
+    this.dust?.destroy();
+    this.dust = undefined;
     this.stopFrame();
   };
 
   private onPreference = () => {
+    if (this.reduced.matches) {
+      this.dust?.destroy();
+      this.dust = undefined;
+    } else if (this.logo && this.textures && !this.dust) {
+      this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane);
+    }
     this.shader?.resetClock();
     this.clock = origin;
     this.previousFrame = undefined;
@@ -100,7 +131,7 @@ export class Experience {
     else this.requestFrame();
   };
 
-  private requestFrame = () => {
+  requestFrame = () => {
     if (!this.frameId && this.shader && !document.hidden && !this.manual) {
       this.frameId = requestAnimationFrame(this.frame);
     }
@@ -157,7 +188,8 @@ export class Experience {
     const shader = this.shader;
     if (!shader || document.hidden) return;
 
-    if (hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    this.beforeFrame?.(now);
+    if (!this.beforeFrame && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -168,6 +200,7 @@ export class Experience {
     if (viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height ||
       this.revealAmount <= 0 || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
+      if (this.dust?.draw(now) || this.beforeFrame) this.requestFrame();
       return;
     }
 
@@ -183,6 +216,7 @@ export class Experience {
     if (this.previousFrame !== undefined) this.clock += now - this.previousFrame;
     this.previousFrame = now;
     shader.render(this.clock, viewport, this.readInput());
+    this.dust?.draw(now);
     this.requestFrame();
   };
 
@@ -203,6 +237,7 @@ export class Experience {
 
   destroy() {
     this.disposed = true;
+    this.dust?.destroy();
     this.stopFrame();
     this.resizeObserver.disconnect();
     window.removeEventListener("resize", this.requestFrame);

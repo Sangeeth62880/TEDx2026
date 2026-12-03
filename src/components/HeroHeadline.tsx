@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { canHoverWithMotion, claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
 import { observer } from "@/lib/observer";
+import { SliceRevealBands } from "./global/TextEffects";
 import styles from "../../app/foundation.module.css";
 
 export function HeroHeadline({ title }: { title: string }) {
@@ -75,6 +76,7 @@ export function HeroHeadline({ title }: { title: string }) {
       {[...title].map((letter, index) => (
         <span className={styles.glyph} key={index} aria-hidden="true">
           {letter}
+          <span className={styles.introBands}><SliceRevealBands text={letter} /></span>
           <span className={styles.band}>{letter}</span>
           <span className={styles.band}>{letter}</span>
           <span className={styles.band}>{letter}</span>

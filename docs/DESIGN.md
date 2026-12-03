@@ -146,3 +146,9 @@ Touch-first entry shows the prerendered hero, title and navigation immediately. 
 The shared renderer samples active dust frames in two-second windows. At more than 20 ms per frame it lowers the point count by 25%, with a short fade at the cutoff. Hidden and inactive windows do not affect the sample. The hero’s target textures remain RGBA8, the drawing buffer is capped at 3072 px per axis, and the lens can build its atlas on a detached HTML canvas when OffscreenCanvas is unavailable. The reference shader sources and their default frame math are preserved.
 
 The simulated Store sweep holds the Tickets gather until the wipe finishes. T3 starts from the terminal archive plate. Public purchase, social and photo data continue to come only from the content file. Production prerenders the homepage and omits the laboratory routes and preview data. [QA report](QA-report.md)
+
+## Scroll and cursor performance
+
+Lenis, the persistent hero canvas and the section renderers share the GSAP clock. The crosshair uses raw pointer coordinates and a solid outlined mark, while shader input retains its existing momentum.
+The HIGH tier preserves the hero plane and shader math. MID and LOW lower rendering resolution and dust counts, and section canvases yield to their DOM fallbacks. The GPU fence limits overlapping submissions.
+The overlay and production traces report frame timing, section stalls and cursor position. The 1440 and 390 captures document the visual comparison, including the required TBA placeholders. [Before](perf/before.md) · [After](perf/after.md)

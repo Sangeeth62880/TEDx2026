@@ -1,6 +1,7 @@
 import vertex from "./shaders/dust.vert";
 import fragment from "./shaders/dust.frag";
-import { ParticleBudget } from "./ParticleBudget";
+import { getQuality, renderStats } from "@/lib/performance";
+import { hasActiveAnomaly } from "@/lib/motion";
 import { observer } from "@/lib/observer";
 import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, anomalyCell } from "./targets";
 
@@ -18,15 +19,14 @@ export class DustDirector {
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly targets = new Map<string, Target>();
   private readonly capacity = innerWidth < 768 ? 14000 : 40000;
-  private readonly budget = new ParticleBudget(this.capacity, 1800);
+  private readonly delays = new Map<string, Float32Array>();
   private readonly tint = new Float32Array(this.capacity);
   private readonly preference = matchMedia("(prefers-reduced-motion: reduce)");
   private from = "scatter";
   private to = "scatter";
   private progress = () => 0;
   private bursts: { x: number; y: number; count: number; start: number }[] = [];
-  private visibleCount = this.capacity;
-  private thinAt?: number;
+
   private observerStrength = 0;
   private lastFrame?: number;
   get hasBursts() { return this.bursts.length > 0; }
@@ -51,7 +51,8 @@ export class DustDirector {
 
 
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
-    logo: HTMLImageElement, portrait: HTMLImageElement, depth: HTMLImageElement, plane: HTMLElement) {
+    logo: HTMLImageElement, portrait: HTMLImageElement, depth: HTMLImageElement, plane: HTMLElement,
+    private readonly box: (element: HTMLElement) => Pick<DOMRect, "left" | "top" | "width" | "height">) {
     this.program = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
       const shader = gl.createShader(type)!;
@@ -84,7 +85,7 @@ export class DustDirector {
         return [0, 0, width, width * logo.naturalHeight / logo.naturalWidth];
       }
     });
-    const rect = () => plane.getBoundingClientRect();
+    const rect = () => this.box(plane);
     const width = 512, height = Math.max(1, Math.round(width * rect().height / rect().width));
     const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25));
     this.targets.set("figure", {
@@ -115,6 +116,7 @@ export class DustDirector {
     const expanded = new Float32Array(this.capacity * 3);
     for (let i = 0; i < expanded.length; i++) expanded[i] = points[i % points.length];
     this.targets.set(name, { points: expanded, rect });
+    this.delays.clear();
   }
 
   configureBaseline(field: HTMLElement, dock: HTMLElement) {
@@ -126,7 +128,7 @@ export class DustDirector {
     this.marks = cols * rows;
     this.anomaly = row * cols + col;
     const rectFor = (element: HTMLElement): Rect => {
-      const r = element.getBoundingClientRect();
+      const r = element === dock ? element.getBoundingClientRect() : this.box(element);
       return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
     };
     this.register("lattice", lattice(cols, rows, { width: 1, height: 1 }, "centers"), () => rectFor(field));
@@ -153,16 +155,18 @@ export class DustDirector {
   scrollArchive(progress: number, archive: HTMLElement) {
     this.archiveExit = progress;
     if (this.to !== "scatter") {
-      const points = new Float32Array(240 * 3);
-      for (let i = 0; i < 240; i++) {
-        points[i * 3] = (i % 5 + .5) / 5 - .5;
-        points[i * 3 + 1] = Math.floor(i / 5) / 47 - .5;
+      if (!this.targets.has("archiveSlices")) {
+        const points = new Float32Array(240 * 3);
+        for (let i = 0; i < 240; i++) {
+          points[i * 3] = (i % 5 + .5) / 5 - .5;
+          points[i * 3 + 1] = Math.floor(i / 5) / 47 - .5;
+        }
+        const terminal = archive.querySelector<HTMLElement>("[data-archive-terminal]") ?? archive;
+        this.register("archiveSlices", points, () => {
+          const r = terminal.getBoundingClientRect();
+          return [r.left + r.width * .5 - innerWidth / 2, r.top + r.height * .5 - innerHeight / 2, r.width, r.height];
+        });
       }
-      const terminal = archive.querySelector<HTMLElement>("[data-archive-terminal]") ?? archive;
-      this.register("archiveSlices", points, () => {
-        const r = terminal.getBoundingClientRect();
-        return [r.left + r.width * .5 - innerWidth / 2, r.top + r.height * .5 - innerHeight / 2, r.width, r.height];
-      });
       this.scrub("archiveSlices", "scatter", () => this.archiveExit, "edge");
     }
     this.opacity = progress < 1 ? Math.sin(progress * Math.PI) * .48 : 0;
@@ -177,14 +181,14 @@ export class DustDirector {
     if (this.finaleStage !== stage) {
       const figure = this.targets.get("figure")!;
       this.targets.set("finaleFigure", { ...figure, rect: () => {
-        const r = this.ticketFrame!.getBoundingClientRect();
+        const r = this.box(this.ticketFrame!);
         const baseWidth = innerWidth < 768 ? innerWidth * .86 : Math.min(innerWidth * .55, innerHeight * .87);
         const width = baseWidth * 1.6;
         const height = width * Math.min(1.15, figure.rect()[3] / figure.rect()[2]);
         return [0, Math.max(-innerHeight * .58, Math.min(-innerHeight * .035, r.top - innerHeight * .045)), width, height];
       } });
-      this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => {
-        const r = footer.getBoundingClientRect();
+      if (!this.targets.has("footerLattice")) this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => {
+        const r = this.box(footer);
         return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
       });
       if (!this.targets.has("finaleScatter")) {
@@ -231,16 +235,29 @@ export class DustDirector {
     this.upload(0, a.points);
     this.upload(1, b.points);
     const [, , w, h] = b.rect();
-    let radius = 1;
-    for (let i = 0; i < this.capacity; i++) radius = Math.max(radius, Math.hypot(b.points[3 * i] * w, b.points[3 * i + 1] * h));
-    const delays = new Float32Array(this.capacity);
-    for (let i = 0; i < delays.length; i++) {
-      const radial = Math.hypot(b.points[3 * i] * w, b.points[3 * i + 1] * h) / radius;
-      const order = delayBy === "random" ? Math.random() : delayBy === "center" ? radial : b.edge?.[i] ?? 1 - radial;
-      // Match the bottom-up P2 erosion front in source-plane coordinates.
-      const release = clamp((.61 - a.points[3 * i + 1]) / 1.22);
-      delays[i] = from === "figure" && to === "lattice" ? 1.03 * release
-        : to === "ruler" ? 0 : .48 * order + ((to === "figure" || to === "finaleFigure") ? .53 * this.tint[i] : 0);
+    const key = `${from}/${to}/${delayBy}/${w}/${h}`;
+    let delays = this.delays.get(key);
+    if (!delays) {
+      delays = new Float32Array(this.capacity);
+      const erosion = from === "figure" && to === "lattice";
+      const radial = !erosion && to !== "ruler" && (delayBy === "center" || (delayBy === "edge" && !b.edge));
+      let radius = 1;
+      if (radial) {
+        for (let i = 0; i < this.capacity; i++) {
+          delays[i] = Math.hypot(b.points[3 * i] * w, b.points[3 * i + 1] * h);
+          radius = Math.max(radius, delays[i]);
+        }
+      }
+      const tintDelay = to === "figure" || to === "finaleFigure";
+      if (to !== "ruler") for (let i = 0; i < delays.length; i++) {
+        const order = delayBy === "random" ? Math.random() : delayBy === "center" ? delays[i] / radius
+          : b.edge?.[i] ?? 1 - delays[i] / radius;
+        // Match the bottom-up P2 erosion front in source-plane coordinates.
+        delays[i] = erosion ? 1.03 * clamp((.61 - a.points[3 * i + 1]) / 1.22)
+          : .48 * order + (tintDelay ? .53 * this.tint[i] : 0);
+      }
+      if (this.delays.size >= 16) this.delays.clear();
+      this.delays.set(key, delays);
     }
     this.upload(2, delays);
     this.opacity = 1;
@@ -266,26 +283,38 @@ export class DustDirector {
     return this.uniforms.get(name)!;
   }
 
-  pause() { this.budget.resetWindow(); this.lastFrame = undefined; }
+  private scalar(name: string, value: number) { this.gl.uniform1f(this.location(name), value); }
+
+  private submit(particles: number) {
+    this.gl.drawArrays(this.gl.POINTS, 0, particles);
+    renderStats.calls++;
+    renderStats.particles += particles;
+  }
+
+  pause() { this.lastFrame = undefined; }
+
+  get needsPaint() { return this.opacity > 0 || this.residue > 0 || this.bursts.length > 0; }
+  get animating() {
+    return this.bursts.length > 0 || (this.opacity > 0 &&
+      (this.activeGrid === "lattice" || (this.finaleStage === "gather" && this.finaleProgress < 1) ||
+        (this.finaleStage === "restore" && (this.finaleProgress < 1 || performance.now() - this.riseAt < 800))));
+  }
 
   draw(now: number) {
-    if (this.preference.matches) { this.bursts = []; return false; }
-    this.bursts = this.bursts.filter(b => now - b.start < 700);
-    if (!this.opacity && !this.residue && !this.bursts.length) { this.pause(); return false; }
+    if (this.preference.matches) { this.bursts.length = 0; return false; }
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      if (now - this.bursts[i].start >= 700) this.bursts.splice(i, 1);
+    }
+    if (!this.needsPaint) { this.pause(); return false; }
     const restored = this.finaleStage === "restore" && this.finaleProgress >= 1;
     const settled = Boolean(this.activeGrid) && (this.activeGrid === "ruler" || this.baselineProgress === 1);
-    if (this.opacity > 0 && !settled && !restored && !["scatter", "footerLattice"].includes(this.to)) {
-      const lastCount = this.budget.count;
-      this.budget.sample(now);
-      if (lastCount !== this.budget.count) this.thinAt = now;
-    } else this.budget.resetWindow();
+    const count = Math.floor(this.capacity * getQuality().dust);
     const gl = this.gl;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.useProgram(this.program);
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const scalar = (name: string, value: number) => gl.uniform1f(this.location(name), value);
     const baseline = Boolean(this.activeGrid);
     const mouse = observer.getSnapshot();
     const pointer = observer.getPointer();
@@ -299,59 +328,56 @@ export class DustDirector {
     gl.uniform2f(this.location("uMouseVel"), mouse.vx, mouse.vy);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
     gl.uniform4fv(this.location("uToRect"), this.targets.get(this.to)!.rect());
-    scalar("uObserver", baseline ? Number(active) : this.observerStrength);
-    scalar("uTime", now / 1000);
-    scalar("uBaseline", Number(baseline));
+    this.scalar("uObserver", baseline ? Number(active) : this.observerStrength);
+    this.scalar("uTime", now / 1000);
+    this.scalar("uBaseline", Number(baseline));
     const rise = clamp((now - this.riseAt) / 800);
-    scalar("uRise", rise < 1 ? rise : 0);
-    scalar("uRestore", this.finaleStage === "restore" ? 1 : 0);
-    scalar("uBorder", 0);
-    scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
-    scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
-    scalar("uGravity", baseline ? this.gravity : 0);
-    scalar("uDrift", baseline ? this.drift : 0);
-    scalar("uMarks", this.marks);
-    scalar("uAnomaly", this.anomaly);
-    scalar("uFound", Number(this.found));
-    scalar("uDpr", gl.drawingBufferWidth / innerWidth);
-    scalar("uAmp", this.amplitude);
-    scalar("uLogo", this.logoColor);
-    scalar("uT", clamp(this.progress()) * 1.51);
-    scalar("uOpacity", this.opacity);
-    scalar("uDeparture", this.departure);
-    const thinning = this.thinAt === undefined ? 0 : clamp((now - this.thinAt) / 480);
-    scalar("uThin", thinning);
-    if (thinning === 1) this.visibleCount = this.budget.count;
-    scalar("uBudget", this.budget.count);
-    scalar("uResidue", 0);
-    scalar("uSlice", Number(this.slice));
-    scalar("uBurst", -1);
+    this.scalar("uRise", rise < 1 ? rise : 0);
+    this.scalar("uRestore", this.finaleStage === "restore" ? 1 : 0);
+    this.scalar("uBorder", 0);
+    this.scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
+    this.scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
+    this.scalar("uGravity", baseline ? this.gravity : 0);
+    this.scalar("uDrift", baseline ? this.drift : 0);
+    this.scalar("uMarks", this.marks);
+    this.scalar("uAnomaly", this.anomaly);
+    this.scalar("uFound", Number(this.found));
+    this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
+    this.scalar("uAmp", this.amplitude);
+    this.scalar("uLogo", this.logoColor);
+    this.scalar("uT", clamp(this.progress()) * 1.51);
+    this.scalar("uOpacity", this.opacity);
+    this.scalar("uDeparture", this.departure);
+    this.scalar("uThin", 1);
+    this.scalar("uBudget", count);
+    this.scalar("uResidue", 0);
+    this.scalar("uSlice", Number(this.slice));
+    this.scalar("uBurst", -1);
     if (this.opacity > 0) {
-      gl.drawArrays(gl.POINTS, 0, restored && rise === 1 ? 120 : settled ? this.marks :
-        this.to === "scatter" ? Math.min(this.visibleCount, 1800) : this.visibleCount);
+      this.submit(restored && rise === 1 ? 120 : settled ? this.marks : this.to === "scatter" ? Math.min(count, 1800) : count);
     }
     if (this.border) {
       const r = this.border.getBoundingClientRect();
       gl.uniform4f(this.location("uBorderRect"), r.left - innerWidth / 2, r.top - innerHeight / 2, r.width, r.height);
-      scalar("uBorder", 1);
-      scalar("uOpacity", .72);
-      gl.drawArrays(gl.POINTS, 0, 3000);
-      scalar("uBorder", 0);
+      this.scalar("uBorder", 1);
+      this.scalar("uOpacity", .72);
+      this.submit(3000);
+      this.scalar("uBorder", 0);
     }
     if (this.residue > 0) {
-      scalar("uResidue", 1);
-      scalar("uOpacity", this.residue * .65);
-      gl.drawArrays(gl.POINTS, 0, 180);
-      scalar("uResidue", 0);
+      this.scalar("uResidue", 1);
+      this.scalar("uOpacity", this.residue * .65);
+      this.submit(180);
+      this.scalar("uResidue", 0);
     }
     const canvas = gl.canvas as HTMLCanvasElement;
-    if (canvas.dataset.dustCount !== String(this.visibleCount)) canvas.dataset.dustCount = String(this.visibleCount);
+    if (canvas.dataset.dustCount !== String(count)) canvas.dataset.dustCount = String(count);
     for (const b of this.bursts) {
       const t = clamp((now - b.start) / 700);
       gl.uniform4f(this.location("uFromRect"), b.x - innerWidth / 2, b.y - innerHeight / 2, 1, 1);
-      scalar("uBurst", t);
-      scalar("uOpacity", 1 - t);
-      gl.drawArrays(gl.POINTS, 0, b.count);
+      this.scalar("uBurst", t);
+      this.scalar("uOpacity", 1 - t);
+      this.submit(b.count);
     }
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);

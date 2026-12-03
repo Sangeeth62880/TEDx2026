@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { siteCopy, TODO, type Edition } from "@/content/content";
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/motion";
 import styles from "./journey.module.css";
 
@@ -58,12 +58,12 @@ export function ArchivePhoto({ src, alt, sheet = false }: { src: string; alt: st
       canvas!.height = Math.max(1,Math.round(r.height/size));
       canvas!.getContext("2d")?.drawImage(img!,0,0,canvas!.width,canvas!.height);
     }
-    const frame = requestAnimationFrame(update);
+    const frame = nextFrame(update);
     dialog.addEventListener("scroll",update);
     window.addEventListener("resize",update);
     img.addEventListener("load",update);
     return () => {
-      cancelAnimationFrame(frame);
+      frame?.();
       dialog.removeEventListener("scroll",update);
       window.removeEventListener("resize",update);
       img.removeEventListener("load",update);
@@ -71,7 +71,7 @@ export function ArchivePhoto({ src, alt, sheet = false }: { src: string; alt: st
   },[sheet,reduced,src]);
   return <div className={styles.photo} data-archive-photo="">
     {!src || src.startsWith(TODO) || failed ? <span>{siteCopy.photoPending}</span> :
-      <><img ref={image} src={src} alt={alt} crossOrigin="anonymous" onError={() => setFailed(true)} />
+      <><img ref={image} src={src} alt={alt} width={800} height={500} decoding="async" crossOrigin="anonymous" onError={() => setFailed(true)} />
       <canvas hidden ref={layer} aria-hidden="true" aria-label={siteCopy.archiveDisplay} /></>}
   </div>;
 }

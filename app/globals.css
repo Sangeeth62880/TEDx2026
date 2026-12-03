@@ -98,20 +98,23 @@ button, select { font: inherit; color: inherit; }
 html:has(.calibration) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .calibration { --mark: 1; } }
 
-body::before, body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: var(--climax, 0);
-}
-body::before { background: #050405; }
-body::after { background: radial-gradient(ellipse at 50% 39%, rgb(224 45 45 / .08), transparent 64%); }
-
-
 body:has([data-site-header]) [data-hud-name][id] { scroll-margin-top: calc(var(--masthead-height) + 1px); }
 body:has([data-site-header]) #hero { scroll-margin-top: var(--masthead-height); }
 @media (max-width: 55.99rem) {
   :root { --masthead-height: 4.25rem; }
+}
+
+[data-perf-overlay] {
+  position: fixed;
+  z-index: 110;
+  top: 5rem;
+  right: var(--gutter);
+  padding: .65rem .8rem;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  color: var(--ink);
+  font: .75rem/1.45 var(--font-mono), monospace;
+  white-space: pre;
+  pointer-events: none;
+  contain: layout paint style;
 }

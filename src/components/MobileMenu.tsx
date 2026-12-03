@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { navigationSections, siteCopy } from "@/content/content";
 import { useReducedMotion } from "@/lib/motion";
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 import { NavLink } from "./global/Links";
 import styles from "./mobile-menu.module.css";
 
@@ -43,9 +43,9 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
     const ctx = field.getContext("2d");
     if (!ctx) return;
     const grains = Array.from({ length: 550 }, () => [Math.random(), Math.random(), Math.random()]);
-    let id = 0;
+    let id: (() => void) | undefined;
     function paint(now: number) {
-      if (!ctx || document.hidden) { id = 0; return; }
+      if (!ctx || document.hidden) { id = undefined; return; }
       const width = field.clientWidth, height = field.clientHeight;
       if (field.width !== width || field.height !== height) { field.width = width; field.height = height; }
       ctx.clearRect(0, 0, width, height);
@@ -55,12 +55,12 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
         ctx.fillRect(x * width + Math.sin(now * .00035 + y * 12) * 10,
           ((y + 1 - (now * (.00001 + strength * .000008)) % 1) % 1) * height, strength > .88 ? 2 : 1, 1);
       });
-      id = requestAnimationFrame(paint);
+      id = nextFrame(paint);
     }
-    const wake = () => { if (!id && !document.hidden) id = requestAnimationFrame(paint); };
+    const wake = () => { if (!id && !document.hidden) id = nextFrame(paint); };
     document.addEventListener("visibilitychange", wake);
     wake();
-    return () => { cancelAnimationFrame(id); document.removeEventListener("visibilitychange", wake); };
+    return () => { id?.(); document.removeEventListener("visibilitychange", wake); };
   }, [open, reduced]);
 
   return <div className={styles.mobile}>

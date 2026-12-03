@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { content, labCopy, siteCopy, TODO } from "../src/content/content";
+import { content, labCopy, siteCopy, TODO, tba } from "../src/content/content";
 
 test("home serves the hero and its metadata with three local font preloads", async ({ page, isMobile }) => {
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("heading", { name: content.event.title, level: 1 })).toBeVisible();
-  await expect(page.locator("#hero").getByText(TODO, { exact: true })).toHaveCount(2);
+  await expect(page.locator("#hero").getByText(tba(), { exact: true })).toHaveCount(2);
   if (isMobile) await expect(page.locator("[data-hero-fallback] img")).toBeVisible();
   else await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
   await expect(page.locator('a[href^="/lab"]')).toHaveCount(0);
@@ -29,7 +29,7 @@ test("type lab renders 24 combinations with supported width controls", async ({ 
   await expect(monoPicker.locator("option")).toHaveCount(2);
   await expect(page.getByRole("heading", { name: siteCopy.about })).toBeVisible();
   await expect(page.getByText(content.about.statement, { exact: true })).toBeVisible();
-  await expect(page.getByText(`${siteCopy.date} ${TODO}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${siteCopy.date} ${tba()}`, { exact: true })).toBeVisible();
 
   const specimen = page.locator("#specimen-heading");
   await page.evaluate(() => document.fonts.ready);

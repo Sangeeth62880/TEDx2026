@@ -282,6 +282,8 @@ test.describe("P2 hero shader", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(canvas).toHaveAttribute("data-rendered-dissolve", "0");
     await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator("[data-hud-frame]")).toHaveText(/0000$/);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const still = await page.screenshot();
     await page.waitForTimeout(600);
     const stillLater = await page.screenshot();

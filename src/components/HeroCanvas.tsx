@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { usePathname } from "next/navigation";
 import { useReducedMotion } from "@/lib/motion";
 import { connectGlobalMotion } from "@/lib/scroll";
 import type { Experience } from "@/gl/Experience";
@@ -15,7 +16,17 @@ declare global {
   }
 }
 
-export function HeroCanvas({ debug = false, className }: { debug?: boolean; className: string }) {
+export function PersistentStage({ className }: { className: string }) {
+  const path = usePathname();
+  const [mounted, setMounted] = useState(process.env.NODE_ENV !== "development");
+  useEffect(() => {
+    setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
+  }, []);
+  if (process.env.NODE_ENV === "development" && !mounted) return null;
+  return <HeroCanvas className={className} active={path === "/"} />;
+}
+
+export function HeroCanvas({ debug = false, className, active = true }: { debug?: boolean; className: string; active?: boolean }) {
   const [touchFirst, setTouchFirst] = useState(false);
   const [ready, setReady] = useState<Experience | null>(null);
   const [assets,setAssets] = useState(0);
@@ -26,6 +37,7 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
   const reduced = useReducedMotion();
 
   useEffect(() => {
+    if (!active) return;
     const element = canvas.current!;
     const plane = debug ? element : document.getElementById("hero-plane")!;
     const disconnect = connectGlobalMotion();
@@ -96,10 +108,10 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       if (debug) delete window.captureHeroFrame;
       disconnect();
     };
-  }, [debug]);
+  }, [debug, active]);
 
   useEffect(() => {
-    if (debug) return;
+    if (debug || !active) return;
     const state = dissolve.current;
     const hero = document.getElementById("hero")!;
     if (reduced) {
@@ -128,10 +140,10 @@ export function HeroCanvas({ debug = false, className }: { debug?: boolean; clas
       hero.style.removeProperty("--erosion");
       hero.removeAttribute("data-erosion");
     };
-  }, [debug, reduced]);
+  }, [debug, reduced, active]);
 
   return <>
-    <canvas ref={canvas} className={className} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
-    {!debug && !touchFirst && <Loader experience={ready} assets={assets} failed={failed} />}
+    <canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    {active && !debug && !touchFirst && <Loader experience={ready} assets={assets} failed={failed} />}
   </>;
 }

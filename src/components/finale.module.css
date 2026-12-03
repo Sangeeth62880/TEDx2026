@@ -67,3 +67,14 @@ body:has(canvas[data-footer-field]) .footerField svg { visibility: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .specimenLink:hover::after { content: attr(data-cursor-label); position: absolute; bottom: .5rem; left: .5rem; padding: .2rem .45rem; background: var(--bg); font: .7rem/1.4 var(--font-mono),monospace; pointer-events: none; }
 }
+
+.climax::before, .climax::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--climax, 0);
+}
+.climax::before { background: #050405; }
+.climax::after { background: radial-gradient(ellipse at 50% 39%, rgb(224 45 45 / .08), transparent 64%); }

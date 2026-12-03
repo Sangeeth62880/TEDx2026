@@ -16,11 +16,10 @@ test("Act 0 logo mask, figure formation and hand-off", async ({ page, isMobile }
   const dir = join(out, info.project.name);
   await mkdir(dir, { recursive: true });
   await page.addInitScript(() => {
-    const raf = window.requestAnimationFrame.bind(window);
     window.dustCaptureTime = 1000;
-    window.requestAnimationFrame = cb => raf(() => cb(window.dustCaptureTime));
+    Object.defineProperty(performance, "now", { value: () => window.dustCaptureTime });
   });
-  await page.goto("/");
+  await page.goto("/?quality=high");
   const loader = page.locator(".calibration");
   await expect(loader).toHaveAttribute("data-still", "false", { timeout: 20_000 });
   const box = await page.locator(".calibration-logo").boundingBox();
@@ -121,11 +120,10 @@ test("reduced motion fades for 600ms without drawing dust", async ({ page }, inf
       if (mode === this.POINTS) document.documentElement.dataset.drewPoints = "true";
       draw.call(this, mode, first, count);
     };
-    const raf = window.requestAnimationFrame.bind(window);
     window.dustCaptureTime = 1000;
-    window.requestAnimationFrame = cb => raf(() => cb(window.dustCaptureTime));
+    Object.defineProperty(performance, "now", { value: () => window.dustCaptureTime });
   });
-  await page.goto("/");
+  await page.goto("/?quality=high");
   const loader = page.locator(".calibration");
   await expect(loader).toHaveAttribute("data-still", "true");
   await page.mouse.wheel(0, 500);

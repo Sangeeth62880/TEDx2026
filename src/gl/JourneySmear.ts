@@ -1,3 +1,4 @@
+import { renderStats } from "@/lib/performance";
 import streak from "./shaders/streak.frag";
 
 // One small drawing surface serves all visible photographs. The DOM image is
@@ -47,35 +48,41 @@ export function createJourneySmear() {
     return;
   }
   gl.useProgram(program);
-  const textures = new Map<HTMLImageElement, WebGLTexture>();
+  const textures = new Map<HTMLImageElement, { texture: WebGLTexture; src: string }>();
   const speed = gl.getUniformLocation(program, "speed");
   const crop = gl.getUniformLocation(program, "crop");
   return {
-    draw(image: HTMLImageElement, output: HTMLCanvasElement, intensity: number) {
+    prepare(image: HTMLImageElement) {
       if (gl.isContextLost() || !image.naturalWidth) return;
-      const width = Math.min(720, Math.round(image.clientWidth));
-      const height = Math.round(width * image.clientHeight / image.clientWidth);
-      if (!(width && height)) return;
+      const src = image.currentSrc || image.src;
+      const previous = textures.get(image);
+      if (previous?.src === src) return;
+      const texture = gl.createTexture();
+      if (!texture) return;
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); }
+      catch { gl.deleteTexture(texture); return; }
+      if (previous) gl.deleteTexture(previous.texture);
+      textures.set(image, { texture, src });
+    },
+    draw(image: HTMLImageElement, output: HTMLCanvasElement, intensity: number, width: number, height: number) {
+      const entry = textures.get(image);
+      if (!entry || gl.isContextLost() || !width || !height) return;
       if (surface.width !== width || surface.height !== height) {
         surface.width = width;
         surface.height = height;
       }
-      let texture = textures.get(image);
-      if (!texture) {
-        texture = gl.createTexture()!;
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); }
-        catch { gl.deleteTexture(texture); return; }
-        textures.set(image, texture);
-      } else gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
       const ratio = width / height / (image.naturalWidth / image.naturalHeight);
       gl.uniform2f(crop, Math.min(1,ratio), Math.min(1,1/ratio));
       gl.uniform1f(speed,intensity);
       gl.viewport(0,0,width,height);
       gl.drawArrays(gl.TRIANGLES,0,3);
+      renderStats.calls++;
+      renderStats.triangles++;
       if (output.width !== width || output.height !== height) {
         output.width = width;
         output.height = height;
@@ -84,7 +91,7 @@ export function createJourneySmear() {
       output.hidden = false;
     },
     dispose() {
-      textures.forEach(texture => gl.deleteTexture(texture));
+      textures.forEach(({ texture }) => gl.deleteTexture(texture));
       gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }

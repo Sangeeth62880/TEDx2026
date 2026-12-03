@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { artwork, siteCopy } from "@/content/content";
 import type { Experience } from "@/gl/Experience";
 import { useReducedMotion } from "@/lib/motion";
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t); };
@@ -60,7 +60,8 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
     try { repeat = sessionStorage.getItem(key) === "1"; } catch { /* Storage is optional */ }
     const duration = still ? 600 : repeat ? 1200 : 4200;
     let start: number | undefined;
-    let progress = 0, leg = "", id = 0;
+    let progress = 0, leg = "";
+    let id: (() => void) | undefined;
     experience?.settleIntroClock();
     function paint(now: number) {
       start ??= now;
@@ -87,11 +88,11 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
       document.documentElement.style.setProperty("--entry", String(reveal));
       element.dataset.still = String(still);
       if (t >= 4.2) complete();
-      else if (still) id = requestAnimationFrame(paint);
+      else if (still) id = nextFrame(paint);
     }
     function visibility() {
-      if (document.hidden) { cancelAnimationFrame(id); id = 0; }
-      else if (still && !id) id = requestAnimationFrame(paint);
+      if (document.hidden) { id?.(); id = undefined; }
+      else if (still && !id) id = nextFrame(paint);
     }
     document.addEventListener("visibilitychange", visibility);
     if (still) visibility();
@@ -101,7 +102,7 @@ export function Loader({ experience, assets, failed }: { experience: Experience 
     }
     return () => {
       document.removeEventListener("visibilitychange", visibility);
-      cancelAnimationFrame(id);
+      id?.();
       if (experience) experience.beforeFrame = undefined;
       document.documentElement.style.removeProperty("--entry");
     };

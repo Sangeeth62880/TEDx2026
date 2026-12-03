@@ -3,7 +3,11 @@ import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
 
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { nextFrame } from "@/lib/scroll";
+import { getQuality, renderStats } from "@/lib/performance";
 import { subjectsTransition } from "@/lib/subjectsTransition";
+import { documentBox } from "@/lib/documentBox";
 import { baselineCollapse, clampUnit } from "@/lib/baseline";
 import { finaleProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
@@ -22,13 +26,20 @@ export class Experience {
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly mobile = matchMedia("(max-width: 47.99rem)");
   private readonly touch = matchMedia("(hover: none) and (pointer: coarse)");
-  private readonly resizeObserver = new ResizeObserver(() => this.requestFrame());
+  private readonly resizeObserver = new ResizeObserver(() => this.measureLayout());
   private shader?: HeroShader;
   private textures?: [HTMLImageElement, HTMLImageElement];
-  private frameId = 0;
+  private cancelFrame?: () => void;
+  private layout = new Map<Element, ReturnType<typeof documentBox>>();
+  private surface = { left: 0, top: 0, width: 1, height: 1 };
+  private viewport: PlaneViewport = { x: 0, y: 0, width: 1, height: 1 };
+  private cleared = false;
+  private gpuFence: WebGLSync | null = null;
+  private lastY = NaN;
+  private lastGather?: string;
   private clock = origin;
   private previousFrame?: number;
-  private lastInput = idle;
+  private lastInput = { ...idle };
   private manual = false;
   private disposed = false;
   private revealAmount = 1;
@@ -60,7 +71,7 @@ export class Experience {
     if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
     if (this.finale) {
       const { tickets, footer, lattice, border } = this.finale;
-      const measured = finaleProgress(tickets.getBoundingClientRect(), footer.getBoundingClientRect(), innerHeight);
+      const measured = finaleProgress(this.box(tickets), this.box(footer), innerHeight);
       const gather = measured.gather > 0 ? Number(tickets.dataset.gather ?? measured.gather) : 0;
       const { restore } = measured;
       if (gather > 0) {
@@ -74,10 +85,10 @@ export class Experience {
       this.canvas.removeAttribute("data-footer-field");
     }
     const { section, field, dock, subjects, archive } = this.baseline;
-    const collapse = baselineCollapse(section.getBoundingClientRect());
-    const dockTop = dock.getBoundingClientRect().top;
+    const collapse = baselineCollapse(this.box(section));
+    const dockTop = collapse > 0 && this.box(subjects).top > 0 ? dock.getBoundingClientRect().top : -60;
     this.dust.configureBaseline(field, dock);
-    const exit = subjectsTransition(subjects);
+    const exit = subjectsTransition(this.box(subjects).top);
     this.canvas.toggleAttribute("data-dust-transition",
       (this.dissolveAmount > 0 && this.dissolveAmount < 1) || (collapse > 0 && collapse < 1) || (exit > 0 && exit < 1));
     if (exit > 0 && !this.reduced.matches) {
@@ -85,8 +96,7 @@ export class Experience {
       return;
     }
     this.dust.scrollBaseline(this.dissolveAmount, collapse, clampUnit((dockTop + 60) / 60));
-    if (hasActiveAnomaly()) this.dust.drift = 0;
-    this.dust.found = document.documentElement.dataset.anomalyFound === "true";
+
   }
 
   async start(intro = false, loaded = () => { }, withDust = intro) {
@@ -110,11 +120,14 @@ export class Experience {
     }
     if (this.disposed) return;
 
+    this.measureLayout();
     this.mountShader();
     this.resizeObserver.observe(this.canvas);
     this.resizeObserver.observe(this.plane);
-    window.addEventListener("resize", this.requestFrame);
+    window.addEventListener("resize", this.measureLayout);
+    ScrollTrigger.addEventListener("refresh", this.measureLayout);
     window.addEventListener("dust:wake", this.requestFrame);
+    window.addEventListener("pointermove", this.requestFrame, { passive: true });
     window.addEventListener("scroll", this.requestFrame, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", this.onPreference);
@@ -162,6 +175,7 @@ export class Experience {
 
   private onContextLost = (event: Event) => {
     event.preventDefault();
+    this.gpuFence = null;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
@@ -180,18 +194,18 @@ export class Experience {
       this.dust?.destroy();
       this.dust = undefined;
     } else if (this.logo && this.textures && !this.dust) {
-      this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane);
+      this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane, this.box);
     }
     this.shader?.resetClock();
     this.clock = origin;
     this.previousFrame = undefined;
-    this.lastInput = idle;
+    Object.assign(this.lastInput, idle);
     this.requestFrame();
   };
 
   private stopFrame() {
-    cancelAnimationFrame(this.frameId);
-    this.frameId = 0;
+    this.cancelFrame?.();
+    this.cancelFrame = undefined;
     this.previousFrame = undefined;
   }
 
@@ -201,8 +215,8 @@ export class Experience {
   };
 
   requestFrame = () => {
-    if (!this.frameId && this.shader && !document.hidden && !this.manual) {
-      this.frameId = requestAnimationFrame(this.frame);
+    if (!this.cancelFrame && this.shader && !document.hidden && !this.manual) {
+      this.cancelFrame = nextFrame(this.frame);
     }
   };
 
@@ -211,30 +225,45 @@ export class Experience {
     if (pointer.active) {
       // Use the store's raw target because the reference applies two separate
       // momentum curves to it. The store's smoothed sample serves the DOM.
-      this.lastInput = {
-        x: pointer.x / window.innerWidth,
-        y: 1 - pointer.y / window.innerHeight,
-        hover: pointer.type === "touch" ? 0 : 1,
-      };
+      this.lastInput.x = pointer.x / window.innerWidth;
+      this.lastInput.y = 1 - pointer.y / window.innerHeight;
     }
-    return pointer.active ? this.lastInput : { ...this.lastInput, hover: 0 };
+    this.lastInput.hover = Number(pointer.active && pointer.type !== "touch");
+    return this.lastInput;
   }
 
+  private box = (element: HTMLElement) => {
+    let tracked = this.layout.get(element);
+    if (!tracked) {
+      tracked = documentBox(element);
+      this.layout.set(element, tracked);
+    }
+    return tracked.read();
+  };
+
+  private measureLayout = () => {
+    this.surface = this.canvas.getBoundingClientRect();
+    this.layout.forEach(value => value.measure());
+    this.lastY = NaN;
+    this.requestFrame();
+  };
+
   private measure(): PlaneViewport {
-    const rect = this.plane.getBoundingClientRect();
-    const surface = this.canvas.getBoundingClientRect();
+    const rect = this.plane === this.canvas ? this.surface : this.box(this.plane);
+    const surface = this.surface;
+    const quality = getQuality();
     const dpr = Math.min(window.devicePixelRatio || 1, this.mobile.matches && !this.manual ? (this.touch.matches ? .75 : 1.5) : 2,
-      this.maxSize / Math.max(surface.width, surface.height, 1));
+      this.manual ? 2 : quality.dpr, this.maxSize / Math.max(surface.width, surface.height, 1));
     const width = Math.max(1, Math.floor(surface.width * dpr));
     const height = Math.max(1, Math.floor(surface.height * dpr));
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
-    return {
-      x: Math.round((rect.left - surface.left) * dpr),
-      y: height - Math.round((rect.bottom - surface.top) * dpr),
-      width: Math.max(1, Math.floor(rect.width * dpr)),
-      height: Math.max(1, Math.floor(rect.height * dpr)),
-    };
+    renderStats.dpr = dpr;
+    this.viewport.x = Math.round((rect.left - surface.left) * dpr);
+    this.viewport.y = height - Math.round((rect.top + rect.height - surface.top) * dpr);
+    this.viewport.width = Math.max(1, Math.floor(rect.width * dpr));
+    this.viewport.height = Math.max(1, Math.floor(rect.height * dpr));
+    return this.viewport;
   }
 
   private clear() {
@@ -254,33 +283,59 @@ export class Experience {
   }
 
   private frame = (now: number) => {
-    this.frameId = 0;
+    this.cancelFrame = undefined;
     const shader = this.shader;
     if (!shader || document.hidden) return;
 
-    if (this.touch.matches && now - this.lastVisualFrame < 1000 / 30) {
+    const quality = getQuality();
+    const fps = quality.name === "LOW" ? 24 : quality.name === "MID" || this.touch.matches ? 30 : 60;
+    if (this.gpuFence && !this.beforeFrame) {
+      const status = this.gl.clientWaitSync(this.gpuFence, 0, 0);
+      if (status === this.gl.TIMEOUT_EXPIRED) { this.requestFrame(); return; }
+    }
+    if (!this.beforeFrame && fps < 60 && now - this.lastVisualFrame < 1000 / fps - 1) {
       this.requestFrame();
       return;
     }
     this.lastVisualFrame = now;
     this.beforeFrame?.(now);
-    this.updateBaseline();
+    const y = scrollY;
+    const moving = y !== this.lastY;
+    // A scanline may resume the finale at a fixed scroll position.
+    if (moving || this.finale?.tickets.dataset.gather !== this.lastGather) {
+      this.lastY = y;
+      this.lastGather = this.finale?.tickets.dataset.gather;
+      this.updateBaseline();
+    }
     if (!this.beforeFrame && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
     }
 
+    if (this.dust) this.dust.found = document.documentElement.dataset.anomalyFound === "true";
     const viewport = this.measure();
-    this.clear();
     if (viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height ||
       this.revealAmount <= 0 || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
-      if (this.dust?.draw(now) || this.beforeFrame) this.requestFrame();
+      if (this.dust?.needsPaint) {
+        this.clear();
+        this.cleared = false;
+        const drew = this.dust.draw(now);
+        if (drew) this.trackSubmission();
+        if ((drew && this.dust.animating) || this.beforeFrame) this.requestFrame();
+      } else {
+        if (!this.cleared) this.clear();
+        this.cleared = true;
+        if (this.beforeFrame) this.requestFrame();
+      }
       return;
     }
 
-    try { shader.resize(viewport.width, viewport.height); }
+    this.clear();
+    this.cleared = false;
+    try { shader.resize(Math.max(1, Math.floor(viewport.width * quality.heroScale)),
+      Math.max(1, Math.floor(viewport.height * quality.heroScale))); }
     catch { this.unavailable(); return; }
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
@@ -294,11 +349,20 @@ export class Experience {
     if (this.previousFrame !== undefined) this.clock += now - this.previousFrame;
     this.previousFrame = now;
     shader.render(this.clock, viewport, this.readInput());
-    this.canvas.dataset.heroPainted = "";
+    renderStats.calls += 3;
+    renderStats.triangles += 6;
+    if (!this.canvas.hasAttribute("data-hero-painted")) this.canvas.dataset.heroPainted = "";
     this.dust?.draw(now);
+    this.trackSubmission();
     const still = this.touch.matches && !this.beforeFrame && this.dissolveAmount === 0 && this.clock > origin + 1100;
     if (!still) this.requestFrame();
   };
+
+  private trackSubmission() {
+    // Never wait for previous software or hardware GPU work on the main thread.
+    if (this.gpuFence) this.gl.deleteSync(this.gpuFence);
+    this.gpuFence = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  }
 
   // On the shader-only route, audit drivers can sample exact reference ticks.
   capture({ time, reveal = 1, dissolve = 0 }: FrameOptions) {
@@ -317,11 +381,14 @@ export class Experience {
 
   destroy() {
     this.disposed = true;
+    if (this.gpuFence) this.gl.deleteSync(this.gpuFence);
     this.dust?.destroy();
     this.stopFrame();
     this.resizeObserver.disconnect();
-    window.removeEventListener("resize", this.requestFrame);
+    window.removeEventListener("resize", this.measureLayout);
+    ScrollTrigger.removeEventListener("refresh", this.measureLayout);
     window.removeEventListener("dust:wake", this.requestFrame);
+    window.removeEventListener("pointermove", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.reduced.removeEventListener("change", this.onPreference);

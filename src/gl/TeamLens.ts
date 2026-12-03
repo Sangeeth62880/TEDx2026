@@ -1,3 +1,5 @@
+import { renderStats } from "@/lib/performance";
+
 // Every DOM portrait is centre-cropped into one slot. Sampling is clamped to its
 // texel centres so even a partial block at the right edge cannot bleed across slots.
 const vertex = `#version 300 es
@@ -114,6 +116,8 @@ export function createTeamLens(canvas: HTMLCanvasElement, images: HTMLImageEleme
       gl.uniform1f(rest, pixelSize);
       gl.uniform1f(radius, Math.max(48, width * .48));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      renderStats.calls++;
+      renderStats.triangles += 2;
     },
     dispose,
   };

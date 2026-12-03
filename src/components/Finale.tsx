@@ -1,7 +1,11 @@
 "use client";
 
+import { nextFrame } from "@/lib/scroll";
+
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { documentBox } from "@/lib/documentBox";
 import { useEffect, useRef, type MouseEvent } from "react";
-import { artwork, content, siteCopy, TODO, type EventStatus, type MerchItem } from "@/content/content";
+import { artwork, content, siteCopy, TODO, tba, type EventStatus, type MerchItem } from "@/content/content";
 import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { finaleProgress } from "@/lib/finale";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
@@ -20,7 +24,7 @@ function Specimen({ item, index, count }: { item: MerchItem; index: number; coun
   useEffect(() => () => active.current?.(), []);
   const [photo, alternate] = item.images;
   const caption = <span className={styles.caption}>
-    <span>{item.name}</span><span>{item.price || TODO}</span>
+    <span>{item.name}</span><span>{tba(item.price)}</span>
     <span>{String(index + 1).padStart(2, "0")}/{String(count).padStart(2, "0")}</span>
   </span>;
   const media = <span className={styles.media}
@@ -33,10 +37,10 @@ function Specimen({ item, index, count }: { item: MerchItem; index: number; coun
     }}
     onPointerLeave={event => { event.currentTarget.removeAttribute("data-slicing"); active.current?.(); active.current = undefined; }}
     onAnimationEnd={event => { event.currentTarget.removeAttribute("data-slicing"); active.current?.(); active.current = undefined; }}>
-    {available(photo) ? <img src={photo} alt={item.name} loading="lazy" /> : <span className="label">{siteCopy.photoPending}</span>}
+    {available(photo) ? <img src={photo} alt={item.name} width={800} height={640} loading="lazy" decoding="async" /> : <span className="label">{siteCopy.photoPending}</span>}
     {available(alternate) && <span className={styles.alternate} aria-hidden="true">
       {Array.from({ length: 5 }, (_, i) => <span key={i} style={{ clipPath: `inset(${20 * i}% 0 ${80 - 20 * i}% 0)` }}>
-        <img src={alternate} alt="" loading="lazy" />
+        <img src={alternate} alt="" width={800} height={640} loading="lazy" decoding="async" />
       </span>)}
     </span>}
   </span>;
@@ -75,9 +79,16 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
 
   useEffect(() => {
     if (reduced || prefersReducedMotion()) return;
-    const ticket = tickets.current!, end = footer.current!, panel = store.current!, line = scanline.current!, ground = document.body;
+    const ticket = tickets.current!, end = footer.current!, panel = store.current!, line = scanline.current!;
+    const ground = document.createElement("div");
+    ground.className = styles.climax;
+    ground.setAttribute("aria-hidden", "true");
+    document.body.prepend(ground);
+    const storeBox = documentBox(panel), ticketBox = documentBox(ticket), footerBox = documentBox(end);
+    const measure = () => { storeBox.measure(); ticketBox.measure(); footerBox.measure(); schedule(); };
+    ScrollTrigger.addEventListener("refresh", measure);
     let scanStart: number | undefined;
-    let frame = 0;
+    let frame: (() => void) | undefined;
     let finished = false;
     let pausedGather = false;
     let gatherResume: number | undefined;
@@ -91,8 +102,8 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
       finished = true;
     }
     function paint(now: number) {
-      frame = 0;
-      const box = panel.getBoundingClientRect();
+      frame = undefined;
+      const box = storeBox.read();
       if (box.top >= innerHeight) {
         finished = false;
         scanStart = undefined;
@@ -121,7 +132,7 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         }
       } else if (!finished && scanStart !== undefined) settleScan();
 
-      const finale = finaleProgress(ticket.getBoundingClientRect(), end.getBoundingClientRect(), innerHeight);
+      const finale = finaleProgress(ticketBox.read(), footerBox.read(), innerHeight);
       let gather = finale.gather;
       const { restore } = finale;
       if (gather === 0) {
@@ -138,30 +149,33 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         else schedule();
       }
       const amount = gather * (1 - restore);
-      ground.style.setProperty("--climax", String(amount));
+      const climax = amount.toFixed(3);
+      if (ground.style.getPropertyValue("--climax") !== climax) ground.style.setProperty("--climax", climax);
       const progress = gather.toFixed(3);
       if (ticket.dataset.gather !== progress) {
         ticket.dataset.gather = progress;
         if (gather > 0) window.dispatchEvent(new Event("dust:wake"));
       }
-      end.dataset.restore = restore.toFixed(3);
+      const restored = restore.toFixed(3);
+      if (end.dataset.restore !== restored) end.dataset.restore = restored;
     }
-    function schedule() { if (!frame && !document.hidden) frame = requestAnimationFrame(paint); }
+    function schedule() { if (!frame && !document.hidden) frame = nextFrame(paint); }
     function visibility() {
-      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      if (document.hidden) { frame?.(); frame = undefined; }
       else schedule();
     }
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", measure);
     schedule();
     return () => {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+      ScrollTrigger.removeEventListener("refresh", measure);
+      frame?.();
       settleScan();
-      ground.style.removeProperty("--climax");
+      ground.remove();
     };
   }, [reduced]);
 
@@ -191,18 +205,18 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
       {merchandise.length ? <div className={styles.specimens}>{merchandise.map((item, i) =>
         <Specimen key={i} item={item} index={i} count={merchandise.length} />)}</div> :
         <div className={styles.merchBlock}>{storeUrl ? <TextLink href={storeUrl}>{siteCopy.merch}</TextLink> :
-          <p>{siteCopy.merch}<small className="label">{TODO}</small></p>}</div>}
+          <p>{siteCopy.merch}<small className="label">{tba()}</small></p>}</div>}
     </section>
     {storeUrl && <a className={`label ${styles.chip}`} href={storeUrl}><Corners />{siteCopy.merchLive}</a>}
     <div className={styles.scanline} ref={scanline} hidden aria-hidden="true" />
     <section id="tickets" ref={tickets} tabIndex={-1} className={styles.tickets} aria-labelledby="tickets-heading"
       data-hud-index="07" data-hud-name={siteCopy.resolve} data-ticket-status={status}>
-      <img className={styles.stillFigure} src={artwork.hero.portrait} loading="lazy" alt="" aria-hidden="true" />
+      <img className={styles.stillFigure} src={artwork.hero.portrait} width={artwork.subject.width} height={artwork.subject.height} loading="lazy" decoding="async" alt="" aria-hidden="true" />
       <div className={styles.booking}>
         <h2 className={styles.sr} id="tickets-heading">{siteCopy.navigation.tickets}</h2>
         <dl className={`label ${styles.metadata}`}>
           {[[siteCopy.date, event.date], [siteCopy.venue, event.venue], [siteCopy.time, event.time || TODO]].map(([name, value]) =>
-            <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+            <div key={name}><dt>{name}</dt><dd>{tba(value)}</dd></div>)}
         </dl>
         {status === "open" ? <div id="ticket-border"><PrimaryButton wide href={ticketHref} onClick={reserve}>{siteCopy.reserve}</PrimaryButton></div> :
           status === "soldout" ? <div id="ticket-border"><PrimaryButton wide disabled>{siteCopy.soldOut}</PrimaryButton></div> :
@@ -216,7 +230,7 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
         <TextLink href={`mailto:${contact.email}`}>{contact.email}</TextLink>
         <div>
           {[[siteCopy.instagram, contact.instagram], [siteCopy.linkedin, contact.linkedin]].map(([label, url]) =>
-            available(url) ? <TextLink key={label} href={url}>{label}</TextLink> : <span className={styles.pendingContact} key={label}>{label} <small>{TODO}</small></span>)}
+            available(url) ? <TextLink key={label} href={url}>{label}</TextLink> : <span className={styles.pendingContact} key={label}>{label} <small>{tba()}</small></span>)}
         </div>
       </address>
       <div className={styles.footerField} id="footer-lattice" aria-hidden="true"><LatticeMark cols={24} rows={5} /></div>

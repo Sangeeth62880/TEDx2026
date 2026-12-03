@@ -46,7 +46,7 @@
 .tick i { left: 50%; width: 25%; background: none; border-left: 1px solid var(--muted); }
 .tick i::before,.tick i::after { content: ''; }
 .tick i::before { left: -100%; } .tick i::after { right: 0; }
-.head { position: absolute; bottom: -2px; height: 35px; width: 2px; background: var(--red); }
+.head { position: absolute; left: 0; bottom: -2px; height: 35px; width: 2px; background: var(--red); }
 .head output { position: absolute; bottom: 100%; left: 0; padding: 3px 6px; white-space: nowrap; background: var(--red); color: #000; font: .72rem var(--font-mono); }
 .mobileHead { display: none; }
 .sheet { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: var(--gutter); border: 0; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }

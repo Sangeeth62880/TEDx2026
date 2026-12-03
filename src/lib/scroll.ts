@@ -5,9 +5,26 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { prefersReducedMotion, settleAnomaly } from "./motion";
+import { connectPerformance, renderStats } from "./performance";
 import { connectObserver } from "./observer";
 
 gsap.registerPlugin(ScrollTrigger);
+
+let queued = new Set<(now: number) => void>();
+let running = new Set<(now: number) => void>();
+function flushFrames() {
+  const batch = running;
+  running = queued;
+  queued = batch;
+  const now = performance.now();
+  running.forEach(callback => callback(now));
+  running.clear();
+}
+
+export function nextFrame(callback: (now: number) => void) {
+  queued.add(callback);
+  return () => { queued.delete(callback); running.delete(callback); };
+}
 
 const idle = { y: 0, progress: 0, velocity: 0 };
 let snapshot = idle;
@@ -37,6 +54,13 @@ export function useScrollVelocity() {
 export function connectGlobalMotion() {
   const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = connectObserver();
+  const perf = connectPerformance();
+  gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: "resize" });
+  let disposed = false;
+  const critical = document.querySelectorAll<HTMLImageElement>('#hero picture img, [data-site-header] img');
+  void Promise.all([document.fonts.ready, ...Array.from(critical, image => image.decode().catch(() => {}))])
+    .then(() => { if (!disposed) ScrollTrigger.refresh(); });
   let reduced = preference.matches;
   const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
   lenis = scroller;
@@ -48,6 +72,8 @@ export function connectGlobalMotion() {
   ScrollTrigger.addEventListener("refreshInit", resize);
 
   const frame = (time: number, deltaMs: number) => {
+    perf.frame(time * 1000, deltaMs);
+    renderStats.calls = renderStats.triangles = renderStats.particles = 0;
     scroller.raf(time * 1000);
     pointer.update(deltaMs);
     const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
@@ -73,10 +99,13 @@ export function connectGlobalMotion() {
   preference.addEventListener("change", changePreference);
   document.addEventListener("visibilitychange", visibility);
   gsap.ticker.add(frame, false, true);
-  ScrollTrigger.refresh();
+  gsap.ticker.add(flushFrames);
 
   return () => {
+    disposed = true;
+    perf.destroy();
     gsap.ticker.remove(frame);
+    gsap.ticker.remove(flushFrames);
     ScrollTrigger.removeEventListener("refreshInit", resize);
     preference.removeEventListener("change", changePreference);
     document.removeEventListener("visibilitychange", visibility);

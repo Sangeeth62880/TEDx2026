@@ -68,12 +68,16 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
       const notch = frozen ? 0 : Math.round(scroll.progress * 120);
       if (frame !== lastFrame) frameCounter.textContent = String(frame).padStart(4, "0");
       if (notch !== lastProgress) {
-        progress.style.transform = `translateY(${Math.round((progressTrack.clientHeight - progress.clientHeight) * notch / 120)}px)`;
+        progress.style.transform = `translateY(${Math.round(travel * notch / 120)}px)`;
       }
       lastFrame = frame;
       lastProgress = notch;
     };
-    const resize = () => { lastProgress = -1; };
+    let travel = progressTrack.clientHeight - progress.clientHeight;
+    const resize = () => {
+      travel = progressTrack.clientHeight - progress.clientHeight;
+      lastProgress = -1;
+    };
     window.addEventListener("resize", resize, { passive: true });
     gsap.ticker.add(update);
 

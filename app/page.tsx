@@ -7,7 +7,7 @@ import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
-import { artwork, content, siteCopy, type EventStatus, type Speaker } from "@/content/content";
+import { artwork, content, siteCopy, tba, type EventStatus, type Speaker } from "@/content/content";
 import styles from "./foundation.module.css";
 
 export default async function Home({
@@ -51,8 +51,8 @@ export default async function Home({
         <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.theme} {event.title}</span>
-            <span>{event.date}</span>
-            <span>{event.venue}</span>
+            <span>{tba(event.date)}</span>
+            <span>{tba(event.venue)}</span>
           </p>
           <div id="hero-plane" className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>
@@ -71,7 +71,6 @@ export default async function Home({
             </div>
           </div>
         </section>
-        <HeroCanvas className={styles.canvas} />
       </div>
       <div className={styles.continuation}>
         <About />

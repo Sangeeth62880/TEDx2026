@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { artwork, content } from "@/content/content";
 import { body, display, mono } from "@/fonts/site";
+import { PersistentStage } from "@/components/HeroCanvas";
+import styles from "./foundation.module.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>{children}<PersistentStage className={styles.canvas} /></body>
     </html>
   );
 }

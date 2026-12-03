@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
-import { siteCopy, TODO, type Speaker } from "@/content/content";
+import { siteCopy, tba, type Speaker } from "@/content/content";
 import { clampUnit } from "@/lib/baseline";
 import { claimAnomaly, hasFinePointer, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 import { scrambleText } from "@/lib/scramble";
 import { subjectsTransition } from "@/lib/subjectsTransition";
+import { documentBox } from "@/lib/documentBox";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SubjectPortrait } from "./SubjectPortrait";
 import { TextLink } from "./global/Links";
 import styles from "./speakers.module.css";
@@ -99,10 +101,10 @@ function SubjectDialog({ current, next, close, navigate }: {
     <div className={styles.subjectView}>
       <SubjectPortrait key={current.id} src={speaker.photo} className={styles.subjectPhoto} />
       <div className={styles.subjectCopy}>
-        <p className="label">{[speaker.role, speaker.org].filter(Boolean).join(" / ") || TODO}</p>
-        <h2 className={styles.subjectName} id="subject-title"><FitName name={speaker.name} /></h2>
-        <p className={styles.talk}>{speaker.talk || TODO}</p>
-        <p className={styles.bio} title={speaker.bio}>{speaker.bio || TODO}</p>
+        <p className="label">{tba([speaker.role, speaker.org].filter(Boolean).map(value => tba(value)).join(" / "))}</p>
+        <h2 className={styles.subjectName} id="subject-title"><FitName name={tba(speaker.name)} /></h2>
+        <p className={styles.talk}>{tba(speaker.talk)}</p>
+        <p className={styles.bio} title={tba(speaker.bio)}>{tba(speaker.bio)}</p>
         {next && <div onClick={event => {
           if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
@@ -151,19 +153,26 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     const frames = [...document.querySelectorAll<HTMLElement>("#journey [data-frame]")];
     const archive = document.getElementById("journey")!;
     const lastRedaction = section.querySelector<HTMLElement>("li:last-child [data-redaction]");
+    const sectionBox = documentBox(section), redactionBox = lastRedaction ? documentBox(lastRedaction) : undefined;
+    const measure = () => { sectionBox.measure(); redactionBox?.measure(); };
+    ScrollTrigger.addEventListener("refresh", measure);
+    let lastStep = -1;
     let last = -1;
     let interrupted = false;
     let release: (() => void) | undefined;
     function settle() { release?.(); release = undefined; }
     function interrupt() { interrupted = true; settle(); }
     function scrub() {
-      if (lastRedaction && !document.querySelector("#store[data-scanning]")) {
-        const position = lastRedaction.getBoundingClientRect().top / innerHeight;
+      if (lastRedaction && redactionBox && !document.querySelector("#store[data-scanning]")) {
+        const position = redactionBox.read().top / innerHeight;
         const step = Math.floor(clampUnit((.86 - position) / .37) * 5);
-        lastRedaction.toggleAttribute("data-breakup", step > 0);
-        if (step) lastRedaction.style.setProperty("--redaction-pixel", `${[0, 8, 17, 28, 44, 64][step]}px`);
+        if (step !== lastStep) {
+          lastStep = step;
+          lastRedaction.toggleAttribute("data-breakup", step > 0);
+          if (step) lastRedaction.style.setProperty("--redaction-pixel", `${[0, 8, 17, 28, 44, 64][step]}px`);
+        }
       }
-      const measured = subjectsTransition(section);
+      const measured = subjectsTransition(sectionBox.read().top);
       if (measured === 0 || measured === 1) { settle(); interrupted = false; }
       else if (!release && !interrupted) {
         release = claimAnomaly(motionPriority.reveal, interrupt);
@@ -195,6 +204,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     scrub();
     return () => {
       gsap.ticker.remove(scrub);
+      ScrollTrigger.removeEventListener("refresh", measure);
       settle();
       section.removeAttribute("data-transition-interrupted");
       lastRedaction?.removeAttribute("data-breakup");
@@ -239,7 +249,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
   function close() {
     history.replaceState(null, "", location.pathname + location.search + origin.current);
     setActive(undefined);
-    requestAnimationFrame(() => (opener.current ?? root.current)?.focus({ preventScroll: true }));
+    nextFrame(() => (opener.current ?? root.current)?.focus({ preventScroll: true }));
   }
   function move(event: PointerEvent<HTMLButtonElement>) {
     previewPoint.current = { x: event.clientX, y: event.clientY };
@@ -271,8 +281,8 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
               }}
               onBlur={() => hide(subject)} onClick={event => open(subject, event.currentTarget)}>
               <span className={styles.code}>{code}</span>
-              <FitName name={speaker.name} />
-              <span className={styles.role}>{speaker.role}<span>{speaker.org}</span></span>
+              <FitName name={tba(speaker.name)} />
+              <span className={styles.role}>{tba(speaker.role)}<span>{tba(speaker.org)}</span></span>
             </button> : <div className={styles.entry}>
               <span className={styles.code}>{code}</span>
               <Redaction length={bars[i % bars.length]} />
@@ -280,7 +290,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
         </li>;
       })}
     </ol>
-    {pending && <p className={`label ${styles.status}`}>{siteCopy.lineupStatus || TODO}</p>}
+    {pending && <p className={`label ${styles.status}`}>{tba(siteCopy.lineupStatus)}</p>}
     {preview && !current && !reduced && createPortal(
       <div ref={floating} className={styles.preview} aria-hidden="true">
         <SubjectPortrait key={preview.subject.id} src={preview.subject.speaker.photo} leaving={preview.leaving} onExit={() => setPreview(undefined)} />

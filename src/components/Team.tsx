@@ -1,18 +1,23 @@
 "use client";
 
+import { nextFrame } from "@/lib/scroll";
+
 import { useEffect, useRef } from "react";
-import { siteCopy, TODO, type TeamMember } from "@/content/content";
+import { siteCopy, TODO, tba, type TeamMember } from "@/content/content";
 import { canHoverWithMotion, hasActiveAnomaly, hasFinePointer, motionPriority, useReducedMotion } from "@/lib/motion";
+import { getQuality } from "@/lib/performance";
+import { documentBox } from "@/lib/documentBox";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { observer } from "@/lib/observer";
 import { scrambleText } from "@/lib/scramble";
 import styles from "./team.module.css";
 
 function initialsImage(name: string) {
   const words = name.trim().split(/\s+/);
-  const initials = name && name !== TODO ? [words[0], ...words.slice(-1).filter(() => words.length > 1)]
-    .map(word => Array.from(word)[0]).join("").toUpperCase() : TODO;
+  const initials = name && !name.startsWith(TODO) ? [words[0], ...words.slice(-1).filter(() => words.length > 1)]
+    .map(word => Array.from(word)[0]).join("").toUpperCase() : tba();
   const safe = initials.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="monospace" font-size="60" fill="#8c8a86">${safe}</text></svg>`);
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" decoding="async"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="monospace" font-size="60" fill="#8c8a86">${safe}</text></svg>`);
 }
 
 export function Team({ members }: { members: TeamMember[] }) {
@@ -25,22 +30,29 @@ export function Team({ members }: { members: TeamMember[] }) {
     const root = grid.current!;
     const canvas = surface.current!;
     const images = Array.from(root.querySelectorAll("img"));
-    let stopped = false, visible = false, frame = 0, dirty = true;
+    let stopped = false, visible = false, dirty = true;
+    let frame: (() => void) | undefined;
     let lens: ReturnType<typeof import("@/gl/TeamLens").createTeamLens>;
     let boxes: DOMRect[] = [];
+    const gridBox = documentBox(root);
+    let idle: number | undefined;
     let previousFrame = "";
     let previousLens: { x: number; y: number; gridX: number; gridY: number } | undefined;
     const revealed = images.map(() => Infinity);
-    const resize = new ResizeObserver(() => { dirty = true; schedule(); });
+    const measure = () => { gridBox.measure(); dirty = true; schedule(); };
+    const resize = new ResizeObserver(measure);
+    ScrollTrigger.addEventListener("refresh", measure);
     resize.observe(root);
     images.forEach(image => resize.observe(image));
     function schedule() {
-      if (!stopped && lens && visible && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+      if (!stopped && lens && visible && !document.hidden && !frame) frame = nextFrame(draw);
     }
     function draw(now: number) {
-      frame = 0;
+      frame = undefined;
       if (!visible || document.hidden || !lens) return;
-      const bounds = root.getBoundingClientRect();
+      if (!getQuality().sections) { canvas.hidden = true; return; }
+      canvas.hidden = false;
+      const bounds = gridBox.read();
       const otherEffect = hasActiveAnomaly() || Boolean(document.querySelector("#store[data-scanning]"));
       if (otherEffect) {
         canvas.style.transform = `translateY(${Math.max(0, -bounds.top)}px)`;
@@ -53,7 +65,7 @@ export function Team({ members }: { members: TeamMember[] }) {
         previousLens = undefined;
         boxes = images.map(image => {
           const b = image.getBoundingClientRect();
-          return new DOMRect(b.x - bounds.x, b.y - bounds.y, b.width, b.height);
+          return new DOMRect(b.x - bounds.left, b.y - bounds.top, b.width, b.height);
         });
         dirty = false;
       }
@@ -72,24 +84,24 @@ export function Team({ members }: { members: TeamMember[] }) {
       if (fine) {
         // A settled lens needs no further GPU submissions until the observer
         // or grid moves. Idle breathing is slow enough to sample at 12 Hz.
-        const state = [bounds.x, bounds.y, width, height, innerHeight, observing,
+        const state = [bounds.left, bounds.top, width, height, innerHeight, observing,
           observing ? point.x : Math.floor(now * .012), observing ? point.y : 0].join("/");
         if (state === previousFrame) { schedule(); return; }
         previousFrame = state;
       } else previousFrame = "";
       canvas.style.transform = `translateY(${offset}px)`;
-      const x = point.x - bounds.x, y = point.y - bounds.y - offset;
+      const x = point.x - bounds.left, y = point.y - bounds.top - offset;
       // Between two focused frames the periphery is already at 40px. Keep it
       // in the same drawing buffer and repaint only the moving lens footprint.
       let damage: DOMRect | undefined;
-      if (observing && t === 1 && previousLens?.gridX === bounds.x && previousLens.gridY === bounds.y) {
+      if (observing && t === 1 && previousLens && previousLens.gridX === bounds.left && previousLens.gridY === bounds.top) {
         const radius = Math.ceil(Math.max(48, boxes[0].width * .48) * 2.3) + 2;
         const left = Math.floor(Math.min(x, previousLens.x)) - radius;
         const top = Math.floor(Math.min(y, previousLens.y)) - radius;
         damage = new DOMRect(left, top, Math.ceil(Math.max(x, previousLens.x)) + radius - left,
           Math.ceil(Math.max(y, previousLens.y)) + radius - top);
       }
-      previousLens = observing && t === 1 ? { x, y, gridX: bounds.x, gridY: bounds.y } : undefined;
+      previousLens = observing && t === 1 ? { x, y, gridX: bounds.left, gridY: bounds.top } : undefined;
       lens.begin(width, height, x, y, observing, fine ? t*t*(3-2*t) : 1, damage);
       const onScreen = bounds.top < innerHeight && bounds.bottom > 0;
       let animating = fine && onScreen;
@@ -116,7 +128,7 @@ export function Team({ members }: { members: TeamMember[] }) {
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     function visibility() {
-      if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+      if (document.hidden) { frame?.(); frame = undefined; }
       else schedule();
     }
     document.addEventListener("visibilitychange", visibility);
@@ -129,8 +141,13 @@ export function Team({ members }: { members: TeamMember[] }) {
         }
       }));
       if (stopped) return;
-      lens = createTeamLens(canvas, images);
-      schedule();
+      const build = () => {
+        if (stopped || !getQuality().sections) return;
+        lens = createTeamLens(canvas, images);
+        schedule();
+      };
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(build);
+      else window.setTimeout(build, 0);
     }
     function lost(event: Event) { event.preventDefault(); lens?.dispose(); lens = undefined; previousFrame = ""; }
     canvas.addEventListener("webglcontextlost", lost);
@@ -138,8 +155,10 @@ export function Team({ members }: { members: TeamMember[] }) {
     void init();
     return () => {
       stopped = true;
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      ScrollTrigger.removeEventListener("refresh", measure);
       cancel.current?.();
-      cancelAnimationFrame(frame);
+      frame?.();
       resize.disconnect();
       intersection.disconnect();
       capability.removeEventListener("change", schedule);
@@ -157,14 +176,15 @@ export function Team({ members }: { members: TeamMember[] }) {
     <div ref={grid} className={styles.grid}>
       {roster.map(({ name, role, photo }, i) => {
         const fallback = initialsImage(name);
+        const label = tba(name);
         return <figure key={i} onPointerEnter={event => {
-          if (name === TODO || event.pointerType === "touch" || !canHoverWithMotion()) return;
+          if (!name || name.startsWith(TODO) || event.pointerType === "touch" || !canHoverWithMotion()) return;
           cancel.current?.();
           cancel.current = scrambleText(event.currentTarget.querySelector("[data-name]")!, name, motionPriority.interaction);
         }} onPointerLeave={() => cancel.current?.()}>
-          <div className={styles.portrait} data-label={siteCopy.resolve}><img src={photo && photo !== TODO ? photo : fallback} alt={name || TODO} width="400" height="500"
+          <div className={styles.portrait} data-label={siteCopy.resolve}><img src={photo && photo !== TODO ? photo : fallback} alt={label} width="400" height="500" decoding="async"
             data-cursor="media" data-cursor-label={siteCopy.resolve} onError={e => { if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback; }} /></div>
-          <figcaption><span className={styles.sr}>{name || TODO}</span><span data-name aria-hidden="true">{name || TODO}</span><small>{role || TODO}</small></figcaption>
+          <figcaption><span className={styles.sr}>{label}</span><span data-name data-tba={label === "TBA" || undefined} aria-hidden="true">{label}</span><small>{tba(role)}</small></figcaption>
         </figure>;
       })}
       {!reduced && members.some(({ photo }) => photo && photo !== TODO) &&

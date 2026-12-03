@@ -1,8 +1,12 @@
 .cursor { display: contents; }
-.dust { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; pointer-events: none; }
+.dust { position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none; }
 
-:global(html[data-observer-cursor]),
-:global(html[data-observer-cursor] *) { cursor: none !important; }
+@media (hover: hover) and (pointer: fine) {
+  :global(html[data-observer-cursor]),
+  :global(html[data-observer-cursor] *) { cursor: none !important; }
+  :global(html[data-observer-cursor] :is(input, textarea, [contenteditable]:not([contenteditable=false]))) { cursor: text !important; }
+  :global(html[data-observer-cursor] select) { cursor: auto !important; }
+}
 
 .crosshair,
 .lock {
@@ -14,15 +18,15 @@
   pointer-events: none;
 }
 
-.crosshair { mix-blend-mode: difference; width: 9px; height: 9px; }
+.crosshair { width: 9px; height: 9px; color: #EDECE7; contain: layout paint style; will-change: transform; }
 .crosshair::before,
 .crosshair::after {
   content: "";
   position: absolute;
   background: currentColor;
 }
-.crosshair::before { width: 9px; height: 1px; top: 4px; }
-.crosshair::after { width: 1px; height: 9px; left: 4px; }
+.crosshair::before { width: 9px; height: 1px; top: 4px; box-shadow: 0 0 0 1px #0e0d0f; }
+.crosshair::after { width: 1px; height: 9px; left: 4px; box-shadow: 0 -1px #0e0d0f, 0 1px #0e0d0f; }
 
 .lock,
 .focusCorners {
@@ -254,7 +258,7 @@
   color: var(--ink);
   font-size: .625rem;
 }
-:global(main:has(.calibration)) .hud { visibility: hidden; }
+:global(body:has(.calibration)) .hud { visibility: hidden; }
 
 .primary[data-wide-primary] { width: 100%; font: 750 clamp(2rem,7.7vw,10rem)/.92 var(--font-display),sans-serif; text-transform: none; letter-spacing: -.065em; }
 [data-wide-primary] .shutter { min-height: 25svh; padding: 0; border-color: var(--hair); background: #050405; }

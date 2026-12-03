@@ -4,6 +4,7 @@
 .grid img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; filter: grayscale(1) contrast(1.06); }
 .grid figcaption { display: grid; gap: .15rem; padding-top: .55rem; font: .875rem/1.4 var(--font-mono),monospace; overflow-wrap: anywhere; }
 .grid small { color: var(--muted); font-size: .75rem; }
+.grid [data-tba] { color: var(--muted); }
 .grid canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
 @media (min-width: 95rem) { .grid { grid-template-columns: repeat(6,minmax(0,1fr)); } }
 @media (max-width: 47.99rem) { .grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }

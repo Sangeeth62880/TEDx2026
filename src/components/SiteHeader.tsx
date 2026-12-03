@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { documentBox } from "@/lib/documentBox";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { artwork, navigationSections, siteCopy } from "@/content/content";
 import { followAnchor, NavLink } from "./global/Links";
@@ -25,11 +26,14 @@ export function SiteHeader() {
     let visible = true;
     let activeId: string | undefined;
 
-    function measure() {
+    const titleBox = documentBox(title);
+    const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section === document.querySelector("#journey") && section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section) }));
+    let mastHeight = mast.offsetHeight;
+    function update() {
       const y = Math.max(0, window.scrollY);
       const nearTop = y <= 32;
-      const titleBounds = title.getBoundingClientRect();
-      const clearOfTitle = titleBounds.top >= mast.offsetHeight || titleBounds.bottom <= 0;
+      const titleBounds = titleBox.read(y);
+      const clearOfTitle = titleBounds.top >= mastHeight || titleBounds.bottom <= 0;
       if (y !== lastY) {
         const up = y < lastY;
         if (up !== goingUp) {
@@ -42,13 +46,19 @@ export function SiteHeader() {
       if (nearTop) visible = true;
       mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
-      const id = sections.findLast(section => section.getBoundingClientRect().top <= innerHeight * .44)?.id;
+      const id = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
       if (id !== activeId) {
         activeId = id;
         setActive(id);
       }
     }
-    const tracker = ScrollTrigger.create({ start: 0, end: "max", onUpdate: measure, onRefresh: measure });
+    function measure() {
+      titleBox.measure();
+      mastHeight = mast.offsetHeight;
+      sectionBoxes.forEach(section => section.box.measure());
+      update();
+    }
+    const tracker = ScrollTrigger.create({ start: 0, end: "max", onUpdate: update, onRefresh: measure });
     measure();
     return () => tracker.kill();
   }, []);

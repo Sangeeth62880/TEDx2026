@@ -1,3 +1,4 @@
+import { renderStats } from "@/lib/performance";
 import speckle from "./shaders/speckle.frag";
 
 const vertex = `#version 300 es
@@ -76,6 +77,8 @@ export function createSubjectPortrait(canvas: HTMLCanvasElement, image: HTMLImag
       gl.uniform1f(reveal, progress);
       gl.viewport(0, 0, width, height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      renderStats.calls++;
+      renderStats.triangles++;
       return true;
     },
     dispose,

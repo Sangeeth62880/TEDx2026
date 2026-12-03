@@ -1,5 +1,7 @@
 "use client";
 
+import { nextFrame } from "@/lib/scroll";
+
 import { useEffect, useRef, useState } from "react";
 import { TODO, siteCopy } from "@/content/content";
 import type { createSubjectPortrait } from "@/gl/SubjectPortrait";
@@ -38,13 +40,13 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
   useEffect(() => {
     const root = host.current!;
     if (!rendererReady && !leaving) return;
-    let raf = 0;
+    let raf: (() => void) | undefined;
     let started: number | undefined;
     let settled = false;
     const from = progress.current;
     const target = leaving ? 0 : 1;
     const release = claimAnomaly(motionPriority.interaction, () => {
-      cancelAnimationFrame(raf);
+      raf?.();
       render(performance.now(), true);
     });
     const duration = release ? 450 * Math.abs(target - from) : 0;
@@ -57,18 +59,18 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
       root.dataset.resolve = value.toFixed(3);
       root.toggleAttribute("data-gl", Boolean(gl));
       root.style.setProperty("--portrait-opacity", String(leaving ? value : gl ? .72 + .28 * value : value));
-      if (fraction < 1) raf = requestAnimationFrame(render);
+      if (fraction < 1) raf = nextFrame(render);
       else { settled = true; release?.(); if (leaving) exit.current?.(); }
     }
     function visibility() {
-      cancelAnimationFrame(raf);
-      if (!document.hidden && !settled) raf = requestAnimationFrame(render);
+      raf?.();
+      if (!document.hidden && !settled) raf = nextFrame(render);
     }
     document.addEventListener("visibilitychange", visibility);
     visibility();
     return () => {
       document.removeEventListener("visibilitychange", visibility);
-      cancelAnimationFrame(raf);
+      raf?.();
       release?.();
     };
   }, [leaving, rendererReady]);
@@ -76,7 +78,7 @@ export function SubjectPortrait({ src, leaving = false, onExit, className }: {
   const pending = !src || src.startsWith(TODO) || failed;
   return <div ref={host} className={`${styles.portrait} ${className ?? ""}`} data-subject-portrait>
     {pending ? <span className="label">{siteCopy.photoPending}</span> : <>
-      <img ref={image} src={src} alt="" crossOrigin="anonymous" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
+      <img ref={image} src={src} alt="" width={400} height={500} decoding="async" crossOrigin="anonymous" onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
       <canvas ref={output} aria-hidden="true" aria-label={siteCopy.portraitDisplay} />
     </>}
   </div>;

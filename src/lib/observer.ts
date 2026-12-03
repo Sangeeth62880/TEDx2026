@@ -31,7 +31,11 @@ export function connectObserver() {
 
   function acquire(event: PointerEvent) {
     if (!event.isPrimary) return;
-    Object.assign(pointer, { x: event.clientX, y: event.clientY, type: event.pointerType, active: true });
+    const latest = event.getCoalescedEvents?.().at(-1) ?? event;
+    pointer.x = latest.clientX;
+    pointer.y = latest.clientY;
+    pointer.type = event.pointerType;
+    pointer.active = true;
   }
 
   function move(event: PointerEvent) {

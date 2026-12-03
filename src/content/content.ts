@@ -1,5 +1,9 @@
 export const TODO = "TODO:" as const;
 
+export function tba(value: string = TODO) {
+  return !value || value.startsWith(TODO) ? "TBA" : value;
+}
+
 export type EventStatus = "soon" | "open" | "soldout";
 
 type EventDetails = {

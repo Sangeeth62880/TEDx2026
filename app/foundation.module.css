@@ -45,8 +45,8 @@
   content: ""; position: absolute; inset: 0; opacity: .20;
   background-image: url("/hero-2026/grain.png");
 }
-.page:has(canvas[data-hero-painted]) .fallback,
-.page:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"])) .fallback { visibility: hidden; }
+body:has(canvas[data-hero-painted]) .fallback,
+body:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"])) .fallback { visibility: hidden; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .canvas {
@@ -58,6 +58,8 @@
   inline-size: 100%;
   block-size: 100%;
 }
+
+.canvas[hidden] { display: none; }
 
 .debug { min-block-size: 100svh; }
 
@@ -201,12 +203,12 @@
   .staticDesktop { display: none; }
   .staticMobile { display: block; }
 }
-main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility: visible; }
+body:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility: visible; }
 @media (min-width: 48rem) {
-  main:not(:has(canvas[data-hero-ready])) .staticDesktop { display: block; }
+  body:not(:has(canvas[data-hero-ready])) .staticDesktop { display: block; }
 }
 @media (max-width: 47.99rem) {
-  main:not(:has(canvas[data-hero-ready])) .staticMobile { display: block; }
+  body:not(:has(canvas[data-hero-ready])) .staticMobile { display: block; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -253,13 +255,13 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
   .glyph[data-shift] .band { display: none; }
 }
 
-.page:has(:global(.calibration)) .eyebrow,
-.page:has(:global(.calibration)) .title,
-.page:has(:global(.calibration)) .explore { opacity: var(--entry,0); }
+body:has(:global(.calibration)) .page .eyebrow,
+body:has(:global(.calibration)) .page .title,
+body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
 .introBands { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .page:has(:global(.calibration)) .glyph { color: transparent; }
-  .page:has(:global(.calibration)) .introBands { display: block; position: absolute; inset: 0; color: var(--ink); }
+  body:has(:global(.calibration)) .page .glyph { color: transparent; }
+  body:has(:global(.calibration)) .page .introBands { display: block; position: absolute; inset: 0; color: var(--ink); }
   .introBands > span { position: absolute; inset: 0; transform: translateX(calc((1 - var(--entry,0)) * -.36em)); }
   .introBands > span:nth-child(even) { transform: translateX(calc((1 - var(--entry,0)) * .36em)); }
   .introBands > span:nth-child(1) { clip-path: inset(-20% -10% 75%); }
@@ -270,16 +272,16 @@ main:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility:
 @media (scripting: none) {
   :global(html):has(:global(.calibration)) { overflow: auto; }
   :global(.calibration) { display: none; }
-  .page:has(:global(.calibration)) { --entry: 1; }
+  body:has(:global(.calibration)) .page { --entry: 1; }
 }
 
 
 /* Let touch users read and navigate while the optional renderer is still cold. */
 @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   .fallback { transition: opacity 160ms linear, visibility 0s 160ms; }
-  .page:has(canvas[data-hero-painted]) .fallback { opacity: 0; }
-  .page:has(:global(.calibration)) { --entry: 1; }
-  .page:has(:global(.calibration)) .glyph { color: inherit; }
-  .page:has(:global(.calibration)) .introBands { display: none; }
+  body:has(canvas[data-hero-painted]) .fallback { opacity: 0; }
+  body:has(:global(.calibration)) .page { --entry: 1; }
+  body:has(:global(.calibration)) .page .glyph { color: inherit; }
+  body:has(:global(.calibration)) .page .introBands { display: none; }
   :global(.calibration) { display: none; }
 }

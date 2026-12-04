@@ -72,22 +72,13 @@ test("reduced motion keeps a static hero, live loader status and keyboard access
   expect([...seen], info.project.name).toEqual(expect.arrayContaining(["journey", "footer"]));
 });
 
-test("touch-first rendering keeps WebGL cold until input", async ({ page, isMobile }) => {
+test("touch-first rendering plays the introduction without user input", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Touch navigation policy only.");
-  await page.addInitScript(() => {
-    const context = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
-      if (type === "webgl2") document.documentElement.dataset.testGpu = "started";
-      return Reflect.apply(context, this, [type, ...args]);
-    } as typeof HTMLCanvasElement.prototype.getContext;
-  });
   await page.goto("/");
-  await expect(page.locator(".calibration")).toHaveCount(0);
-  await expect(page.locator("[data-hero-fallback] img")).toBeVisible();
-  await expect(page.locator("html")).not.toHaveAttribute("data-test-gpu", "started");
-  await page.touchscreen.tap(5, 100);
-  await expect(page.locator("html")).toHaveAttribute("data-test-gpu", "started");
-  await expect(page.locator("[data-hero-painted]")).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator(".calibration")).toHaveAttribute("data-still", "false");
+  await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
+  await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator("[data-hero-painted]")).toHaveCount(1);
   await expect(page.locator("[data-hero-fallback] img")).toBeHidden();
 });
 

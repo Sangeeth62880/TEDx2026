@@ -22,6 +22,7 @@ export class Experience {
   private readonly gl: WebGL2RenderingContext;
   private readonly maxSize: number;
   private lastVisualFrame = -Infinity;
+  private introPrepared = false;
   onUnavailable?: () => void;
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly mobile = matchMedia("(max-width: 47.99rem)");
@@ -62,13 +63,13 @@ export class Experience {
   settleIntroClock() {
     this.clock = origin + stillSeconds * 1000;
   }
-  beforeFrame?: (now: number) => void;
+  introActive = false;
   baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
 
   finale?: { tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
 
   private updateBaseline() {
-    if (!this.baseline || !this.dust || this.beforeFrame || this.revealAmount < 1) return;
+    if (!this.baseline || !this.dust || this.introActive || this.revealAmount < 1) return;
     if (this.finale) {
       const { tickets, footer, lattice, border } = this.finale;
       const measured = finaleProgress(this.box(tickets), this.box(footer), innerHeight);
@@ -151,6 +152,7 @@ export class Experience {
   private mountShader = () => {
     if (!this.textures || this.gl.isContextLost()) return;
     this.shader = new HeroShader(this.gl, ...this.textures);
+    this.introPrepared = false;
     this.canvas.dataset.heroReady = "true";
     this.onPreference();
   };
@@ -289,16 +291,15 @@ export class Experience {
 
     const quality = getQuality();
     const fps = quality.name === "LOW" ? 24 : quality.name === "MID" || this.touch.matches ? 30 : 60;
-    if (this.gpuFence && !this.beforeFrame) {
+    if (this.gpuFence) {
       const status = this.gl.clientWaitSync(this.gpuFence, 0, 0);
       if (status === this.gl.TIMEOUT_EXPIRED) { this.requestFrame(); return; }
     }
-    if (!this.beforeFrame && fps < 60 && now - this.lastVisualFrame < 1000 / fps - 1) {
+    if (!this.introActive && fps < 60 && now - this.lastVisualFrame < 1000 / fps - 1) {
       this.requestFrame();
       return;
     }
     this.lastVisualFrame = now;
-    this.beforeFrame?.(now);
     const y = scrollY;
     const moving = y !== this.lastY;
     // A scanline may resume the finale at a fixed scroll position.
@@ -307,7 +308,7 @@ export class Experience {
       this.lastGather = this.finale?.tickets.dataset.gather;
       this.updateBaseline();
     }
-    if (!this.beforeFrame && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!this.introActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -315,28 +316,36 @@ export class Experience {
 
     if (this.dust) this.dust.found = document.documentElement.dataset.anomalyFound === "true";
     const viewport = this.measure();
-    if (viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height ||
-      this.revealAmount <= 0 || this.dissolveAmount >= 1) {
+    const offscreen = viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height;
+    if (this.introActive && !offscreen && this.revealAmount === 0 && !this.introPrepared && !this.reduced.matches) {
+      // Prime all three passes while the speckle threshold still hides the hero.
+      this.introPrepared = true;
+      this.clear();
+      if (!this.sizeShader(shader, viewport, quality.heroScale)) return;
+      shader.reveal = 0;
+      shader.render(this.clock, viewport, idle);
+      shader.resetClock();
+      this.trackSubmission();
+    }
+    if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
       if (this.dust?.needsPaint) {
         this.clear();
         this.cleared = false;
         const drew = this.dust.draw(now);
         if (drew) this.trackSubmission();
-        if ((drew && this.dust.animating) || this.beforeFrame) this.requestFrame();
+        if ((drew && this.dust.animating) || this.introActive) this.requestFrame();
       } else {
         if (!this.cleared) this.clear();
         this.cleared = true;
-        if (this.beforeFrame) this.requestFrame();
+        if (this.introActive) this.requestFrame();
       }
       return;
     }
 
     this.clear();
     this.cleared = false;
-    try { shader.resize(Math.max(1, Math.floor(viewport.width * quality.heroScale)),
-      Math.max(1, Math.floor(viewport.height * quality.heroScale))); }
-    catch { this.unavailable(); return; }
+    if (!this.sizeShader(shader, viewport, quality.heroScale)) return;
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
 
@@ -354,9 +363,20 @@ export class Experience {
     if (!this.canvas.hasAttribute("data-hero-painted")) this.canvas.dataset.heroPainted = "";
     this.dust?.draw(now);
     this.trackSubmission();
-    const still = this.touch.matches && !this.beforeFrame && this.dissolveAmount === 0 && this.clock > origin + 1100;
+    const still = this.touch.matches && !this.introActive && this.dissolveAmount === 0 && this.clock > origin + 1100;
     if (!still) this.requestFrame();
   };
+
+  private sizeShader(shader: HeroShader, viewport: PlaneViewport, scale: number) {
+    try {
+      shader.resize(Math.max(1, Math.floor(viewport.width * scale)),
+        Math.max(1, Math.floor(viewport.height * scale)));
+      return true;
+    } catch {
+      this.unavailable();
+      return false;
+    }
+  }
 
   private trackSubmission() {
     // Never wait for previous software or hardware GPU work on the main thread.

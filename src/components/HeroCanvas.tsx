@@ -10,6 +10,11 @@ import type { Experience } from "@/gl/Experience";
 import { siteCopy } from "@/content/content";
 import { Loader } from "./Loader";
 
+// Fetch the renderer while the home page hydrates. Asset readiness still gates playback.
+const startupRenderer = typeof window !== "undefined" && location.pathname === "/"
+  ? import("@/gl/Experience").catch(() => undefined)
+  : undefined;
+
 declare global {
   interface Window {
     captureHeroFrame?: Experience["capture"];
@@ -27,7 +32,6 @@ export function PersistentStage({ className }: { className: string }) {
 }
 
 export function HeroCanvas({ debug = false, className, active = true }: { debug?: boolean; className: string; active?: boolean }) {
-  const [touchFirst, setTouchFirst] = useState(false);
   const [ready, setReady] = useState<Experience | null>(null);
   const [assets,setAssets] = useState(0);
   const [failed,setFailed] = useState(false);
@@ -43,10 +47,12 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
     const disconnect = connectGlobalMotion();
     let disposed = false;
     let instance: Experience | undefined;
-    const deferred = !debug && matchMedia("(hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)").matches;
-    setTouchFirst(deferred);
+    setReady(null);
+    setAssets(0);
+    setFailed(false);
 
-    const start = () => import("@/gl/Experience").then(async ({ Experience }) => {
+    const start = async () => {
+      const { Experience } = await startupRenderer ?? await import("@/gl/Experience");
       if (disposed) return;
       instance = new Experience(element, plane);
       instance.dissolve = dissolve.current.value;
@@ -65,11 +71,12 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
         border: document.getElementById("ticket-border")!,
       };
       experience.current = instance;
-      await instance.start(!debug && !deferred, () => { if (!disposed) setAssets(n => n+1); }, !debug);
-      if (deferred) instance.settleIntroClock();
+      await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); }, !debug);
       if (!disposed) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
-    }).catch((error: unknown) => {
+    };
+
+    void start().catch((error: unknown) => {
       if (disposed) return;
       instance?.destroy();
       experience.current = null;
@@ -77,31 +84,7 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
       console.error(error);
     });
 
-    const idle = typeof window.requestIdleCallback === "function";
-    let task: number | undefined;
-    function removeActivation() {
-      window.removeEventListener("pointerdown", schedule);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("keydown", onKey);
-    }
-    function schedule() {
-      removeActivation();
-      task = idle ? window.requestIdleCallback(start, { timeout: 380 }) : window.setTimeout(start, 0);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) schedule();
-    }
-    if (debug) void start();
-    else if (deferred) {
-      window.addEventListener("pointerdown", schedule, { passive: true });
-      window.addEventListener("scroll", schedule, { passive: true });
-      window.addEventListener("keydown", onKey);
-    } else schedule();
     return () => {
-      removeActivation();
-      if (task !== undefined) {
-        if (idle) window.cancelIdleCallback(task); else window.clearTimeout(task);
-      }
       disposed = true;
       instance?.destroy();
       experience.current = null;
@@ -144,6 +127,6 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
 
   return <>
     <canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
-    {active && !debug && !touchFirst && <Loader experience={ready} assets={assets} failed={failed} />}
+    {active && !debug && <Loader experience={ready} assets={assets} failed={failed} />}
   </>;
 }

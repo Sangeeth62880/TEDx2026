@@ -33,9 +33,10 @@ export class DustDirector {
   opacity = 0;
   amplitude = 75;
   logoColor = 0;
-  residue = 0;
   departure = 0;
-  slice = false;
+  skipProgress = 0;
+  ambientDrift = 0;
+  introTime?: number;
   gravity = 0;
   drift = 0;
   found = false;
@@ -65,20 +66,31 @@ export class DustDirector {
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) ?? "Dust shader link failed");
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
-    for (const [i, size] of [3, 3, 1, 1, 1, 1].entries()) {
+    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3].entries()) {
       this.buffers.push(gl.createBuffer()!);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[i]);
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, 0, 0);
     }
     gl.bindVertexArray(null);
-    const seed = Float32Array.from(this.tint, () => Math.random() * 128);
-    this.tint = Float32Array.from(seed, () => Number(Math.random() < .12));
+    let seedState = 397;
+    const random = () => {
+      seedState = (Math.imul(seedState, 1664525) + 1013904223) >>> 0;
+      return seedState / 4294967296;
+    };
+    const seed = Float32Array.from(this.tint, () => random() * 128);
+    this.tint = Float32Array.from(seed, () => Number(random() < .12));
     this.upload(3, seed);
     this.upload(4, this.tint);
-    const mark = sample(raster(logo), this.capacity);
+    const mark = sample(raster(logo), this.capacity, false, undefined, random);
     this.upload(5, mark.red);
     this.targets.set("scatter", { points: scatter(this.capacity, { width: 1, height: 1 }), rect: () => [0, 0, innerWidth, innerHeight] });
+    const cloud = scatter(this.capacity, { width: .94, height: .68 }, random);
+    for (let i = 0; i < cloud.length; i += 3) {
+      cloud[i + 1] += .045 * Math.sin(cloud[i] * 8);
+      cloud[i + 2] *= .7;
+    }
+    this.targets.set("introCloud", { points: cloud, rect: () => [0, 0, innerWidth, innerHeight] });
     this.targets.set("logo", {
       points: mark.points, rect: () => {
         const width = Math.min(540, innerWidth * .74);
@@ -87,7 +99,8 @@ export class DustDirector {
     });
     const rect = () => this.box(plane);
     const width = 512, height = Math.max(1, Math.round(width * rect().height / rect().width));
-    const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25));
+    const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25), random);
+    this.upload(6, figure.points);
     this.targets.set("figure", {
       ...figure, rect: () => {
         const r = rect();
@@ -98,7 +111,7 @@ export class DustDirector {
     const plume = new Float32Array(3 * this.capacity);
     const [fx, fy, fw, fh] = this.targets.get("figure")!.rect();
     for (let i = 0; i < this.capacity; i++) {
-      const strand = Math.random();
+      const strand = random();
       const x = mark.points[3 * i] * Math.min(540, innerWidth * .74);
       plume[3 * i] = (.65 * x + .35 * (fx + figure.points[3 * i] * fw)) / innerWidth;
       plume[3 * i + 1] = (.32 * (fy + figure.points[3 * i + 1] * fh) + Math.sin(x * .012 + strand * 2) * innerHeight * .075) / innerHeight;
@@ -205,7 +218,7 @@ export class DustDirector {
     }
     this.opacity = Math.min(1, gather * 1.55);
     this.amplitude = stage === "restore" ? 58 : 92;
-    this.logoColor = this.departure = this.residue = 0;
+    this.logoColor = this.departure = 0;
   }
 
   leaveFinale() {
@@ -293,7 +306,7 @@ export class DustDirector {
 
   pause() { this.lastFrame = undefined; }
 
-  get needsPaint() { return this.opacity > 0 || this.residue > 0 || this.bursts.length > 0; }
+  get needsPaint() { return this.opacity > 0 || this.bursts.length > 0; }
   get animating() {
     return this.bursts.length > 0 || (this.opacity > 0 &&
       (this.activeGrid === "lattice" || (this.finaleStage === "gather" && this.finaleProgress < 1) ||
@@ -328,8 +341,10 @@ export class DustDirector {
     gl.uniform2f(this.location("uMouseVel"), mouse.vx, mouse.vy);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
     gl.uniform4fv(this.location("uToRect"), this.targets.get(this.to)!.rect());
-    this.scalar("uObserver", baseline ? Number(active) : this.observerStrength);
-    this.scalar("uTime", now / 1000);
+    this.scalar("uObserver", this.introTime !== undefined ? 0 : baseline ? Number(active) : this.observerStrength);
+    this.scalar("uTime", this.introTime ?? now / 1000);
+    this.scalar("uSkip", this.skipProgress);
+    if (this.skipProgress > 0) gl.uniform4fv(this.location("uSkipRect"), this.targets.get("figure")!.rect());
     this.scalar("uBaseline", Number(baseline));
     const rise = clamp((now - this.riseAt) / 800);
     this.scalar("uRise", rise < 1 ? rise : 0);
@@ -350,8 +365,7 @@ export class DustDirector {
     this.scalar("uDeparture", this.departure);
     this.scalar("uThin", 1);
     this.scalar("uBudget", count);
-    this.scalar("uResidue", 0);
-    this.scalar("uSlice", Number(this.slice));
+    this.scalar("uAmbient", this.ambientDrift);
     this.scalar("uBurst", -1);
     if (this.opacity > 0) {
       this.submit(restored && rise === 1 ? 120 : settled ? this.marks : this.to === "scatter" ? Math.min(count, 1800) : count);
@@ -363,12 +377,6 @@ export class DustDirector {
       this.scalar("uOpacity", .72);
       this.submit(3000);
       this.scalar("uBorder", 0);
-    }
-    if (this.residue > 0) {
-      this.scalar("uResidue", 1);
-      this.scalar("uOpacity", this.residue * .65);
-      this.submit(180);
-      this.scalar("uResidue", 0);
     }
     const canvas = gl.canvas as HTMLCanvasElement;
     if (canvas.dataset.dustCount !== String(count)) canvas.dataset.dustCount = String(count);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type RefObject } from "react";
 import { type LocalPhoto } from "@/content/content";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
 import { nextFrame } from "@/lib/scroll";
@@ -12,7 +12,7 @@ const sourceSet = (base: string, format: string) =>
 
 type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "sizes" | "onError">;
 
-export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit }: {
+export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit, controlled }: {
   photo?: LocalPhoto;
   className?: string;
   imageProps?: ImageProps;
@@ -21,11 +21,12 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
   transition?: "viewport" | "interaction";
   fit?: "cover" | "contain";
   onExit?: () => void;
+  controlled?: RefObject<((value: number) => void) | null>;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const dom = useRef<HTMLImageElement>(null);
   const layer = useRef<HTMLCanvasElement>(null);
-  const progress = useRef(transition === "interaction" ? 0 : 1);
+  const progress = useRef(controlled || transition === "interaction" ? 0 : 1);
   const entered = useRef(false);
   const exit = useRef(onExit);
   const reduced = useReducedMotion();
@@ -50,19 +51,31 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
       if (!active) exit.current?.();
     };
 
+    function showWithoutCanvas() {
+      if (!controlled) { show(); return; }
+      controlled.current = value => {
+        progress.current = value;
+        host.dataset.resolve = value.toFixed(3);
+        host.dataset.imageVisible = String(value > .5);
+      };
+      controlled.current(progress.current);
+    }
+
     async function animate() {
       if (!active && progress.current === 0) { show(); return; }
-      try { await image.decode(); } catch { if (!stopped) show(); return; }
+      try { await image.decode(); } catch { if (!stopped) showWithoutCanvas(); return; }
       if (stopped) return;
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context || !host.clientWidth || !host.clientHeight) { show(); return; }
-      const from = transition === "viewport" && active ? 0 : progress.current;
-      if (from === target) { show(); return; }
-      release = claimAnomaly(transition === "viewport" ? motionPriority.reveal : motionPriority.interaction, () => {
-        frame?.();
-        show();
-      });
-      if (!release) { show(); return; }
+      if (!context || !host.clientWidth || !host.clientHeight) { showWithoutCanvas(); return; }
+      const from = !controlled && transition === "viewport" && active ? 0 : progress.current;
+      if (!controlled && from === target) { show(); return; }
+      if (!controlled) {
+        release = claimAnomaly(transition === "viewport" ? motionPriority.reveal : motionPriority.interaction, () => {
+          frame?.();
+          show();
+        });
+        if (!release) { show(); return; }
+      }
       const width = Math.min(320, host.clientWidth);
       const height = Math.max(1, Math.round(width * host.clientHeight / host.clientWidth));
       canvas.width = width;
@@ -79,20 +92,16 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
       for (let i = 0; i < thresholds.length; i++) {
         const x = i % width, y = Math.floor(i / width), offset = i * 4;
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        thresholds[i] = .7 * (x / width) + .3 * seed / 4294967296;
+        thresholds[i] = controlled ? seed / 4294967296 : .7 * (x / width) + .3 * seed / 4294967296;
         const luminance = (original[offset] * .299 + original[offset + 1] * .587 + original[offset + 2] * .114) / 255;
         tones[i] = luminance > (bayer[(y % 4) * 4 + x % 4] + .5) / 16 ? 237 : 21;
       }
-      host.dataset.imageVisible = "false";
-      canvas.hidden = false;
-      let start: number | undefined;
-      function paint(now: number) {
-        start ??= now;
-        const fraction = Math.min(1, (now - start) / 420);
-        if (fraction === 1) { show(); return; }
-        const value = from + (target - from) * fraction;
+      function render(value: number) {
         progress.current = value;
         host.dataset.resolve = value.toFixed(3);
+        host.dataset.imageVisible = String(value === 1);
+        canvas.hidden = value === 0 || value === 1;
+        if (canvas.hidden) return;
         for (let i = 0; i < thresholds.length; i++) {
           const offset = i * 4;
           const solid = thresholds[i] < value - .15;
@@ -101,12 +110,26 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
           pixels.data[offset + 3] = thresholds[i] < value ? original[offset + 3] : 0;
         }
         context!.putImageData(pixels, 0, 0);
+      }
+
+      if (controlled) {
+        controlled.current = render;
+        render(progress.current);
+        return;
+      }
+      let start: number | undefined;
+      function paint(now: number) {
+        start ??= now;
+        const fraction = Math.min(1, (now - start) / 420);
+        if (fraction === 1) { show(); return; }
+        render(from + (target - from) * fraction);
         frame = nextFrame(paint);
       }
       paint(performance.now());
     }
 
-    if (reduced || !photo) show();
+    if (controlled && !reduced) void animate();
+    else if (reduced || !photo) show();
     else if (transition === "interaction") void animate();
     else if (!active) {
       const rect = host.getBoundingClientRect();
@@ -124,15 +147,16 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
     }
     return () => {
       stopped = true;
+      if (controlled) controlled.current = null;
       observer?.disconnect();
       frame?.();
       release?.();
     };
-  }, [active, fit, photo, reduced, transition]);
+  }, [active, controlled, fit, photo, reduced, transition]);
 
   const { sizes = "100vw", loading = transition === "interaction" ? "eager" : "lazy", alt = photo?.alt ?? "", onError } = imageProps ?? {};
   return <div ref={root} className={`${styles.image} ${className ?? ""}`} data-dust-image
-    data-image-visible={transition === "viewport" && active} data-resolve={progress.current}
+    data-image-visible={!controlled && transition === "viewport" && active} data-resolve={progress.current}
     style={{ "--dust-fit": fit, "--photo-tone": current?.dominant, "--photo-preview": current ? `url(${current.blur})` : undefined } as CSSProperties}>
     <picture>
       {current && <source type="image/avif" sizes={sizes} srcSet={sourceSet(current.base, "avif")} />}

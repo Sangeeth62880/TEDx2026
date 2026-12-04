@@ -13,7 +13,7 @@ export function raster(image: HTMLImageElement, width = image.naturalWidth, heig
   return ctx.getImageData(0, 0, width, height);
 }
 
-export function sample(image: ImageData, count: number, weighted = false, depth?: ImageData): Samples {
+export function sample(image: ImageData, count: number, weighted = false, depth?: ImageData, random = Math.random): Samples {
   const { width, height, data } = image;
   const size = width * height;
   const weights = new Float64Array(size);
@@ -36,15 +36,15 @@ export function sample(image: ImageData, count: number, weighted = false, depth?
   }
   const points = new Float32Array(3 * count), red = new Float32Array(count), edge = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    const pick = Math.random() * total;
+    const pick = random() * total;
     let lo = 0, hi = size - 1;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
       if (weights[mid] <= pick) lo = mid + 1;
       else hi = mid;
     }
-    points[3 * i] = (lo % width + Math.random()) / width - .5;
-    points[3 * i + 1] = (Math.floor(lo / width) + Math.random()) / height - .5;
+    points[3 * i] = (lo % width + random()) / width - .5;
+    points[3 * i + 1] = (Math.floor(lo / width) + random()) / height - .5;
     red[i] = Number(data[4 * lo] > 1.5 * data[4 * lo + 1]);
     edge[i] = distance[lo] / maxDepth;
   }
@@ -60,12 +60,12 @@ async function imageTarget(url: string, count: number, weighted: boolean) {
 export const fromSVG = (svgUrl: string, count: number) => imageTarget(svgUrl, count, false);
 export const fromImageAlpha = (pngUrl: string, count: number, weightByLuminance = false) => imageTarget(pngUrl, count, weightByLuminance);
 
-export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, height: innerHeight }) {
+export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, height: innerHeight }, random = Math.random) {
   const points = new Float32Array(3 * count);
   for (let i = 0; i < count; i++) {
-    points[3 * i] = (Math.random() - .5) * bounds.width + (bounds.x ?? 0);
-    points[3 * i + 1] = (Math.random() - .5) * bounds.height + (bounds.y ?? 0);
-    points[3 * i + 2] = Math.random();
+    points[3 * i] = (random() - .5) * bounds.width + (bounds.x ?? 0);
+    points[3 * i + 1] = (random() - .5) * bounds.height + (bounds.y ?? 0);
+    points[3 * i + 2] = random();
   }
   return points;
 }

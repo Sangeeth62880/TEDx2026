@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { Finale } from "@/components/Finale";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Team } from "@/components/Team";
@@ -23,6 +24,9 @@ export default async function Home({
       </main>
     );
   }
+
+  preload(artwork.hero.portrait, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
+  preload(artwork.hero.depth, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
 
   const statusPreview = process.env.NODE_ENV === "development" &&
     (params.status === "soon" || params.status === "open" || params.status === "soldout") ? params.status as EventStatus : undefined;

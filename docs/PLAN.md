@@ -135,14 +135,16 @@ Easings: `expo.out` for reveals and `cubic-bezier(.76,0,.24,1)` for transitions.
 ## 4. Section specs and transitions
 
 ### Act 0 — Loader (CALIBRATING)
-**Timeline (about 4.2 s first visit, 1.2 s on repeat visits via sessionStorage, always skippable):**
-1. 0.0–0.4: black. Mono text `CALIBRATING` bottom-left, with a real asset-loading percentage bottom-right (not a fake timer).
-2. 0.4–1.8: ~40k dust particles drift (curl noise), then converge into the **TEDxCUSAT logo** (sampled from the official SVG). Particles nearest the logo's centre arrive first.
-3. 1.8–2.4: hold on the logo. At 2.1 s, one 100 ms slice shift (the first anomaly), then it snaps back.
-4. 2.4–3.8: the logo disperses and the dust flows into the **hero figure**: silhouette edge first, then interior, with red particles arriving last.
-5. 3.8–4.2: the real hero shader plane crossfades in under the settling dust. Leftover dust drifts away. The nav drops in and ANOMALY reveals.
+**Timeline (6.4 s first visit, 2.8 s on repeat visits):**
+1. 0.0–0.6: black with mono `CALIBRATING` and a three-digit counter. Critical assets gate the dust start. If they are late, stay on black and show available loading progress.
+2. 0.6–3.0: dust drifts and gathers centre out into the TEDxCUSAT logo with cubic easing. The mark reads by about 2.6 s and the counter reaches 100 at 3.0 s.
+3. 3.0–4.2: hold the clean logo. At 3.5 s, one 100 ms slice shift snaps back to the intact mark.
+4. 4.2–6.0: disperse the logo over 0.5 s with curl noise, then gather the dust into the hero figure. The silhouette forms from edge to interior with the red particles arriving last.
+5. 6.0–6.4: use the existing hero shader's speckle threshold as the remaining dust departs, the navigation drops into place and ANOMALY resolves in slices.
 
-> TEDx branding rules restrict altering the TEDx logo. Check your TEDx organiser guide. The logo should land **cleanly, unaltered, and be held** for a moment. The footer must carry the licence line that TED requires (typically "This independent TEDx event is operated under license from TED").
+One GSAP timeline owns the fixed beats. SKIP is available from 1.5 s and sends the current particles to the figure over 0.5 s before the shader reveal. Release native scrolling and Lenis together when the sequence finishes. Store the repeat flag at completion. Reduced motion uses a 1.2 s soft fade from the logo to the hero. For review, use `?loader=full`, `?loader=slow`, `?loader=hold`, and **L** to toggle the beat readout.
+
+> TEDx branding rules restrict altering the TEDx logo. Check your TEDx organiser guide. Hold the unaltered mark outside the single scripted slice. Include the required licence line in the footer.
 
 ### Act 1 — Hero (SUBJECT 00)
 - Layout as in your current demo: hairline frame, **ANOMALY** huge across the lower left, figure right of centre, overlapping the end of the word so the figure sits **in front** of the final letters (the shader canvas is transparent and above the DOM text).
@@ -367,11 +369,11 @@ Build the persistent dust system and the loader (PLAN Act 0).
 1. /src/gl/DustDirector.ts using the same canvas as Experience. Stateless GPU particles: attributes aFrom (vec3), aTo (vec3), aDelay (float), aSeed (float), aTint (float). Vertex shader: t = clamp((uT - aDelay) / (1. - aDelay*.5), 0., 1.); e = easeInOutCubic(t); pos = mix(aFrom, aTo, e) + curlNoise(vec3(aFrom.xy*.002, uTime*.1+aSeed))*sin(3.14159*e)*uAmp + observerPush; point size 1.2-2.4px * DPR, depth fading. Fragment: soft round point, off-white with ~12% of particles tinted red (aTint) and brightness varied. observerPush: particles within radius R of the observer move away smoothly and return (spring-like) - implemented in the shader from uMouse and uMouseVel.
 2. Target generators in /src/gl/targets/: fromSVG(svgUrl, count) -> samples filled pixels of the logo drawn to an offscreen canvas; fromImageAlpha(pngUrl, count, weightByLuminance) -> samples alpha>0.5 pixels, denser where luminance is higher; lattice(cols, rows, bounds) -> points in a cross grid; ruler(width, ticks) -> a horizontal line of points plus tick marks; scatter(); each returns Float32Array. Particle counts: 40k desktop, 14k mobile, chosen by a quick GPU benchmark (render 60 frames, measure) with fallback to 8k.
 3. director.goTo(targetName, {duration, ease, delayBy:'center'|'edge'|'random'}) and director.scrub(from, to, progressGetter) for scroll-driven transitions. Event listeners: 'dust:burst' {x,y} spawns a short burst of 60 particles from that screen point that fade over 700ms.
-4. LOADER (/src/components/Loader.tsx) timeline exactly as PLAN Act 0: percentage from real asset loading (fonts, textures, hero image) with a mono CALIBRATING label; dust -> logo (centre-out delay) -> hold with one 100ms slice shift -> dust -> figure (edge-first, red last) -> HeroShader reveal (0->1, via the additive uReveal hook from P2) under the settling dust -> nav drops, ANOMALY reveals with SliceReveal. Skip button 'SKIP' bottom-right. sessionStorage shortens the repeat to ~1.2s. Reduced-motion: 600ms fade from logo to hero, no particles. Scroll locked until complete.
-5. Final logo hold must show the TEDxCUSAT logo exactly, unaltered (check my TEDx brand rule).
+4. LOADER (/src/components/Loader.tsx) follows Act 0. Critical assets gate the fixed-time GSAP timeline. Render logo transitions through the shared DustImage. The hero uses the additive uReveal hook from P2.
+5. Show the original lockup during the hold outside the 100 ms slice.
 
-VERIFY: frames at t=0,0.8,1.6,2.2,3.0,3.6,4.0,4.5s into /docs/critiques/P3/; verify the logo is legible at the hold (OCR-free: compare the sampled logo mask to the rendered frame using IoU > 0.6); verify no visible jump at hand-off (pixel diff of frames either side of the crossfade < threshold); measure FPS and heap over the sequence.
-ACCEPTANCE: feels slow, soft, organic, not explosive; logo readable; hand-off invisible; 60fps on desktop swiftshader-agnostic test not required but report numbers.
+VERIFY: use the harness clock at t=0,0.6,1.5,2.6,3.3,3.8,4.4,5.0,5.6,6.1,6.5 s on desktop and mobile. Verify mask IoU > 0.6 on the hold, recognize the dust silhouette at 5.6 s, and compare consecutive hand-off frames for discontinuities. Record real cold, warm and repeat timings in /docs/critiques/loader.md.
+ACCEPTANCE: 6.4 s ± 0.2 s cold and warm, 2.8 s repeat, continuous skip, native scrolling and Lenis released once on completion.
 FAILS IF: particles just fade in at their target; the figure appears before it is formed; the logo is distorted when held.
 ```
 

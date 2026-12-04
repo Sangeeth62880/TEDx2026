@@ -159,3 +159,10 @@ Journey derives its historic year slots from the verified editions and appends t
 Verified speaker records appear in their edition’s contact sheet. Unattributed portraits and photos stay in the source-backed archive awaiting confirmation.
 The Team and Store use the official roster and product images. The shared DustImage component resolves local responsive images using dither and a dust-speckle mask, with a static reduced-motion branch.
 Historic contact and venue copy comes from the old footer. The ANOMALY hero uses the theme and DATE TBA, with its venue omitted pending confirmation. [Data report](DATA-REPORT.md)
+
+## Cinematic calibration
+
+Run the same fixed GSAP beats at both reference widths. Preload the portrait and depth textures, hold on black for late critical assets, and use a 2.8-second clock only after a completed run.
+Use DustImage for the sampled lockup's resolve and dispersal. Hold the original mark around one 100 ms band shift and carry the particles into the existing hero shader's speckle reveal. Prime its rendering passes while the hero is hidden to avoid a first-draw stall during the hand-off.
+On Skip, redirect the current particle positions to the figure over 0.5 seconds before revealing the shader. Release native scrolling and Lenis from the same guarded cleanup.
+See the measurements and frame review in [the loader critique](critiques/loader.md).

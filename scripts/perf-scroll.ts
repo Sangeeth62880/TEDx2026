@@ -19,6 +19,7 @@ try {
   const skip = page.getByRole("button", { name: "SKIP", exact: true });
   if (await skip.isVisible()) await skip.click();
   await page.locator("[data-hero-painted]").waitFor({ state: "attached" });
+  await page.locator(".calibration").waitFor({ state: "detached" });
   await page.evaluate(() => document.fonts.ready);
   await sleep(1500);
   const cdp = await page.context().newCDPSession(page);
@@ -225,7 +226,7 @@ try {
     await shot.goto(`${base}/?quality=high`);
     await shot.evaluate(() => document.fonts.ready);
     if (width === 1440) await shot.locator("[data-hero-painted]").waitFor({ state: "attached" });
-    await sleep(1500);
+    await shot.locator(".calibration").waitFor({ state: "detached" });
     for (const section of ["hero", "about", "team"]) {
       await shot.evaluate(id => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }), section);
       await sleep(section === "team" ? 1050 : 250);

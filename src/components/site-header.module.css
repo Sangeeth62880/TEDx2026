@@ -64,9 +64,12 @@
 .header:has(:focus-visible) :is(.rail,.frame) { transition: none; }
 
 @media (scripting: enabled) {
-  @media (hover: hover), (pointer: fine), (prefers-reduced-motion: reduce) {
-    :global(body:has(.calibration)) .header { visibility: hidden; }
+  :global(body:has(.calibration)) .header {
+    transform: translateY(calc((var(--entry,0) - 1) * var(--masthead-height)));
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(body:has(.calibration)) .header { transform: none; opacity: var(--entry,0); }
 }
 
 @media (max-width: 55.99rem) {

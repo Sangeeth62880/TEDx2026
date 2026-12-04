@@ -274,14 +274,3 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
   :global(.calibration) { display: none; }
   body:has(:global(.calibration)) .page { --entry: 1; }
 }
-
-
-/* Let touch users read and navigate while the optional renderer is still cold. */
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .fallback { transition: opacity 160ms linear, visibility 0s 160ms; }
-  body:has(canvas[data-hero-painted]) .fallback { opacity: 0; }
-  body:has(:global(.calibration)) .page { --entry: 1; }
-  body:has(:global(.calibration)) .page .glyph { color: inherit; }
-  body:has(:global(.calibration)) .page .introBands { display: none; }
-  :global(.calibration) { display: none; }
-}

@@ -1,11 +1,12 @@
 .cursor { display: contents; }
+:global(body:has(.calibration)) .cursor { display: none; }
 .dust { position: fixed; top: 0; left: 0; z-index: 100; pointer-events: none; }
 
 @media (hover: hover) and (pointer: fine) {
-  :global(html[data-observer-cursor]),
-  :global(html[data-observer-cursor] *) { cursor: none !important; }
-  :global(html[data-observer-cursor] :is(input, textarea, [contenteditable]:not([contenteditable=false]))) { cursor: text !important; }
-  :global(html[data-observer-cursor] select) { cursor: auto !important; }
+  :global(html[data-observer-cursor]:not(:has(.calibration))),
+  :global(html[data-observer-cursor]:not(:has(.calibration)) *) { cursor: none !important; }
+  :global(html[data-observer-cursor]:not(:has(.calibration)) :is(input, textarea, [contenteditable]:not([contenteditable=false]))) { cursor: text !important; }
+  :global(html[data-observer-cursor]:not(:has(.calibration)) select) { cursor: auto !important; }
 }
 
 .crosshair,

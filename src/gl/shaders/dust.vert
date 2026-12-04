@@ -6,11 +6,13 @@ layout(location=2) in float aDelay;
 layout(location=3) in float aSeed;
 layout(location=4) in float aTint;
 layout(location=5) in float aLogoRed;
-uniform vec4 uBorderRect;
+layout(location=6) in vec3 aFigure;
+uniform vec4 uBorderRect, uSkipRect;
+uniform float uSkip;
 uniform float uRestore, uBorder, uRise, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
-uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uResidue, uSlice, uThin, uDeparture, uObserver;
+uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uAmbient, uThin, uDeparture, uObserver;
 uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound, uArchiveExit;
 out vec4 vColor;
 out vec2 vCross;
@@ -27,6 +29,7 @@ void main(){
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
   float e = easeInOutCubic(t);
   vec3 pos = mix(start,end,e) + curlNoise(vec3(start.xy*.002,uTime*.1+aSeed))*sin(3.14159*e)*uAmp;
+  pos.xy += curlNoise(vec3(start.xy*.008,uTime*.9+aSeed)).xy*uAmbient;
   pos.y += 150. * uArchiveExit * uArchiveExit;
   pos.xy += start.z * (1.-e) * 7. * sin(vec2(aSeed, aSeed*1.7)+uTime*.55);
   pos.xy += uDeparture * step(.93,fract(aSeed)) * vec2(sin(aSeed)*22.,-31.);
@@ -76,11 +79,6 @@ void main(){
     size = mix(size, mix(point,7.25*(odd ? 1.6 : 1.),shape),smoothstep(.08,.75,shape+uCollapse));
     alpha *= mix(.78,odd ? mix(.82,1.,uFound) : .72,shape);
   }
-  if(uResidue > .5) {
-    float n = fract(aSeed*3.17);
-    pos.xy = vec2((n-.5)*.58, .23+.013*sin(n*8.+uTime*.22)+.011*fract(aSeed))*uSize;
-    pos.x += uSlice * 8. * step(.46,n);
-  }
   if(uBurst >= 0.) {
     float angle = aSeed*17.;
     pos.xy = uFromRect.xy + vec2(cos(angle),sin(angle))*(8.+fract(aSeed)*37.)*(1.-pow(1.-uBurst,2.));
@@ -114,6 +112,11 @@ void main(){
     alpha = .16 + fract(aSeed * 1.7) * .84;
     size = 1.1 + fract(aSeed) * 2.;
     shape = 0.;
+  }
+  if (uSkip > 0. && uBurst < 0.) {
+    vec2 figure = aFigure.xy * uSkipRect.zw + uSkipRect.xy;
+    pos = mix(pos, vec3(figure, aFigure.z), uSkip);
+    color = mix(color, mix(vec3(.93,.925,.905), special, aTint), uSkip);
   }
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;

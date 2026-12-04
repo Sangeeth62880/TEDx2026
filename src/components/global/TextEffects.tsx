@@ -9,13 +9,13 @@ import { baselineCollapse } from "@/lib/baseline";
 import { scrambleText } from "@/lib/scramble";
 import styles from "./global.module.css";
 
-type HeadingProps = { text: string; id?: string; className?: string };
+type HeadingProps = { text: string; id?: string; className?: string; as?: "h1" | "h2" };
 
 export function SliceRevealBands({ text }: { text: string }) {
   return Array.from({ length: 4 }, (_, band) => <span key={band}>{text}</span>);
 }
 
-export function SliceReveal({ text, id, className = "" }: HeadingProps) {
+export function SliceReveal({ text, id, className = "", as: Heading = "h2" }: HeadingProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const clips = useRef<HTMLSpanElement>(null);
   const revealed = useRef(false);
@@ -36,44 +36,44 @@ export function SliceReveal({ text, id, className = "" }: HeadingProps) {
       release = undefined;
     }
 
-    const target = ScrollTrigger.create({
-      trigger: node,
-      start: "top 86%",
-      once: true,
-      onEnter: () => {
-        revealed.current = true;
-        release = claimAnomaly(motionPriority.reveal, settle);
-        if (!release) return settle();
-        const distance = Math.min(128, window.innerWidth * 0.16);
-        node.dataset.slice = "moving";
-        animation = gsap.fromTo(bands, {
-          x: (index: number) => index % 2 === 0 ? -distance : distance,
-        }, {
-          x: 0,
-          duration: 0.57,
-          stagger: 0.035,
-          ease: "expo.out",
-          onComplete: settle,
-        });
-      },
-    });
+    const enter = () => {
+      if (revealed.current || document.documentElement.hasAttribute("data-route-changing")) return;
+      revealed.current = true;
+      release = claimAnomaly(motionPriority.reveal, settle);
+      if (!release) return settle();
+      const distance = Math.min(128, window.innerWidth * 0.16);
+      node.dataset.slice = "moving";
+      animation = gsap.fromTo(bands, {
+        x: (index: number) => index % 2 === 0 ? -distance : distance,
+      }, {
+        x: 0,
+        duration: 0.57,
+        stagger: 0.035,
+        ease: "expo.out",
+        onComplete: settle,
+      });
+    };
+    const target = ScrollTrigger.create({ trigger: node, start: "top 86%", once: true, onEnter: enter });
+    const routeReveal = () => { if (node.getBoundingClientRect().top < innerHeight * .86) enter(); };
+    window.addEventListener("route:revealed", routeReveal);
 
     if (!revealed.current && node.getBoundingClientRect().top >= window.innerHeight * 0.86) {
       node.dataset.slice = "pending";
     }
     return () => {
+      window.removeEventListener("route:revealed", routeReveal);
       target.kill();
       settle();
     };
   }, [reduced]);
 
   return (
-    <h2 ref={heading} className={`display ${styles.slice} ${className}`} id={id}>
+    <Heading ref={heading} className={`display ${styles.slice} ${className}`} id={id}>
       <span className={styles.sliceText}>{text}</span>
       <span className={styles.bands} ref={clips} aria-hidden="true">
         <SliceRevealBands text={text} />
       </span>
-    </h2>
+    </Heading>
   );
 }
 

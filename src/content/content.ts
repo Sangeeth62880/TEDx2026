@@ -70,7 +70,7 @@ export type MerchItem = Sourced & {
   images: LocalPhoto[];
   sizes: ("XS" | "S" | "M" | "L" | "XL" | "2XL" | "3XL")[];
   availability: string;
-  url: `https://${string}`;
+  url?: `https://${string}` | typeof TODO;
   purchaseSteps: string[];
   checkout: "on-site";
 };
@@ -85,7 +85,7 @@ export type SiteContent = {
   speakers: Speaker[];
   team: TeamMember[];
   merch: MerchItem[];
-  merchUrl: `https://${string}`;
+  merchUrl?: `https://${string}`;
   contact: Sourced & {
     email: string;
     people: (Sourced & { name: string; role: string; phone: string; href: `tel:${string}` })[];
@@ -730,7 +730,7 @@ export const content: SiteContent = {
   ],
   merchUrl: "https://tedxcusat.in/merch",
   contact: {
-    email: TODO,
+    email: "outreach@tedxcusat.in",
     source: "https://tedxcusat.in/#contact",
     socials: [
       {
@@ -880,7 +880,7 @@ export const siteCopy = {
     theme: "Theme",
     journey: "Journey",
     team: "Team",
-    store: "Store",
+    merch: "Merch",
     menu: "Menu",
     skip: "Skip to content",
   },
@@ -891,9 +891,13 @@ export const siteCopy = {
   foundCount: "FOUND 1/1",
   archive: "03 — ARCHIVE",
   subjects: "04 — SUBJECTS",
-  specimens: "06 — SPECIMENS",
-  specimensName: "SPECIMENS",
-  merch: "Merch",
+  merchTitle: "MERCH",
+  merchInfo: "TEDxCUSAT · Genesis",
+  merchSizes: "Sizes",
+  merchAvailability: "Availability",
+  merchUnavailable: "Unavailable",
+  merchBuy: "Buy",
+  merchEnquire: "Enquire",
   merchLive: "Merch live",
   reserve: "Reserve your seat",
   bookingSoon: "Booking details will be announced here",
@@ -942,10 +946,10 @@ export const siteCopy = {
 
 export const navigationSections = [
   ["about", siteCopy.navigation.about],
-  ["speakers", siteCopy.navigation.speakers],
   ["journey", siteCopy.navigation.journey],
+  ["speakers", siteCopy.navigation.speakers],
   ["team", siteCopy.navigation.team],
-  ["store", siteCopy.navigation.store],
+  ["merch", siteCopy.navigation.merch],
   ["tickets", siteCopy.navigation.tickets],
 ] as const;
 

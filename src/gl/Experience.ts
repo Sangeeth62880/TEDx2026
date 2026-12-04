@@ -76,19 +76,19 @@ export class Experience {
   introActive = false;
   baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
 
-  finale?: { tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
+  finale?: { head: HTMLElement; tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
 
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.introActive || this.revealAmount < 1) return;
     if (this.finale) {
-      const { tickets, footer, lattice, border } = this.finale;
+      const { head, tickets, footer, lattice, border } = this.finale;
       const measured = finaleProgress(this.box(tickets), this.box(footer), innerHeight);
       const gather = measured.gather > 0 ? Number(tickets.dataset.gather ?? measured.gather) : 0;
       const { restore } = measured;
       if (gather > 0) {
         this.canvas.toggleAttribute("data-dust-transition", gather < 1 || (restore > 0 && restore < 1));
         const hovering = tickets.dataset.ticketStatus === "open" && border.matches(":hover") && observer.getPointer().type !== "touch";
-        this.dust.scrollFinale(gather, restore, tickets, lattice, hovering ? border : undefined);
+        this.dust.scrollFinale(gather, restore, head, tickets, lattice, hovering ? border : undefined);
         this.canvas.toggleAttribute("data-footer-field", restore > 0);
         return;
       }
@@ -342,7 +342,7 @@ export class Experience {
     this.lastVisualFrame = now;
     const y = scrollY;
     const moving = y !== this.lastY;
-    // A scanline may resume the finale at a fixed scroll position.
+    // The finale can update after the scroll event has already painted.
     if (moving || this.finale?.tickets.dataset.gather !== this.lastGather) {
       this.lastY = y;
       this.lastGather = this.finale?.tickets.dataset.gather;

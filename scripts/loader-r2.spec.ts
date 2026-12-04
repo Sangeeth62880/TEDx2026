@@ -1,3 +1,4 @@
+import { siteCopy } from "../src/content/content";
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -277,12 +278,11 @@ test("client navigation never replays and real history restores safely", async (
   expect(metrics.redBeforeDust).toBe(0);
   expect(metrics.titleWhites).toBe(0);
 
-  // This checkout has no /merch route. Next's wrapped History API still
-  // exercises the persistent stage across same-document pathname changes.
   const previousDocument = await page.evaluate(() => performance.timeOrigin);
-  await page.evaluate(() => window.history.pushState(null, "", "/merch"));
+  await page.getByRole("link", { name: siteCopy.merchLive }).click();
   await expect(page).toHaveURL(/\/merch$/);
   await expect(page.locator("[data-hero-canvas]")).toHaveAttribute("hidden", "");
+  await expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "");
   await page.evaluate(() => window.history.back());
   await expect(page).toHaveURL(/\/\?audit=history$/);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(previousDocument);

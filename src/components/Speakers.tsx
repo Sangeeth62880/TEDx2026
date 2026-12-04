@@ -163,7 +163,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     function settle() { release?.(); release = undefined; }
     function interrupt() { interrupted = true; settle(); }
     function scrub() {
-      if (lastRedaction && redactionBox && !document.querySelector("#store[data-scanning]")) {
+      if (lastRedaction && redactionBox) {
         const position = redactionBox.read().top / innerHeight;
         const step = Math.floor(clampUnit((.86 - position) / .37) * 5);
         if (step !== lastStep) {

@@ -169,3 +169,10 @@ export function lockScroll() {
     }
   };
 }
+
+export function resetRouteScroll(section?: HTMLElement) {
+  lenis?.resize();
+  if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
+  else window.scrollTo({ top: 0, behavior: "instant" });
+  ScrollTrigger.refresh();
+}

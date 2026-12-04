@@ -76,9 +76,8 @@ This single rule connects every section:
 | 3 | Journey | ARCHIVE | Six past signals, and the gaps between them. |
 | 4 | Speakers | SUBJECTS | Who is coming (redacted until announced). |
 | 5 | Team | OBSERVERS | The people who make it. |
-| 6 | Store | SPECIMENS | Merch as objects. |
-| 7 | Tickets | RESOLVE | Everything reforms into one action. |
-| 8 | Footer | RESTORED | The pattern is back. One cell is still wrong. |
+| 6 | Tickets | RESOLVE | Everything reforms into one action. |
+| 7 | Footer | RESTORED | The pattern is back. One cell is still wrong. |
 
 ---
 
@@ -195,19 +194,15 @@ The last redaction bar pixelates (pixel size grows, then the section cuts) and t
 - Each photo is a DOM `<img>` underneath for accessibility and SEO. The lens canvas sits above.
 - Group by role only if `content.ts` has roles.
 
-### T5: Team → Store
-A single 1px scanline sweeps down the viewport, and a clip-path wipe follows it so new content appears beneath. A short flash of grain on the line.
+### T5: Team → Tickets
+The Team path-head releases dust into the persistent field. As Tickets enters, the particles gather into the hero figure silhouette. The background darkens to near-black and the existing red glow rises behind it.
 
-### Act 6 — Store (SPECIMENS)
-- Only if there are products. If it's just a link out, use one large text link block in the same style as the Tickets bar.
-- Products as large "specimens": image on a flat tone, mono name and price, `01/04` index.
-- Hover: **slice shift** reveals the alternate image (back or detail) in 5 horizontal bands that snap, plus the cursor label `VIEW`.
-- "Merch live" is a fixed corner chip (as last year) restyled with brackets and mono type.
+### Merch route
+- Home links to `/merch` from nav item 05 and a fixed, bracketed mono MERCH LIVE chip. Tickets remains the primary button.
+- Merch uses grain, vignette and a 200-point ambient field. The catalog uses the verified products from `content.ts`, two columns on desktop and one on mobile, with five-band alternate images and a full-height product detail.
+- Root navigation covers the old route with a dust sweep from the click over 600 ms. After the destination mounts and the visible images decode, a centre-out reveal runs for 700 ms. Back and forward use 300 ms total. Reduced motion uses a 200 ms cross-dissolve.
 
-### T6: Store → Tickets
-Dust gathers from every corner of the screen into the **hero figure silhouette**, centred and large, facing the viewer. The background darkens to near-black and a red glow rises behind it.
-
-### Act 7 — Tickets (RESOLVE)
+### Act 6 — Tickets (RESOLVE)
 - The figure silhouette in dust fills the background, resolved.
 - A **full-width CTA bar** across the lower third: hairline border, 25vh tall, label "Reserve your seat" at ~8vw with an arrow. Hover: **erode** fill radiating from the cursor entry point, dust particles from DustDirector line the bar's border, and the label inverts. Press: dust burst, then the link-out.
 - Status in `content.ts`: `soon | open | soldout`.
@@ -216,10 +211,10 @@ Dust gathers from every corner of the screen into the **hero figure silhouette**
   - `soldout`: bar disabled, mono `SOLD OUT`.
 - Event date, venue and time in mono. Nothing else.
 
-### T7: Tickets → Footer
+### T6: Tickets → Footer
 The figure collapses to dust that drifts upward and settles into the **lattice** again, now in the footer. The pattern is restored.
 
-### Act 8 — Footer (RESTORED)
+### Act 7 — Footer (RESTORED)
 - Contact (`outreach@tedxcusat.in`, Instagram, LinkedIn) as large links with the dashed-underline hover.
 - Mono row: local Kochi time (live), `BACK TO TOP`. Back to top sweeps the dust upward and scrolls with a custom ease.
 - The licence line required by TED.
@@ -446,33 +441,31 @@ ACCEPTANCE: it feels like focusing a lens; one canvas only; 60fps with 40 cells.
 FAILS IF: 40 canvases; pixelation is a CSS filter; photos stay blurry when hovered.
 ```
 
-### P8 — Store, Tickets, Footer, and T5-T7
+### P8 — Merch route, Tickets, Footer, and T5–T6
 ```
-Build the last three sections and their transitions.
+Build the Merch route and the last two home sections.
 
-T5 team->store: a 1px #EDECE7 scanline sweeps top to bottom over 900ms, a clip-path wipe follows it revealing the Store section; a 120ms grain flash localised to the line.
+T5 Team → Tickets: the Team path-head supplies dust to the centred figure (scaled 1.6x). The background eases to #050405 and the red glow rises behind the figure. Observer repel stays active.
 
-STORE (Act 6): if content.ts has merch products, render large specimens (image on flat #151317, mono name/price/index '01/04'); hover = slice shift of 5 horizontal bands to the alternate image, snapping together, cursor label 'VIEW'. If there is only a link-out, render one full-width TextLink-style block 'Merch'. Fixed corner chip 'MERCH LIVE' restyled: mono, corner brackets, no red box.
+MERCH: use the separate route described above and the shared footer. The figure and calibration are home-only.
 
-T6 store->tickets: director scrub to the 'figure' target centred and large (scaled 1.6x), background eases to #050405, a red radial glow (CSS, 8% opacity) rises behind it; observer repel stays active.
+TICKETS (Act 6): full-width CTA bar across the lower third, 25vh tall, hairline border, label at ~8vw with an arrow. Hover: the PrimaryButton erode generalised to this bar (cells 24px), dust particles line the border (director 'border' target generated from the bar rect, 3k particles), label inverts. Press: dust burst then navigate to the ticket url. Status handling soon/open/soldout per PLAN. Event date/venue/time in mono above the bar. Nothing else.
 
-TICKETS (Act 7): full-width CTA bar across the lower third, 25vh tall, hairline border, label at ~8vw with an arrow. Hover: the PrimaryButton erode generalised to this bar (cells 24px), dust particles line the border (director 'border' target generated from the bar rect, 3k particles), label inverts. Press: dust burst then navigate to the ticket url. Status handling soon/open/soldout per PLAN. Event date/venue/time in mono above the bar. Nothing else.
+T6 tickets->footer: the figure collapses to dust drifting upward and settles into the 'footerLattice' target (same lattice as About, smaller, bottom band), with the red offset cross again.
 
-T7 tickets->footer: the figure collapses to dust drifting upward and settles into the 'footerLattice' target (same lattice as About, smaller, bottom band), with the red offset cross again.
-
-FOOTER (Act 8): large email/Instagram/LinkedIn links (TextLink style), mono row with live Kochi time (Asia/Kolkata, updates each second), 'BACK TO TOP' which sends dust upward and scrolls with ease 'cubic-bezier(.76,0,.24,1)' over 1.6s, and the TED licence line.
+FOOTER (Act 7): large email/Instagram/LinkedIn links (TextLink style), mono row with live Kochi time (Asia/Kolkata, updates each second), 'BACK TO TOP' which sends dust upward and scrolls with ease 'cubic-bezier(.76,0,.24,1)' over 1.6s, and the TED licence line.
 
 EXTRAS: 404 page ('ANOMALY DETECTED', lattice with a missing cross, link home). Mobile menu: full-screen index list (01 Theme.. etc) with dust behind, scramble on hover/tap.
 
-VERIFY: frames of T5, T6, T7, hover states of the Tickets bar in all three statuses (use ?status=open|soon|soldout debug param, excluded from production).
+VERIFY: frames of T5, T6 and the Merch route transition, hover states of the Tickets bar in all three statuses (use ?status=open|soon|soldout debug param, excluded from production).
 ACCEPTANCE: Tickets feels like the climax; footer feels calm; no dead ends.
-FAILS IF: Tickets is a paragraph plus button; T6 is a fade; the footer is a generic link list.
+FAILS IF: Tickets is a paragraph plus button; the Team to Tickets gather is a fade; the footer is a generic link list.
 ```
 
 ### P9 — Navigation and page frame
 ```
 Implement the nav and page frame.
-- Fixed header: TEDxCUSAT logo left (never animated or altered), links About, Speakers, Journey, Team, Store, Tickets (Tickets is the PrimaryButton). Hairline under the header as in my current demo.
+- Fixed header: TEDxCUSAT logo left (never animated or altered), links About, Journey, Speakers, Team, Merch, Tickets (Tickets is the PrimaryButton). Hairline under the header as in my current demo.
 - Hide on scroll down, show on scroll up (stepped 3-frame slide), always visible near the top.
 - Active link follows sections via ScrollTrigger; the 4px red square moves with a stepped slide.
 - Lenis anchor scrolling: clicking a link triggers a scroll with 1.4s custom ease; the HUD label scrambles on arrival.
@@ -486,7 +479,7 @@ VERIFY frames for hide/show and anchor scroll. ACCEPTANCE: nav never overlaps he
 Act as an Awwwards jury member and a performance engineer.
 
 1. COHERENCE AUDIT: for every section, list which anomaly effect is active, confirm there is at most one per viewport, and confirm the Observer rule is visible. Write /docs/critiques/P10-coherence.md.
-2. TRANSITION AUDIT: record the whole page scroll at 1440x900 as frames every 100ms; verify each transition T1-T7 is physically continuous (dust moves, nothing pops). List any cut and fix it.
+2. TRANSITION AUDIT: record the whole page scroll at 1440x900 as frames every 100ms; verify each transition T1–T6 is physically continuous (dust moves, nothing pops). List any cut and fix it.
 3. SPEED: Lighthouse mobile >= 85; bundle analysis; WebGL chunk lazy; DPR caps; particle counts adapt to measured frame time (drop 25% when avg frame >20ms for 2s); dispose GL resources on unmount; pause RAF when the tab is hidden.
 4. ACCESSIBILITY: reduced-motion verified for loader, hero shader (static frame), dust (off), cursor (off), HUD (static); contrast AA; keyboard through the whole page; aria-labels for canvases (aria-hidden) and DOM text equivalents; loader announced with aria-live.
 5. CROSS-BROWSER: Safari iOS WebGL (precision, float textures), Firefox; fallbacks if floating-point textures are unavailable.

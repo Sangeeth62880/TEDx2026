@@ -206,3 +206,10 @@ High uses the 80×45 performance fallback after the 96×54 test. Mid is 64×36 a
 - The Team overlay now uses one native horizontal scroll position on desktop and mobile. The wheel routes vertical deltas directly into horizontal travel.
 - Touch and trackpad gestures retain native scrolling. Mouse drag releases at the current position, and resizing preserves the fractional position along the path.
 - The path, counter, and lens follow the rail without moving it. Explicit navigation controls can still move to a member.
+
+## Merch route
+
+The home sequence now carries dust from the Team path-head into Tickets and uses HUD indices 06 for RESOLVE and 07 for RESTORED.
+Merch presents the sourced Genesis Tee and Hoodie with a single ambient 200-point field, an offset specimen grid and a shared footer.
+The root route director retains its canvas through both route changes. Home WebGL resources are released on exit, and visible destination images decode before the dust clears.
+Reduced motion uses a 200 ms browser cross-dissolve with a canvas opacity fallback. The original hero shaders and assets retain their existing settings.

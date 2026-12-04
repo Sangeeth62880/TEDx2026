@@ -7,18 +7,21 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { artwork, navigationSections, siteCopy } from "@/content/content";
 import { followAnchor, NavLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
+import { RouteLink, useRouteNavigation } from "./RouteStage";
 import { MobileMenu } from "./MobileMenu";
 import styles from "./site-header.module.css";
 
-export function SiteHeader() {
+export function SiteHeader({ merch = false }: { merch?: boolean }) {
+  const followRoute = useRouteNavigation();
+  const hrefFor = (id: string) => id === "merch" ? "/merch" : `${merch ? "/" : ""}#${id}`;
   const header = useRef<HTMLElement>(null);
   const rail = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
-  const [active, setActive] = useState<string>();
+  const [active, setActive] = useState<string | undefined>(merch ? "merch" : undefined);
 
   useEffect(() => {
     const mast = header.current!;
-    const title = document.getElementById("theme")!;
+    const title = document.getElementById("theme");
     const sections = Array.from(document.querySelectorAll<HTMLElement>("main [data-hud-name][id]"));
     let lastY = Math.max(0, window.scrollY);
     let turningPoint = lastY;
@@ -26,14 +29,14 @@ export function SiteHeader() {
     let visible = true;
     let activeId: string | undefined;
 
-    const titleBox = documentBox(title);
+    const titleBox = title && documentBox(title);
     const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section === document.querySelector("#journey") && section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section) }));
     let mastHeight = mast.offsetHeight;
     function update() {
       const y = Math.max(0, window.scrollY);
       const nearTop = y <= 32;
-      const titleBounds = titleBox.read(y);
-      const clearOfTitle = titleBounds.top >= mastHeight || titleBounds.bottom <= 0;
+      const titleBounds = titleBox && titleBox.read(y);
+      const clearOfTitle = !titleBounds || titleBounds.top >= mastHeight || titleBounds.bottom <= 0;
       if (y !== lastY) {
         const up = y < lastY;
         if (up !== goingUp) {
@@ -46,14 +49,14 @@ export function SiteHeader() {
       if (nearTop) visible = true;
       mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
-      const id = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
+      const id = merch ? "merch" : sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
       if (id !== activeId) {
         activeId = id;
         setActive(id);
       }
     }
     function measure() {
-      titleBox.measure();
+      titleBox?.measure();
       mastHeight = mast.offsetHeight;
       sectionBoxes.forEach(section => section.box.measure());
       update();
@@ -61,7 +64,7 @@ export function SiteHeader() {
     const tracker = ScrollTrigger.create({ start: 0, end: "max", onUpdate: update, onRefresh: measure });
     measure();
     return () => tracker.kill();
-  }, []);
+  }, [merch]);
 
   useEffect(() => {
     const region = rail.current!, square = marker.current!;
@@ -80,18 +83,21 @@ export function SiteHeader() {
 
   return <header ref={header} className={styles.header} data-site-header data-reveal>
     <div className={styles.frame} aria-hidden="true" />
-    <a className={`label ${styles.skip}`} href="#hero" onClick={followAnchor}>{siteCopy.navigation.skip}</a>
-    <a className={styles.brand} href="/" aria-label={artwork.logo.alt}>
+    <a className={`label ${styles.skip}`} href={merch ? "#merch" : "#hero"} onClick={followAnchor}>{siteCopy.navigation.skip}</a>
+    <RouteLink className={styles.brand} href="/" aria-label={artwork.logo.alt}>
       <Image {...artwork.logo} className={styles.logo} unoptimized />
-    </a>
+    </RouteLink>
     <div className={styles.rail} data-nav-rail>
       <nav ref={rail} className={styles.nav} aria-label={siteCopy.navigation.label}>
         <span ref={marker} className={styles.marker} aria-hidden="true" hidden />
         {navigationSections.map(([id, label], index) => id === "tickets" ?
-          <PrimaryButton key={id} href="#tickets" active={active === id} onClick={followAnchor}>{label}</PrimaryButton> :
-          <NavLink key={id} href={`#${id}`} index={String(index + 1).padStart(2, "0")} active={active === id}>{label}</NavLink>)}
+          <PrimaryButton key={id} href={hrefFor(id)} active={active === id} onClick={event => {
+            const click = event as React.MouseEvent<HTMLAnchorElement>;
+            if (!followRoute(click)) followAnchor(click);
+          }}>{label}</PrimaryButton> :
+          <NavLink key={id} href={hrefFor(id)} index={String(index + 1).padStart(2, "0")} active={active === id}>{label}</NavLink>)}
       </nav>
-      <MobileMenu activeId={active} />
+      <MobileMenu activeId={active} hrefFor={hrefFor} />
     </div>
   </header>;
 }

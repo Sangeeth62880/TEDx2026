@@ -54,7 +54,7 @@ test("Team overlay opens at the selected member and restores scroll and keyboard
     const node = el.querySelector("[data-team-node]")!;
     return Math.round(node.getBoundingClientRect().width * 5);
   });
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBeCloseTo(centered, -1);
+  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBe(centered);
 
   const initialX = await rail.evaluate(el => el.scrollLeft);
   const box = (await rail.boundingBox())!;

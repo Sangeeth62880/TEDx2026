@@ -4,6 +4,7 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
 import { scrollToSection } from "@/lib/scroll";
+import { RouteLink } from "../RouteStage";
 import styles from "./global.module.css";
 
 function goToAnchor(link: HTMLAnchorElement, preventDefault: () => void) {
@@ -100,7 +101,7 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
   useEffect(() => () => { stop.current?.(); clearTimeout(timer.current); }, [text]);
 
   return (
-    <a
+    <RouteLink
       className={`label ${styles.navLink}`}
       href={href}
       data-cursor="link"
@@ -109,7 +110,7 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
       onPointerDown={event => { touch.current = event.pointerType === "touch"; }}
       onClick={event => {
         if (modified(event)) return;
-        if (event.detail && touch.current && onNavigate && !prefersReducedMotion() && label.current) {
+        if (event.detail && touch.current && onNavigate && event.currentTarget.pathname === location.pathname && !prefersReducedMotion() && label.current) {
           event.preventDefault();
           const link = event.currentTarget;
           clearTimeout(timer.current);
@@ -130,6 +131,6 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
     >
       <span className={styles.navIndex} aria-hidden="true">{index}</span>
       <span ref={label} aria-hidden="true" data-nav-label>{text}</span>
-    </a>
+    </RouteLink>
   );
 }

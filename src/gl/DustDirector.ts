@@ -227,7 +227,7 @@ export class DustDirector {
     this.amplitude = 65;
   }
 
-  scrollFinale(gather: number, restore: number, tickets: HTMLElement, footer: HTMLElement, border?: HTMLElement) {
+  scrollFinale(gather: number, restore: number, head: HTMLElement, tickets: HTMLElement, footer: HTMLElement, border?: HTMLElement) {
     const stage = restore > 0 ? "restore" : "gather";
     this.ticketFrame = tickets;
     this.border = border;
@@ -245,15 +245,23 @@ export class DustDirector {
         const r = this.box(footer);
         return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
       });
-      if (!this.targets.has("finaleScatter")) {
-        const corners = scatter(this.capacity, { width: .46, height: .62 });
-        for (let i = 0; i < corners.length; i += 3) {
-          corners[i] += i % 2 === 0 ? -.4 : .4;
-          corners[i + 1] += i % 4 < 2 ? -.37 : .37;
+      if (!this.targets.has("teamHead")) {
+        const cloud = new Float32Array(this.capacity * 3);
+        for (let i = 0; i < cloud.length; i += 3) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.random() * .5;
+          cloud[i] = Math.cos(angle) * radius;
+          cloud[i + 1] = Math.sin(angle) * radius;
+          cloud[i + 2] = Math.random();
         }
-        this.targets.set("finaleScatter", { points: corners, rect: () => [0, 0, innerWidth, innerHeight] });
+        this.register("teamHead", cloud, () => {
+          const r = this.box(head);
+          const x = r.left + r.width / 2 - innerWidth / 2;
+          const y = Math.max(12, r.top + r.height / 2) - innerHeight / 2;
+          return [x, y, Math.min(180, innerWidth * .35), 64];
+        });
       }
-      this.scrub(stage === "restore" ? "finaleFigure" : "finaleScatter",
+      this.scrub(stage === "restore" ? "finaleFigure" : "teamHead",
         stage === "restore" ? "footerLattice" : "finaleFigure", () => this.finaleProgress, "edge");
       this.finaleStage = stage;
     }

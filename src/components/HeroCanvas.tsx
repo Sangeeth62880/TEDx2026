@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "@/lib/motion";
-import { connectGlobalMotion } from "@/lib/scroll";
 import type { Experience } from "@/gl/Experience";
 
 import { siteCopy } from "@/content/content";
@@ -64,7 +63,6 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
     if (!active) return;
     const element = canvas.current!;
     const plane = debug ? element : document.getElementById("hero-plane")!;
-    const disconnect = connectGlobalMotion();
     let disposed = false;
     let instance: Experience | undefined;
     setReady(null);
@@ -84,6 +82,7 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
         archive: document.getElementById("journey")!,
       };
       if (!debug) instance.finale = {
+        head: document.querySelector<HTMLElement>("[data-team-exit-head]")!,
         tickets: document.getElementById("tickets")!,
         footer: document.getElementById("footer")!,
         lattice: document.getElementById("footer-lattice")!,
@@ -108,7 +107,6 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
       instance?.destroy();
       experience.current = null;
       if (debug) delete window.captureHeroFrame;
-      disconnect();
     };
   }, [debug, active, intro]);
 

@@ -103,7 +103,7 @@ test("Skip link, header links and the mobile dialog remain keyboard reachable", 
     await page.keyboard.press("Escape");
     await expect(menu).toBeFocused();
   } else {
-    for (const label of ["About", "Speakers", "Journey", "Team", "Store", "Tickets"]) {
+    for (const label of ["About", "Journey", "Speakers", "Team", "Merch", "Tickets"]) {
       await page.keyboard.press("Tab");
       await expect(header.getByRole("link", { name: label, exact: true })).toBeFocused();
     }

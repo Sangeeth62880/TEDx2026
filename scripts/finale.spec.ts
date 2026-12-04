@@ -24,11 +24,11 @@ test("Finale provides booking status, local time and a route back", async ({ pag
   if (info.project.name === "390") {
     await page.getByRole("button", { name: siteCopy.navigation.menu }).click();
     const menu = page.getByRole("dialog");
-    await expect(menu.getByRole("link")).toHaveCount(7);
+    await expect(menu.getByRole("link")).toHaveCount(6);
     await page.screenshot({ path: join(output, "390", "menu-still.jpg") });
-    await menu.getByRole("link", { name: siteCopy.navigation.store }).click();
+    await menu.getByRole("link", { name: siteCopy.navigation.merch }).click();
     await expect(menu).toBeHidden();
-    await expect(page).toHaveURL(/#store$/);
+    await expect(page).toHaveURL(/\/merch$/);
   }
 
   const missing = await page.goto("/missing-finale");
@@ -46,17 +46,12 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
   if (info.project.name === "390") await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 20000 });
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
-  await place(page, "#store", 1.1);
-  await place(page, "#store", .38);
-  await expect(page.locator("#store")).toHaveAttribute("data-scanning", "");
-  await page.screenshot({ path: path("t5-scan") });
-  await expect(page.locator("#store")).not.toHaveAttribute("data-scanning", "");
-  await page.screenshot({ path: path("store") });
+  await expect(page.locator("#store")).toHaveCount(0);
 
   for (const [key, top] of [["early", .67], ["mid", .39], ["settled", .035]] as const) {
     await place(page, "#tickets", top);
     await expect.poll(async () => Number(await page.locator("#tickets").getAttribute("data-gather"))).toBeCloseTo(Math.min(1, (.84 - top)/.79), 1);
-    await page.screenshot({ path: path("t6-" + key) });
+    await page.screenshot({ path: path("team-to-tickets-" + key) });
   }
   const reserve = page.getByRole("link", { name: siteCopy.reserve });
   const box = (await reserve.boundingBox())!;
@@ -73,7 +68,7 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
     await place(page, "#footer", top);
     await expect.poll(async () => Number(await page.locator("#footer").getAttribute("data-restore"))).toBeCloseTo(Math.min(1, (.94 - top)/.64), 1);
     await expect(page.locator("canvas[data-footer-field]")).toHaveCount(1);
-    await page.screenshot({ path: path("t7-" + key) });
+    await page.screenshot({ path: path("tickets-to-footer-" + key) });
   }
 
   for (const status of ["soon", "soldout"]) {

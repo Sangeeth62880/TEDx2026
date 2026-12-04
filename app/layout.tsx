@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { artwork, content, siteCopy } from "@/content/content";
 import { body, display, mono } from "@/fonts/site";
+import { RouteStage } from "@/components/RouteStage";
 import { PersistentStage } from "@/components/HeroCanvas";
 import styles from "./foundation.module.css";
 import "./globals.css";
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
         <div data-boot-overlay className="label">{siteCopy.calibrating}</div>
-        {children}<PersistentStage className={styles.canvas} />
+        <RouteStage>{children}<PersistentStage className={styles.canvas} /></RouteStage>
       </body>
     </html>
   );

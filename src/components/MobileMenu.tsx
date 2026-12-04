@@ -8,13 +8,12 @@ import { NavLink } from "./global/Links";
 import styles from "./mobile-menu.module.css";
 
 const copy = siteCopy.navigation;
-const [about, speakers, journey, ...otherSections] = navigationSections;
-const links = [["hero", copy.theme] as const, about, journey, speakers, ...otherSections];
+const links = navigationSections;
 
 const desktopNavQuery = "(min-width: 56rem)";
 
 
-export function MobileMenu({ activeId }: { activeId?: string }) {
+export function MobileMenu({ activeId, hrefFor }: { activeId?: string; hrefFor: (id: string) => string }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const dust = useRef<HTMLCanvasElement>(null);
@@ -33,8 +32,14 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
   useEffect(() => {
     const wide = matchMedia(desktopNavQuery);
     const resize = () => { if (wide.matches && dialog.current?.open) close(false); };
+    const leave = () => { if (dialog.current?.open) close(false); };
     wide.addEventListener("change", resize);
-    return () => { wide.removeEventListener("change", resize); unlock.current?.(); };
+    window.addEventListener("route:leaving", leave);
+    return () => {
+      wide.removeEventListener("change", resize);
+      window.removeEventListener("route:leaving", leave);
+      unlock.current?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -70,7 +75,7 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
       <details className={styles.fallbackMenu}>
         <summary className="label">{copy.menu}</summary>
         <nav className="label" aria-label={copy.label}>
-          {links.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+          {links.map(([id, label]) => <a key={id} href={hrefFor(id)}>{label}</a>)}
         </nav>
       </details>
     </noscript>
@@ -80,7 +85,7 @@ export function MobileMenu({ activeId }: { activeId?: string }) {
       <button type="button" className={`label ${styles.close}`} onClick={() => close()}>{siteCopy.close}</button>
       {open && <nav aria-label={copy.label}>
         <ol>{links.map(([id, label], index) =>
-          <li key={id}><NavLink href={`#${id}`} index={String(index + 1).padStart(2,"0")} active={id === activeId} onNavigate={() => close(false)}>{label}</NavLink></li>
+          <li key={id}><NavLink href={hrefFor(id)} index={String(index + 1).padStart(2,"0")} active={id === activeId} onNavigate={() => close(false)}>{label}</NavLink></li>
         )}</ol>
       </nav>}
     </dialog>

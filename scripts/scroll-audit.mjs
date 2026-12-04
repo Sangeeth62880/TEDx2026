@@ -30,9 +30,8 @@ try {
         const top = id => Math.round(document.getElementById(id).getBoundingClientRect().top);
         return {
           y: scrollY, about: top("about"), journey: top("journey"), speakers: top("speakers"),
-          team: top("team"), store: top("store"), tickets: top("tickets"), footer: top("footer"),
+          team: top("team"), tickets: top("tickets"), footer: top("footer"),
           hud: document.querySelector("[data-hud-section]")?.textContent,
-          scan: document.getElementById("store").hasAttribute("data-scanning"),
           gather: document.getElementById("tickets").dataset.gather,
           restore: document.getElementById("footer").dataset.restore,
         };
@@ -47,8 +46,8 @@ try {
   const spans = [
     ["T1", "about", [880, 530, 180]], ["T2", "journey", [800, 440, 110]],
     ["T3", "speakers", [820, 450, 100]], ["T4", "team", [850, 670, 450]],
-    ["T5", "store", [840, 500, 155]], ["T6", "gather", [.12, .52, .99]],
-    ["T7", "restore", [.08, .45, 1]],
+    ["Team → Tickets", "gather", [.12, .52, .99]],
+    ["Tickets → Footer", "restore", [.08, .45, 1]],
   ];
   const tiles = await Promise.all(spans.flatMap(([name, key, targets], row) => targets.map(async (target, col) => {
     const frame = entries.reduce((best, item) => Math.abs(item[key] - target) < Math.abs(best[key] - target) ? item : best);

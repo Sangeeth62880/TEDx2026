@@ -285,3 +285,26 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
   :global(.calibration) { display: none; }
   body:has(:global(.calibration)) .page { --entry: 1; }
 }
+
+.merchChip {
+  position: fixed;
+  z-index: 12;
+  right: var(--gutter);
+  bottom: max(2.65rem, env(safe-area-inset-bottom));
+  padding: .55rem .72rem;
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: .7rem;
+}
+.merchChip > span { position: absolute; inset: 0; pointer-events: none; color: var(--muted); }
+.merchChip:is(:hover, :focus-visible) > span { color: var(--red); }
+@media (max-width: 47.99rem) {
+  .merchChip { bottom: max(1.15rem, env(safe-area-inset-bottom)); }
+}
+.merchChip > span > span { position: absolute; width: 5px; height: 5px; border: solid currentColor; border-width: 0; }
+.merchChip > span > span:nth-child(1) { inset: 0 auto auto 0; border-width: 1px 0 0 1px; }
+.merchChip > span > span:nth-child(2) { inset: 0 0 auto auto; border-width: 1px 1px 0 0; }
+.merchChip > span > span:nth-child(3) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
+.merchChip > span > span:nth-child(4) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
+:global(html[data-loading]) .merchChip { visibility: hidden; pointer-events: none; }

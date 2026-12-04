@@ -11,7 +11,8 @@ import { documentBox } from "@/lib/documentBox";
 import { baselineCollapse, clampUnit } from "@/lib/baseline";
 import { finaleProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
-import { HeroMaterials } from "./HeroMaterials";
+import { heroHead, HeroMaterials } from "./HeroMaterials";
+import { AttentionField } from "./AttentionField";
 
 const idle = { x: 0.5, y: 0.5, hover: 0 };
 const origin = 1000;
@@ -31,6 +32,9 @@ export class Experience {
   private readonly resizeObserver = new ResizeObserver(() => this.measureLayout());
   private shader?: HeroShader;
   private materials?: HeroMaterials;
+  private field?: AttentionField;
+  private fieldBootAt = -Infinity;
+  private readonly heroFrame?: HTMLElement;
   private letterEdges?: Float32Array;
   entry = 1;
   private textures?: [HTMLImageElement, HTMLImageElement];
@@ -60,6 +64,7 @@ export class Experience {
     });
     if (!gl) throw new Error("The hero requires WebGL 2.");
     this.gl = gl;
+    this.heroFrame = heading?.closest("section") ?? undefined;
     this.maxSize = Math.min(3072, gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0], gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]);
   }
 
@@ -108,6 +113,7 @@ export class Experience {
   async start(intro = false, withDust = intro) {
     this.documentIntro = intro;
     this.entry = intro ? 0 : 1;
+    this.fieldBootAt = intro ? Infinity : -Infinity;
     this.revealAmount = intro ? 0 : 1;
     if (withDust) {
       const [portrait, depth, logo] = await Promise.all([
@@ -140,6 +146,11 @@ export class Experience {
     this.requestFrame();
   }
 
+  beginAttentionField(now: number) {
+    this.fieldBootAt = now;
+    this.requestFrame();
+  }
+
   get reveal() { return this.revealAmount; }
   set reveal(value: number) {
     this.revealAmount = value;
@@ -155,7 +166,13 @@ export class Experience {
   private mountShader = () => {
     if (!this.textures || this.gl.isContextLost()) return;
     this.shader = new HeroShader(this.gl, ...this.textures);
-    if (this.heading) this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
+    this.shader.beforeComposite = this.drawHeroForeground;
+    if (this.heading) {
+      this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
+      if (this.materials.variant === "field" && this.heroFrame) {
+        this.field = new AttentionField(this.gl, this.heroFrame, this.materials.claimTimedAnomaly);
+      }
+    }
     this.canvas.dataset.heroReady = "true";
     this.onPreference();
   };
@@ -166,6 +183,8 @@ export class Experience {
   };
 
   private unavailable() {
+    this.field?.destroy();
+    this.field = undefined;
     this.materials?.destroy();
     this.materials = undefined;
     this.shader?.destroy();
@@ -187,6 +206,8 @@ export class Experience {
     delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
     this.canvas.removeAttribute("data-dust-transition");
+    this.field?.destroy();
+    this.field = undefined;
     this.materials?.destroy();
     this.materials = undefined;
     this.shader = undefined;
@@ -224,7 +245,7 @@ export class Experience {
   }
 
   private onVisibility = () => {
-    if (document.hidden) { this.stopFrame(); this.dust?.pause(); this.materials?.pause(); }
+    if (document.hidden) { this.stopFrame(); this.dust?.pause(); this.materials?.pause(); this.field?.pause(); }
     else this.requestFrame();
   };
 
@@ -327,7 +348,7 @@ export class Experience {
       this.lastGather = this.finale?.tickets.dataset.gather;
       this.updateBaseline();
     }
-    if (!this.introActive && !this.materials?.anomalyActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!this.introActive && !this.materials?.anomalyActive && !this.field?.seamActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -348,6 +369,7 @@ export class Experience {
     if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
       this.materials?.pause();
+      this.field?.pause();
       delete this.canvas.dataset.heroBackground;
       if (this.dust?.needsPaint) {
         this.clear();
@@ -370,7 +392,7 @@ export class Experience {
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
     shader.compositeUnderlay = Boolean(this.materials);
-    this.drawHeroMaterials(now);
+    this.drawHeroGround(now);
 
     if (this.reduced.matches) {
       this.replay(stillSeconds, viewport, idle);
@@ -397,25 +419,43 @@ export class Experience {
     if (!still || this.materials) this.requestFrame();
   };
 
-  private drawHeroMaterials(now: number) {
+  private drawHeroGround(now: number) {
+    const materials = this.materials;
+    if (!materials) return;
+    const raw = observer.getPointer();
+    const smooth = observer.getSnapshot();
+    const drift = { x: smooth.x - this.surface.left, y: smooth.y - this.surface.top, active: raw.active && raw.type !== "touch" };
+    const opacity = this.entry * (1 - clampUnit(this.dissolveAmount * 1.18));
+    const still = this.reduced.matches;
+    materials.drawGround(now, this.box(this.plane), this.surface, drift, opacity, still);
+    if (!still && this.dust && materials.variant !== "b" && materials.variant !== "off" && opacity > 0 && materials.glyphTexture) {
+      this.dust.drawAmbient(now, opacity, materials.glyphTexture, drift);
+    }
+  }
+
+  private drawHeroForeground = (portrait: WebGLTexture, viewport: PlaneViewport) => {
+    const now = this.lastVisualFrame;
     const materials = this.materials;
     if (!materials || !this.heading) return;
     const heading = this.box(this.heading);
     const raw = observer.getPointer();
     const smooth = observer.getSnapshot();
-    const active = raw.active && raw.type !== "touch";
-    const pointer = { x: raw.x - this.surface.left, y: raw.y - this.surface.top, active };
-    const drift = { x: smooth.x - this.surface.left, y: smooth.y - this.surface.top, active };
-    const opacity = this.entry * (1 - clampUnit(this.dissolveAmount * 1.18));
+    const pointer = { x: raw.x - this.surface.left, y: raw.y - this.surface.top, active: raw.active && raw.type !== "touch" };
     const still = this.reduced.matches;
-    materials.drawGround(now, this.box(this.plane), this.surface, drift, opacity, still);
-    if (!still && this.dust && materials.variant === "a" && opacity > 0 && materials.glyphTexture) {
-      this.dust.drawAmbient(now, opacity, materials.glyphTexture, drift);
+    const frame = this.heroFrame && this.box(this.heroFrame);
+    if (this.field && frame && this.baseline) {
+      const plane = this.box(this.plane);
+      const overFigure = raw.active && raw.x >= plane.left && raw.x <= plane.right && raw.y >= plane.top && raw.y <= plane.bottom;
+      this.field.draw({
+        now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
+        intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
+        lattice: this.box(this.baseline.field), head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
+        overFigure, portrait, viewport, word: materials.wordMask(heading, this.surface),
+      });
     }
-    const frame = this.dissolveAmount > 0 ? this.heading.closest("section") : null;
     materials.drawWord(now, heading, this.surface, pointer, this.entry, this.dissolveAmount, still,
-      !this.introActive && scrollY === 0, frame ? this.box(frame) : undefined);
-  }
+      !this.introActive && scrollY === 0, this.dissolveAmount > 0 ? frame : undefined);
+  };
 
   private sizeShader(shader: HeroShader, viewport: PlaneViewport, scale: number) {
     try {
@@ -442,6 +482,7 @@ export class Experience {
     this.stopFrame();
     const viewport = this.measure();
     shader.compositeUnderlay = false;
+    shader.beforeComposite = undefined;
     shader.resize(viewport.width, viewport.height);
     shader.reveal = reveal;
     shader.dissolve = dissolve;
@@ -465,6 +506,8 @@ export class Experience {
     this.reduced.removeEventListener("change", this.onPreference);
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
     this.canvas.removeEventListener("webglcontextrestored", this.restoreShader);
+    this.field?.destroy();
+    this.field = undefined;
     this.materials?.destroy();
     this.materials = undefined;
     this.shader?.destroy();

@@ -7,6 +7,10 @@ import { loadCanvasFont, rasterizeHeroGlyphs, type HeroGlyphs } from "./HeroGlyp
 import { canHoverWithMotion, claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
 import { getQuality, renderStats } from "@/lib/performance";
 
+export function heroHead(figure: Box) {
+  return [figure.left + figure.width * .51, figure.top + figure.height * .29] as const;
+}
+
 const sequence = ["slice", "shedding", "slice", "scan"] as const;
 const duration = { slice: 120, shedding: 2500, scan: 600 };
 type Anomaly = typeof sequence[number];
@@ -14,7 +18,7 @@ type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
 type Pointer = { x: number; y: number; active: boolean };
 type Pass = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
 
-function makePass(gl: WebGL2RenderingContext, vertex: string, fragment: string, names: string): Pass {
+export function compileMaterialPass(gl: WebGL2RenderingContext, vertex: string, fragment: string, names: string): Pass {
   const program = gl.createProgram()!;
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)!;
@@ -36,7 +40,7 @@ function makePass(gl: WebGL2RenderingContext, vertex: string, fragment: string, 
 }
 
 export class HeroMaterials {
-  readonly variant: "a" | "b" | "off";
+  readonly variant: "field" | "calm" | "a" | "b" | "off";
   private readonly canvas: HTMLCanvasElement;
   private readonly ground: Pass;
   private readonly letters: Pass;
@@ -49,16 +53,17 @@ export class HeroMaterials {
   private layoutKey = "";
   private closed = false;
   private next = Infinity;
+  private lastAnomaly = -Infinity;
   private slot = 0;
   private effect?: { kind: Anomaly; start: number; end: number; letter?: number; release: () => void };
 
   constructor(private readonly gl: WebGL2RenderingContext, private readonly heading: HTMLElement, wake: () => void) {
     this.canvas = gl.canvas as HTMLCanvasElement;
     const variant = new URLSearchParams(location.search).get("bg");
-    this.variant = variant === "b" || variant === "off" ? variant : "a";
-    this.ground = makePass(gl, quad, ground, "uSize uHead uRadius uTick uOpacity");
-    this.letters = makePass(gl, quad, lettering, "uGlyphs uSize uPointer uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan uDistance");
-    this.shed = makePass(gl, shedVert, shedFrag, "uSize uOrigin uPointer uAge uDpr");
+    this.variant = variant === "a" || variant === "b" || variant === "calm" || variant === "off" ? variant : "field";
+    this.ground = compileMaterialPass(gl, quad, ground, "uSize uHead uRadius uTick uOpacity");
+    this.letters = compileMaterialPass(gl, quad, lettering, "uGlyphs uSize uPointer uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan uDistance");
+    this.shed = compileMaterialPass(gl, shedVert, shedFrag, "uSize uOrigin uPointer uAge uDpr");
     this.texture = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -108,8 +113,9 @@ export class HeroMaterials {
     const gl = this.gl;
     const { program, uniforms: u } = this.ground;
     const { width, height } = surface;
-    const headX = figure.left + figure.width * .51 - surface.left;
-    const headY = figure.top + figure.height * .29 - surface.top;
+    const [x, y] = heroHead(figure);
+    const headX = x - surface.left;
+    const headY = y - surface.top;
     const move = pointer.active && !still ? .02 : 0;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.useProgram(program);
@@ -120,6 +126,20 @@ export class HeroMaterials {
     gl.uniform1f(u.uOpacity, opacity);
     this.submitQuad();
     if (this.canvas.dataset.heroBackground !== this.variant) this.canvas.dataset.heroBackground = this.variant;
+  }
+
+  wordMask(heading: Box, surface: Box) {
+    const glyphs = this.glyphs;
+    if (!glyphs) return;
+    const px = this.gl.drawingBufferWidth / surface.width;
+    const py = this.gl.drawingBufferHeight / surface.height;
+    const x = heading.left - surface.left - glyphs.pad;
+    const y = heading.top - surface.top - 2;
+    const rect: [number, number, number, number] = [
+      Math.round(x * px), this.gl.drawingBufferHeight - Math.round((y + glyphs.height) * py),
+      Math.round(glyphs.width * px), Math.round(glyphs.height * py),
+    ];
+    return { rect, texture: this.texture, emUv: glyphs.em / glyphs.width };
   }
 
   drawWord(now: number, heading: Box, surface: Box, pointer: Pointer, entry: number, erosion: number, still: boolean, canSchedule: boolean, frame?: Box) {
@@ -144,8 +164,7 @@ export class HeroMaterials {
         gl.drawingBufferHeight - Math.round((frame.top - surface.top + frame.height) * py),
         Math.round(frame.width * px), Math.round(frame.height * py));
     }
-    gl.viewport(Math.round(x * px), gl.drawingBufferHeight - Math.round((y + glyphs.height) * py),
-      Math.round(glyphs.width * px), Math.round(glyphs.height * py));
+    gl.viewport(...this.wordMask(heading, surface)!.rect);
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -193,20 +212,34 @@ export class HeroMaterials {
     };
     if (this.effect && (now >= this.effect.end || (this.effect.letter !== undefined && !safe(this.effect.letter)))) this.settle();
     if (this.next === Infinity) this.next = now + 6000 + Math.random() * 3000;
-    if (now < this.next || this.effect || hasActiveAnomaly()) return;
-    this.next = now + 6000 + Math.random() * 3000;
+    if (now < this.next || this.effect || !this.canClaim(now)) return;
     const kind = sequence[this.slot++ % sequence.length];
     let letter: number | undefined;
     if (kind === "slice") {
       const candidates = glyphs.letters.map((_, index) => index).filter(safe);
       letter = candidates[Math.floor(Math.random() * candidates.length)];
-      if (letter === undefined) return;
+      if (letter === undefined) {
+        this.next = now + 6000 + Math.random() * 3000;
+        return;
+      }
     }
-    const release = claimAnomaly(motionPriority.reveal, this.settle);
+    this.next = now + 6000 + Math.random() * 3000;
+    const release = this.claimTimedAnomaly(now, this.settle);
     if (!release) return;
     this.effect = { kind, start: now, end: now + duration[kind], letter, release };
     this.canvas.dataset.heroAnomaly = kind;
   }
+
+  private canClaim(now: number) {
+    return now - this.lastAnomaly >= 6000 && !hasActiveAnomaly();
+  }
+
+  claimTimedAnomaly = (now: number, settle: () => void) => {
+    if (!this.canClaim(now)) return;
+    const release = claimAnomaly(motionPriority.reveal, settle);
+    if (release) this.lastAnomaly = now;
+    return release;
+  };
 
   get glyphTexture() { return this.glyphs ? this.texture : undefined; }
 

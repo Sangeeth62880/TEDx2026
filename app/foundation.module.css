@@ -82,6 +82,20 @@ body:not(:has(canvas[data-hero-lettering])) .glyph::selection { color: var(--ink
 .frameInstruments, .subject::after { position: absolute; inset: -1px; pointer-events: none; z-index: 3; }
 body:has(canvas[data-hero-background]) .subject { border-color: transparent; }
 body:has(canvas[data-hero-background]) .subject::after { content: ""; border: 1px solid var(--hair); }
+.subject [data-field-seam-label] {
+  position: absolute;
+  z-index: 3;
+  top: 68px;
+  left: clamp(9px, calc(var(--field-lead) + 7px), calc(100% - 145px));
+  color: var(--ink);
+  font-size: 10px;
+  opacity: .5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.subject [data-field-seam-label][data-field-from-right] {
+  left: clamp(9px, calc(var(--field-lead) - 143px), calc(100% - 145px));
+}
 .frameInstruments { display: none; color: var(--ink); }
 body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameInstruments { display: block; }
 .ticksTop, .ticksRight { position: absolute; opacity: .08; }

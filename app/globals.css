@@ -124,3 +124,5 @@ body:has([data-site-header]) #hero { scroll-margin-top: var(--masthead-height); 
 }
 
 [data-tba] { color: var(--muted); font-family: var(--font-mono), monospace; }
+
+[data-field-debug] { position: fixed; z-index: 10; inset: 82px auto auto 12px; margin: 0; padding: 10px; background: var(--bg); color: var(--ink); font: 11px/1.45 var(--font-mono), monospace; border: 1px solid var(--hair); pointer-events: none; }

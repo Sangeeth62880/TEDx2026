@@ -356,8 +356,7 @@ export class DustDirector {
 
   drawAmbient(now: number, opacity: number, fallback: WebGLTexture, pointer: { x: number; y: number; active: boolean }) {
     const gl = this.gl;
-    const tier = getQuality().name;
-    const count = tier === "HIGH" ? 720 : 504;
+    const count = 300;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.useProgram(this.program);
     gl.bindVertexArray(this.vao);

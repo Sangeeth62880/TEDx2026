@@ -186,3 +186,10 @@ Variant A is the default. Its sparse depth field gives the near-black area scale
 The root canvas draws the ground, dust, and native-DPR Anybody mask before the portrait composite. The approved figure programs and placement stay in use, and the DOM heading supplies the original layout and selectable text. [Before](critiques/hero-material/before.webp) · [After](critiques/hero-material/rest.webp)
 Slice shift keeps its 120 ms hold. It alternates with scan and shedding slots under the shared anomaly lock, with at least six seconds between starts. The lower letter contours seed the scroll into the About lattice.
 The first pass exceeded the frame budget at p95. The final pass packs coverage and edge depth into one texture read, uses 504 ambient points below High, and reuses the settled touch portrait passes. [Measurements and critique](critiques/hero-material.md)
+
+## Attention Field
+
+The field uses one instanced draw after the ground and before the lettering and portrait. The existing glyph and warped portrait masks protect their translucent pixels. Calm retains the existing ground treatment and 300 ambient particles, while off retains grain and vignette.
+The defaults are 0.22 head clearance, 0.20 observer radius, 0.06 seam width, 0.12 opacity, and nominal 6–22 px strokes with a gap between neighboring marks. The ramp samples off-white #EDECE7 and red #E02D2D at low reflectance. `?bg=field&fieldDebug` exposes the uniforms.
+The loader starts twelve boot steps at nav drop. Jitter updates at 8 fps. The 1.2 s seam moves in twelve steps and waits for the shared anomaly lock, the six-second interval, and a clear figure.
+High uses the 80×45 performance fallback after the 96×54 test. Mid is 64×36 and is the mobile starting tier. Low is 40×22 with the seam disabled. T1 registers representative marks to the actual About cells, which handles the non-integer tier ratios. [Captures and measurements](critiques/hero-field.md)

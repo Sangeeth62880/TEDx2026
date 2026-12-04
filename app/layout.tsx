@@ -15,11 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: `if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}` }} />
-        <style>{`html{background:#0E0D0F;scrollbar-gutter:stable}
+  // Parse the guard before the page body. Keeping the payload opaque lets
+  // React recover the layout without mounting a client-side script element.
+  const guard = `<style>html{background:#0E0D0F;scrollbar-gutter:stable}
           html[data-loading]{overflow:hidden}
           [data-boot-overlay]{display:none}
           html[data-loading]:not([data-calibration-running]) [data-boot-overlay]{display:grid;position:fixed;inset:0;z-index:9999;background:#0E0D0F;align-items:end;padding:0 var(--gutter,24px) 2.9rem;color:#aaa8a5}
@@ -27,13 +25,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           html[data-loading] [data-reveal]{opacity:0}
           html[data-loading]:not([data-calibration-running]) canvas[data-hero-canvas]{opacity:0}
           html[data-loading]:not([data-calibration-running]) .calibration{visibility:hidden}
-        `}</style>
-        <noscript><style>{`html[data-loading] main,html[data-loading] header{visibility:visible!important}
+        </style>
+    <script>if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}</script>
+    <noscript><style>html[data-loading] main,html[data-loading] header{visibility:visible!important}
           [data-boot-overlay]{display:none!important}
           html[data-loading] [data-reveal]{opacity:1!important}
-        `}</style></noscript>
-      </head>
+        </style></noscript>`;
+  return (
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
+        <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
         <div data-boot-overlay className="label">{siteCopy.calibrating}</div>
         {children}<PersistentStage className={styles.canvas} />
       </body>

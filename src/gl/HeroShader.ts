@@ -76,6 +76,7 @@ export class HeroShader {
   };
 
   compositeUnderlay = false;
+  beforeComposite?: (portrait: WebGLTexture, viewport: PlaneViewport) => void;
   reveal = 1;
   dissolve = 0;
   arrivalMap?: WebGLTexture;
@@ -333,6 +334,7 @@ export class HeroShader {
     const gl = this.gl;
     // Pass 3: Dither and film grain, registered in the shared canvas by default
     gl.bindFramebuffer(gl.FRAMEBUFFER, output);
+    if (!output) this.beforeComposite?.(this.fboB.tex, viewport);
     gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
     gl.useProgram(this.progDither);
     gl.activeTexture(gl.TEXTURE0);

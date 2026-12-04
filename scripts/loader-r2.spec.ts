@@ -12,7 +12,7 @@ type FlightPoint = { time: number; paintMs: number; coverage: number; redness: n
 test.use({ launchOptions: { args: flags, ignoreDefaultArgs: ["--disable-back-forward-cache"] } });
 test.beforeEach(({}, info) => test.skip(info.project.name !== "1440", "CDP profiles run once at the desktop reference width."));
 
-async function screencast(client: CDPSession, action: () => Promise<void>, format: "png" | "jpeg" = "png",
+async function screencast(client: CDPSession, action: (frames: readonly Frame[]) => Promise<void>, format: "png" | "jpeg" = "png",
   size = { width: 720, height: 450 }) {
   const frames: Frame[] = [];
   const listener = ({ data, metadata, sessionId }: { data: string; metadata: { timestamp?: number }; sessionId: number }) => {
@@ -22,7 +22,7 @@ async function screencast(client: CDPSession, action: () => Promise<void>, forma
   client.on("Page.screencastFrame", listener);
   await client.send("Page.startScreencast", { format, quality: 90, maxWidth: size.width, maxHeight: size.height, everyNthFrame: 1 });
   try {
-    await action();
+    await action(frames);
   } finally {
     await client.send("Page.stopScreencast");
     client.off("Page.screencastFrame", listener);
@@ -47,14 +47,14 @@ async function measure(page: Page) {
       timeOrigin: performance.timeOrigin, paint: mark("first-contentful-paint"),
       visible: mark("calibration:visible"), nav: mark("calibration:nav-drop"), end: mark("calibration:released"),
       plane: rect("#hero-plane"), title: rect("#theme"), viewport: { width: innerWidth, height: innerHeight },
-      probe: (window as unknown as { flashProbe: { pageBeforeHandoff: number; checked: number; initial?: Rect; persisted: boolean; releases: number; earlyHeroDraws: number } }).flashProbe,
+      probe: (window as unknown as { flashProbe: { pageBeforeHandoff: number; checked: number; initial?: Rect; persisted: boolean; releases: number; earlyHeroDraws: number; earlyFieldDraws: number; firstFieldDraw: number } }).flashProbe,
     };
   });
 }
 
 async function installProbe(page: Page) {
   await page.addInitScript(() => {
-    const probe = { pageBeforeHandoff: 0, checked: 0, initial: undefined as Rect | undefined, persisted: false, releases: 0, earlyHeroDraws: 0 };
+    const probe = { pageBeforeHandoff: 0, checked: 0, initial: undefined as Rect | undefined, persisted: false, releases: 0, earlyHeroDraws: 0, earlyFieldDraws: 0, firstFieldDraw: 0 };
     const marker: [number, number, number] = [5, 110 + Math.floor(Math.random() * 120), 30 + Math.floor(Math.random() * 180)];
     Object.assign(window, { flashProbe: probe, flashMarker: marker });
     // CDP can deliver the previous document's last surface after a reload
@@ -68,6 +68,7 @@ async function installProbe(page: Page) {
     const locate = gl.getUniformLocation;
     const uniform = gl.uniform1f;
     const draw = gl.drawArrays;
+    const drawField = gl.drawArraysInstanced;
     const screen = new WeakMap<WebGL2RenderingContext, boolean>();
     const reveal = new WeakMap<WebGL2RenderingContext, number>();
     const locations = new WeakSet<WebGLUniformLocation>();
@@ -90,6 +91,14 @@ async function installProbe(page: Page) {
         if (start !== undefined && performance.now() - start < 4890) probe.earlyHeroDraws++;
       }
       draw.call(this, mode, first, count);
+    };
+    gl.drawArraysInstanced = function (mode, first, count, instances) {
+      if (screen.get(this) && this.canvas instanceof HTMLCanvasElement && this.canvas.hasAttribute("data-hero-canvas")) {
+        const nav = performance.getEntriesByName("calibration:nav-drop").at(-1)?.startTime;
+        if (nav === undefined) probe.earlyFieldDraws++;
+        probe.firstFieldDraw ||= performance.now();
+      }
+      drawField.call(this, mode, first, count, instances);
     };
     addEventListener("pageshow", event => { probe.persisted = event.persisted; });
     let stopped = false;
@@ -212,6 +221,33 @@ test("paint-by-paint startup profiles and real timing", async ({ page }) => {
   }
 });
 
+test("Attention Field draws only after the nav drop", async ({ page }) => {
+  await mkdir(out, { recursive: true });
+  await installProbe(page);
+  const cdp = await page.context().newCDPSession(page);
+  let recorded: Awaited<ReturnType<typeof measure>> | undefined;
+  const frames = await screencast(cdp, async captured => {
+    await page.goto("/?bg=field&quality=mid");
+    await expect(page.locator("canvas[data-attention-field]")).toHaveCount(1, { timeout: 20_000 });
+    recorded = await measure(page);
+    await expect.poll(() => captured.at(-1)?.timestamp ?? 0).toBeGreaterThanOrEqual(
+      recorded.timeOrigin + recorded.probe.firstFieldDraw,
+    );
+  });
+  const m = recorded!;
+  const ownFrames = await documentFrames(frames, m.marker);
+  const protectedFrames = ownFrames.filter(frame => frame.timestamp < m.timeOrigin + m.nav);
+  expect(protectedFrames.length).toBeGreaterThan(0);
+  expect(m.probe.earlyFieldDraws).toBe(0);
+  expect(m.probe.firstFieldDraw).toBeGreaterThanOrEqual(m.nav);
+  const flash = await flashPixels(protectedFrames, m);
+  expect(flash.redBeforeDust + flash.titleWhites).toBe(0);
+  await writeFile(join(out, "attention-field-handoff.json"), JSON.stringify({
+    frames: ownFrames.length, protectedFrames: protectedFrames.length,
+    firstDrawAfterNavMs: m.probe.firstFieldDraw - m.nav, earlyFieldDraws: m.probe.earlyFieldDraws, ...flash,
+  }, null, 2));
+});
+
 test("client navigation never replays and real history restores safely", async ({ page }) => {
   test.setTimeout(45_000);
   await installProbe(page);
@@ -317,7 +353,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
   });
   const client = await page.context().newCDPSession(page);
   let measured: Awaited<ReturnType<typeof measure>> | undefined;
-  const frames = await screencast(client, async () => {
+  const frames = await screencast(client, async captured => {
     await page.goto("/?quality=high");
     measured = await measure(page);
     await page.waitForFunction(() => performance.now() -
@@ -328,6 +364,10 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
       document.adoptedStyleSheets.at(-1)!.insertRule("html::after{transform:translateX(2px)}");
       for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
     });
+    // RAF settles before CDP delivers the final screenshot under load.
+    await expect.poll(() => captured.at(-1)?.timestamp ?? 0).toBeGreaterThanOrEqual(
+      measured!.timeOrigin + measured!.visible + 6500,
+    );
   }, "jpeg");
   const m = measured!;
   const offset = m.timeOrigin + m.visible;

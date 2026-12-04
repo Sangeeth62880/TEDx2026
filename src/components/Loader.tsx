@@ -179,6 +179,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         pageRevealed = true;
         delete html.dataset.loading;
         performance.mark("calibration:nav-drop");
+        stage?.beginAttentionField(now);
         if (!still) wakeAt(cutAt === undefined ? began + fullDuration * 1000 / rate : cutAt + 900);
       }
       showCounter(100 * clamp(still ? t / 1.2 : (t - preRoll) / (3 - preRoll)));

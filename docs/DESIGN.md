@@ -179,3 +179,10 @@ The guard releases with the nav and title at 6.2 seconds. Returning through the 
 Chrome's extension-driven hydration recovery could replace the page root and discard the loader's entry attribute.
 The blocking bootstrap now records the document load independently of the DOM. The home stage restores the guard before paint while that entry is pending.
 The hero and timeline retain their existing code paths. [Diagnosis and regression evidence](critiques/loader-hydration.md)
+
+## Hero atmosphere and lettering
+
+Variant A is the default. Its sparse depth field gives the near-black area scale at 1440 and 390, while B reads flatter and off isolates the grain and vignette. [A](critiques/hero-material/rest.webp) · [B](critiques/hero-material/background-b.webp) · [Off](critiques/hero-material/background-off.webp)
+The root canvas draws the ground, dust, and native-DPR Anybody mask before the portrait composite. The approved figure programs and placement stay in use, and the DOM heading supplies the original layout and selectable text. [Before](critiques/hero-material/before.webp) · [After](critiques/hero-material/rest.webp)
+Slice shift keeps its 120 ms hold. It alternates with scan and shedding slots under the shared anomaly lock, with at least six seconds between starts. The lower letter contours seed the scroll into the About lattice.
+The first pass exceeded the frame budget at p95. The final pass packs coverage and edge depth into one texture read, uses 504 ambient points below High, and reuses the settled touch portrait passes. [Measurements and critique](critiques/hero-material.md)

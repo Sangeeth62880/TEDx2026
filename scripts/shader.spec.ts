@@ -265,6 +265,7 @@ test.describe("P2 hero shader", () => {
     await page.setViewportSize({ width: 800, height: 550 });
     await page.goto("/");
     const canvas = page.locator("canvas[data-hero-ready]");
+    await page.waitForFunction(() => performance.getEntriesByName("calibration:released").length > 0, null, { timeout: 20_000 });
     await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
     await expect(canvas).toHaveAttribute("data-rendered-dissolve", "0");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800);
@@ -296,6 +297,25 @@ test.describe("P2 hero shader", () => {
 
   test("the shared canvas occludes the last letters above the hero frame", async ({ page }) => {
     await mkdir(output, { recursive: true });
+    await page.addInitScript(() => {
+      const dissolve = new WeakSet<WebGLUniformLocation>();
+      const prototype = WebGL2RenderingContext.prototype;
+      const getLocation = prototype.getUniformLocation;
+      const upload = prototype.uniform1f;
+      prototype.getUniformLocation = function (program, name) {
+        const location = getLocation.call(this, program, name);
+        if (location && name === "uDissolve") dissolve.add(location);
+        return location;
+      };
+      prototype.uniform1f = function (location, value) {
+        const canvas = this.canvas as HTMLCanvasElement;
+        if (location && dissolve.has(location) && canvas.hasAttribute("data-test-hide-portrait")) {
+          value = 1;
+          canvas.dataset.testPortraitHidden = "";
+        }
+        upload.call(this, location, value);
+      };
+    });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 15_000 });
@@ -306,7 +326,20 @@ test.describe("P2 hero shader", () => {
     await page.evaluate(() => document.fonts.ready);
 
     const withFigure = await page.screenshot({ path: join(output, "overlap-1440.png") });
-    const titleOnly = await page.screenshot({ style: "canvas { visibility: hidden }" });
+    await expect(title).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+    const selected = await title.evaluate(heading => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return range.toString();
+    });
+    expect(selected).toBe("ANOMALY");
+    const canvas = page.locator("[data-hero-canvas]");
+    await canvas.evaluate(stage => {
+      stage.setAttribute("data-test-hide-portrait", "");
+      window.dispatchEvent(new Event("resize"));
+    });
+    await expect(canvas).toHaveAttribute("data-test-portrait-hidden", "");
+    const titleOnly = await page.screenshot({ path: join(output, "overlap-title-only.png") });
     const a = await rgb(titleOnly);
     const b = await rgb(withFigure);
     const viewport = page.viewportSize()!;
@@ -317,12 +350,12 @@ test.describe("P2 hero shader", () => {
       for (let y = Math.ceil(rect.y); y < rect.y + rect.height; y++) {
         for (let x = Math.ceil(rect.x); x < rect.x + rect.width; x++) {
           const offset = (y * viewport.width + x) * 3;
-          if (a[offset] >= 230 && a[offset + 1] >= 230 && a[offset + 2] >= 220 && b[offset + 1] < 190) occluded++;
+          if (a[offset + 1] > 190 && b[offset + 1] < 173) occluded++;
         }
       }
       overlaps.push(occluded);
     }
-    expect(overlaps.slice(0, 3).every(value => value === 0)).toBe(true);
+    expect(overlaps.slice(0, 3)).toEqual([0, 0, 0]);
     expect(overlaps.slice(-3).filter(value => value > 100).length).toBeGreaterThanOrEqual(2);
     await writeFile(join(output, "overlap.json"), JSON.stringify({ occludedInkPixelsPerLetter: overlaps }) + "\n");
   });

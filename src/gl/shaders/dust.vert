@@ -9,6 +9,7 @@ layout(location=5) in float aLogoRed;
 layout(location=6) in vec3 aFigure;
 layout(location=7) in vec2 aFigureUV;
 layout(location=8) in float aArrival;
+uniform float uHeroAmbient;
 uniform float uFlight, uFlightProgress, uFlightTravel;
 uniform vec4 uBorderRect, uSkipRect;
 uniform float uSkip;
@@ -29,6 +30,22 @@ vec3 curlNoise(vec3 p) {
   return .5*vec3(cos(p.x+p.y)-cos(p.z+p.x), cos(p.y+p.z)-cos(p.x+p.y), cos(p.z+p.x)-cos(p.y+p.z));
 }
 void main(){
+  if (uHeroAmbient > 0.) {
+    float index = float(gl_VertexID);
+    float layer = mod(index, 3.);
+    float parallax = mix(.3, 1., layer * .5);
+    vec2 anchor = fract(vec2(index * .61803399, index * .75487767));
+    vec2 shift = (uMouse / uSize) * .055 * parallax;
+    vec2 p = fract(anchor - shift - vec2(0., uTime * mix(.003, .009, layer * .5))) * uSize;
+    float lens = uObserver * (1. - smoothstep(0., 150., length(p - uMouse - uSize * .5)));
+    float alpha = (.12 + .11 * fract(aSeed * 1.37)) * parallax * (1. + .08 * lens);
+    gl_Position = vec4(p / uSize * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
+    gl_PointSize = (1.15 + .75 * parallax + fract(aSeed) * .32) * uDpr;
+    vColor = vec4(.71,.68,.65, alpha * uHeroAmbient);
+    vCross = vFigureUV = vec2(0.);
+    vFlightMix = vTail = 0.;
+    return;
+  }
   vec3 start = vec3(aFrom.xy*uFromRect.zw+uFromRect.xy,aFrom.z);
   vec3 end = vec3(aTo.xy*uToRect.zw+uToRect.xy,aTo.z);
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);

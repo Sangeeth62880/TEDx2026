@@ -924,6 +924,7 @@ export const siteCopy = {
   archiveName: "ARCHIVE",
   aboutFacts: ["INDEPENDENT TEDx EVENT", "COCHIN UNIVERSITY OF SCIENCE AND TECHNOLOGY", "KOCHI, INDIA"],
   subject: "SUBJECT 00",
+  subjectFrame: "SUBJECT 00 / UNRESOLVED",
   about: "About TEDxCUSAT",
   button: "Tickets",
   date: "Date",

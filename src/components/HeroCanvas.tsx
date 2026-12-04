@@ -73,7 +73,7 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
     const start = async () => {
       const { Experience } = await startupRenderer ?? await import("@/gl/Experience");
       if (disposed) return;
-      instance = new Experience(element, plane);
+      instance = new Experience(element, plane, debug ? undefined : document.getElementById("theme")!);
       instance.dissolve = dissolve.current.value;
       instance.onUnavailable = () => { if (!disposed) setFailed(true); };
       if (!debug) instance.baseline = {

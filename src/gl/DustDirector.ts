@@ -166,11 +166,35 @@ export class DustDirector {
     this.activeGrid = "";
   }
 
+  seedHeroLetterDust(edges: Float32Array, heading: Pick<DOMRect, "left" | "top">) {
+    if (!edges.length) return;
+    const figure = this.targets.get("figure")!;
+    const rect = figure.rect();
+    const left = heading.left - (rect[0] - rect[2] / 2 + innerWidth / 2);
+    const top = heading.top - (rect[1] - rect[3] / 2 + innerHeight / 2);
+    const points = figure.points.slice();
+    const { cols, rows } = latticeGrid(innerWidth < 768);
+    const { col, row } = anomalyCell(cols, rows);
+    const marks = cols * rows;
+    const count = Math.min(edges.length / 2, Math.floor(marks * .55));
+    for (let i = 0; i < count; i++) {
+      const index = Math.floor(i * marks / count);
+      if (index === row * cols + col) continue;
+      const edge = 2 * Math.floor(i * (edges.length / 2) / count);
+      points[3 * index] = (edges[edge] + left) / rect[2] - .5;
+      points[3 * index + 1] = (edges[edge + 1] + top) / rect[3] - .5;
+      points[3 * index + 2] = 0;
+    }
+    this.targets.set("heroExit", { ...figure, points });
+    this.delays.clear();
+    if (this.activeGrid === "lattice") this.activeGrid = "";
+  }
+
   scrollBaseline(erosion: number, collapse: number, visibility: number) {
     const grid = collapse > 0 ? "ruler" : "lattice";
     this.baselineProgress = grid === "ruler" ? collapse : erosion;
     if (grid !== this.activeGrid) {
-      this.scrub(grid === "ruler" ? "lattice" : "figure", grid, () => this.baselineProgress, "edge");
+      this.scrub(grid === "ruler" ? "lattice" : this.targets.has("heroExit") ? "heroExit" : "figure", grid, () => this.baselineProgress, "edge");
       this.activeGrid = grid;
     }
     this.opacity = grid === "ruler" ? visibility : Math.min(1, erosion * 16);
@@ -269,7 +293,7 @@ export class DustDirector {
     let delays = this.delays.get(key);
     if (!delays) {
       delays = new Float32Array(this.capacity);
-      const erosion = from === "figure" && to === "lattice";
+      const erosion = (from === "figure" || from === "heroExit") && to === "lattice";
       const radial = !erosion && to !== "ruler" && (delayBy === "center" || (delayBy === "edge" && !b.edge));
       let radius = 1;
       if (radial) {
@@ -328,6 +352,32 @@ export class DustDirector {
     return this.bursts.length > 0 || (this.opacity > 0 &&
       (this.activeGrid === "lattice" || (this.finaleStage === "gather" && this.finaleProgress < 1) ||
         (this.finaleStage === "restore" && (this.finaleProgress < 1 || performance.now() - this.riseAt < 800))));
+  }
+
+  drawAmbient(now: number, opacity: number, fallback: WebGLTexture, pointer: { x: number; y: number; active: boolean }) {
+    const gl = this.gl;
+    const tier = getQuality().name;
+    const count = tier === "HIGH" ? 720 : 504;
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
+    gl.uniform2f(this.location("uMouse"), pointer.active ? pointer.x - innerWidth / 2 : 0, pointer.active ? pointer.y - innerHeight / 2 : 0);
+    this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
+    this.scalar("uHeroAmbient", opacity);
+    this.scalar("uTime", now / 1000);
+    this.scalar("uObserver", Number(pointer.active));
+    this.scalar("uFlight", 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, fallback);
+    gl.uniform1i(this.location("uFigureRT"), 0);
+    gl.uniform1i(this.location("uArrivalMap"), 0);
+    this.submit(count);
+    this.scalar("uHeroAmbient", 0);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
   }
 
   draw(now: number) {

@@ -50,6 +50,7 @@ export class HeroShader {
   private readonly locations = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private fboA?: Target;
   private fboB?: Target;
+  private portraitCached = false;
 
   private depthMX = 0.5;
   private depthMY = 0.5;
@@ -74,6 +75,7 @@ export class HeroShader {
     glowCenterY: 0.58,
   };
 
+  compositeUnderlay = false;
   reveal = 1;
   dissolve = 0;
   arrivalMap?: WebGLTexture;
@@ -190,6 +192,7 @@ export class HeroShader {
 
   resize(width: number, height: number) {
     if (this.fboA?.w === width && this.fboA.h === height) return;
+    this.portraitCached = false;
     this.deleteFBO(this.fboA);
     this.deleteFBO(this.fboB);
     this.fboA = this.createFBO(width, height);
@@ -222,6 +225,7 @@ export class HeroShader {
   }
 
   resetClock() {
+    this.portraitCached = false;
     this.lastNow = this.fbmAccTime = this.ditherAccTime = this.hoverAmount = 0;
     this.depthMX = this.depthMY = this.fbmMX = this.fbmMY = 0.5;
   }
@@ -314,6 +318,19 @@ export class HeroShader {
     gl.uniform1f(this.u(this.progFBM, "uFbmMouseFollow"), this.config.fbmMouseFollow);
     this.drawQuad();
 
+    this.portraitCached = true;
+    this.drawComposite(viewport, output);
+  }
+
+  drawRestingPortrait(viewport: PlaneViewport) {
+    if (!this.portraitCached) return false;
+    this.drawComposite(viewport, null);
+    return true;
+  }
+
+  private drawComposite(viewport: PlaneViewport, output: WebGLFramebuffer | null) {
+    if (!this.fboA || !this.fboB) return;
+    const gl = this.gl;
     // Pass 3: Dither and film grain, registered in the shared canvas by default
     gl.bindFramebuffer(gl.FRAMEBUFFER, output);
     gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -329,7 +346,12 @@ export class HeroShader {
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
     gl.uniform1i(this.u(this.progDither, "uArrivalMap"), 2);
     gl.uniform1i(this.u(this.progDither, "uRevealMode"), Number(Boolean(this.arrivalMap)));
+    if (this.compositeUnderlay) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
     this.drawQuad();
+    if (this.compositeUnderlay) gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);
   }
 

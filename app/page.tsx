@@ -31,6 +31,7 @@ export default async function Home({
   const statusPreview = process.env.NODE_ENV === "development" &&
     (params.status === "soon" || params.status === "open" || params.status === "soldout") ? params.status as EventStatus : undefined;
   const { event } = content;
+  const title = tba(event.title);
 
   return <>
     <SiteHeader />
@@ -39,10 +40,16 @@ export default async function Home({
       <div className={styles.page}>
         <section id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
-            <span>{siteCopy.theme} {event.title}</span>
+            <span>{siteCopy.theme} {title}</span>
             <span>{siteCopy.date.toUpperCase()} {tba(event.date)}</span>
             {event.venue !== TODO && <span>{tba(event.venue)}</span>}
           </p>
+          <div className={styles.frameInstruments} aria-hidden="true">
+            <i className={styles.frameCross} /><i className={styles.frameCross} />
+            <i className={styles.frameCross} /><i className={styles.frameCross} />
+            <div className={styles.ticksTop} /><div className={styles.ticksRight} />
+            <span className={`label ${styles.frameLabel}`}>{siteCopy.subjectFrame}</span>
+          </div>
           <div id="hero-plane" className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>
               <picture>
@@ -54,7 +61,7 @@ export default async function Home({
           </div>
           <span className={styles.sr} id="hero-artwork">{siteCopy.heroArtwork}</span>
           <div className={styles.registration}>
-            <HeroHeadline title={event.title} />
+            <HeroHeadline title={title} />
             <div className={styles.explore}>
               <TextLink href="#speakers">{siteCopy.exploreSpeakers}</TextLink>
             </div>

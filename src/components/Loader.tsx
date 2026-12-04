@@ -171,6 +171,10 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       element.toggleAttribute("data-slice", !still && cutAt === undefined && t >= 3.5 && t < 3.6);
       const pageProgress = still ? reveal : motion.page;
       html.style.setProperty("--entry", String(pageProgress));
+      if (stage && stage.entry !== pageProgress) {
+        stage.entry = pageProgress;
+        stage.requestFrame();
+      }
       if (!pageRevealed && (still ? reveal > 0 : cutAt === undefined ? t >= handoffAt : skipTime >= .7)) {
         pageRevealed = true;
         delete html.dataset.loading;
@@ -225,6 +229,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       releasePage();
       if (stage) {
         stage.introActive = false;
+        stage.entry = 1;
         stage.reveal = 1;
         stage.requestFrame();
       }

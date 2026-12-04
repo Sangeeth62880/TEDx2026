@@ -1,4 +1,5 @@
 import { preload } from "react-dom";
+import { DustImage } from "@/components/DustImage";
 import { Finale } from "@/components/Finale";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Team } from "@/components/Team";
@@ -52,11 +53,9 @@ export default async function Home({
           </div>
           <div id="hero-plane" className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>
-              <picture>
-                <source media="(max-width: 47.99rem)" srcSet={artwork.subject.mobile} />
-                <img src={artwork.subject.src} width={artwork.subject.width} height={artwork.subject.height}
-                  fetchPriority="high" alt="" />
-              </picture>
+              <DustImage fallback={artwork.subject.src} mobileSource={artwork.subject.mobile} transition="native"
+                aspect={artwork.subject.width / artwork.subject.height} nativeWidth={artwork.subject.width}
+                imageProps={{ fetchPriority: "high", loading: "eager", alt: "" }} />
             </div>
           </div>
           <span className={styles.sr} id="hero-artwork">{siteCopy.heroArtwork}</span>

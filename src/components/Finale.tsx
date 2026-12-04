@@ -20,17 +20,15 @@ const merchandise = content.merch;
 
 function Specimen({ item, index, count }: { item: MerchItem; index: number; count: number }) {
   const [alternateVisible, setAlternateVisible] = useState(false);
-  const [photo, alternate] = item.images;
-  const sizes = "(max-width: 47.99rem) 100vw, 50vw";
+  const alternate = item.images[1];
   return <figure>
     <a href={item.url} aria-label={`${item.name} · ${siteCopy.viewDetails}`} data-cursor="media" data-cursor-label={siteCopy.view}
       className={styles.specimenLink}
       onPointerEnter={event => { if (event.pointerType !== "touch") setAlternateVisible(true); }}
       onPointerLeave={() => setAlternateVisible(false)} onFocus={() => setAlternateVisible(true)} onBlur={() => setAlternateVisible(false)}>
       <div className={styles.media}>
-        <DustImage photo={photo} fit="contain" className={styles.productImage} imageProps={{ sizes }} />
-        {alternate && <DustImage photo={alternate} fit="contain" className={styles.productImage}
-          transition="interaction" active={alternateVisible} imageProps={{ sizes, alt: "" }} />}
+        <DustImage photos={item.images} index={alternate && alternateVisible ? 1 : 0} fit="contain"
+          transition="interaction" className={styles.productImage} />
       </div>
     </a>
     <figcaption className={styles.caption}>
@@ -203,7 +201,8 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
     <div className={styles.scanline} ref={scanline} hidden aria-hidden="true" />
     <section id="tickets" ref={tickets} tabIndex={-1} className={styles.tickets} aria-labelledby="tickets-heading"
       data-hud-index="07" data-hud-name={siteCopy.resolve} data-ticket-status={status}>
-      <img className={styles.stillFigure} src={artwork.hero.portrait} width={artwork.subject.width} height={artwork.subject.height} loading="lazy" decoding="async" alt="" aria-hidden="true" />
+      <DustImage className={styles.stillFigure} fallback={artwork.hero.portrait} transition="native" fit="contain"
+        aspect={artwork.subject.width / artwork.subject.height} nativeWidth={artwork.subject.width} />
       <div className={styles.booking}>
         <h2 className={styles.sr} id="tickets-heading">{siteCopy.navigation.tickets}</h2>
         <dl className={`label ${styles.metadata}`}>

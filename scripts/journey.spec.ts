@@ -56,6 +56,10 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
       await view.click();
       const sheet = page.getByRole("dialog");
       await expect(sheet).toBeVisible();
+      if (!mobile) {
+        await expect(sheet.locator("[data-dust-painted]").first()).toBeVisible();
+        await expect(page.locator("body > canvas:popover-open[data-media-painted]")).toHaveCount(1);
+      }
       await page.keyboard.press("Tab");
       await expect(sheet.getByRole("button")).toBeFocused();
       await expect(page.locator("html")).toHaveCSS("overflow","hidden");
@@ -70,29 +74,17 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
   if (mobile) return;
   await page.evaluate(y=>window.scrollTo(0,y),start+height*4*3/8);
   await page.waitForTimeout(800);
-  const tile = journey.locator('[data-frame="2022"] [data-archive-photo]');
-  await page.evaluate(()=>window.scrollBy(0,85));
-  const fast = await tile.locator("[data-archive-smear]").evaluate(async node=>{
-    const el = node as HTMLCanvasElement;
-    const deadline=performance.now()+2000;
-    while(el.hidden && performance.now()<deadline) await new Promise(requestAnimationFrame);
-    return el.hidden ? null : el.toDataURL();
+  const tile = journey.locator('[data-frame="2022"] [data-dust-image]');
+  await expect(tile).toHaveAttribute("data-dust-painted", "");
+  const fast = await tile.evaluate(async node => {
+    window.scrollBy(0, 85);
+    const windowNode = node.closest<HTMLElement>("[data-dust-clip]")!;
+    const deadline = performance.now() + 2000;
+    while (Number(windowNode.dataset.dustSmear) === 0 && performance.now() < deadline) await new Promise(requestAnimationFrame);
+    return Number(windowNode.dataset.dustSmear);
   });
-  expect(fast).toBeTruthy();
-  await writeFile(join(dir,"fast.png"),Buffer.from(fast!.split(",")[1],"base64"));
-  await expect(tile.locator("[data-archive-smear]")).toBeHidden();
-  const rest = await tile.evaluate(el => {
-    const image = el.querySelector("img")!;
-    const smear = el.querySelector<HTMLCanvasElement>("[data-archive-smear]")!;
-    const copy = document.createElement("canvas");
-    copy.width = smear.width;
-    copy.height = smear.height;
-    const scale = Math.max(copy.width / image.naturalWidth, copy.height / image.naturalHeight);
-    const width = scale * image.naturalWidth;
-    const height = scale * image.naturalHeight;
-    copy.getContext("2d")!.drawImage(image, (copy.width - width) / 2, (copy.height - height) / 2, width, height);
-    return copy.toDataURL();
-  });
-  expect(rest).not.toBe(fast);
-  await writeFile(join(dir,"rest.png"),Buffer.from(rest.split(",")[1],"base64"));
+  expect(fast).toBeGreaterThan(0);
+  await expect(journey.locator("[data-dust-clip]")).toHaveAttribute("data-dust-smear", "0");
+  await expect(journey.locator("[data-archive-smear]")).toHaveCount(0);
+  await page.screenshot({ path: join(dir, "rest.png") });
 });

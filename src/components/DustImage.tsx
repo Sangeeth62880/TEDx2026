@@ -1,170 +1,113 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type RefObject } from "react";
 import { type LocalPhoto } from "@/content/content";
-import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
-import { nextFrame } from "@/lib/scroll";
+import { createDustImage, imageMedia } from "@/gl/DustImage";
+import { motionPriority, useReducedMotion } from "@/lib/motion";
 import styles from "./dust-image.module.css";
 
-const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const sourceSet = (base: string, format: string) =>
-  [640, 1280, 2000].map(width => `${base}-${width}.${format} ${width}w`).join(", ");
+type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "onError" | "fetchPriority">;
+export type DustImageControl = ReturnType<typeof createDustImage>;
 
-type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "sizes" | "onError">;
-
-export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit, controlled }: {
+export function DustImage({ photo, photos, index = 0, className, imageProps, fallback, active = true, transition = "viewport",
+  fit = "cover", onExit, control, aspect, crossfade = false, mobileSource, nativeWidth, scrub, brand = false }: {
   photo?: LocalPhoto;
+  photos?: readonly (LocalPhoto | undefined)[];
+  index?: number;
   className?: string;
   imageProps?: ImageProps;
   fallback?: string;
   active?: boolean;
-  transition?: "viewport" | "interaction";
+  transition?: "viewport" | "interaction" | "static" | "native";
   fit?: "cover" | "contain";
   onExit?: () => void;
-  controlled?: RefObject<((value: number) => void) | null>;
+  control?: RefObject<DustImageControl | null>;
+  aspect?: number;
+  crossfade?: boolean;
+  mobileSource?: string;
+  nativeWidth?: number;
+  scrub?: RefObject<((value: number) => void) | null>;
+  brand?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const dom = useRef<HTMLImageElement>(null);
-  const layer = useRef<HTMLCanvasElement>(null);
-  const progress = useRef(controlled || transition === "interaction" ? 0 : 1);
-  const entered = useRef(false);
+  const api = useRef<DustImageControl | null>(null);
   const exit = useRef(onExit);
+  const list = useMemo(() => photos ?? [photo], [photo, photos]);
+  const sources = useMemo(() => list.map(item => item ?? fallback), [list, fallback]);
+  const [pair, setPair] = useState([index, index]);
+  const [side, setSide] = useState<"a" | "b">("b");
+  const [failed, setFailed] = useState<string>();
   const reduced = useReducedMotion();
-  const [failed, setFailed] = useState(false);
-  const current = failed ? undefined : photo;
+  const ratio = aspect ?? (photo ? photo.width / photo.height : .8);
   useEffect(() => { exit.current = onExit; }, [onExit]);
 
   useEffect(() => {
-    const host = root.current!, image = dom.current!, canvas = layer.current!;
-    const target = active ? 1 : 0;
-    let frame: (() => void) | undefined;
-    let observer: IntersectionObserver | undefined;
-    let stopped = false;
-    let release: (() => void) | undefined;
-    const show = () => {
-      progress.current = target;
-      host.dataset.resolve = String(target);
-      host.dataset.imageVisible = String(active);
-      canvas.hidden = true;
-      release?.();
-      release = undefined;
-      if (!active) exit.current?.();
-    };
-
-    function showWithoutCanvas() {
-      if (!controlled) { show(); return; }
-      controlled.current = value => {
-        progress.current = value;
-        host.dataset.resolve = value.toFixed(3);
-        host.dataset.imageVisible = String(value > .5);
-      };
-      controlled.current(progress.current);
+    const host = root.current!;
+    if (transition === "native") return;
+    const image = createDustImage(host, { srcs: sources, aspect: ratio, fit, crossfade,
+      initial: transition === "interaction" && !reduced ? -1 : index,
+      onSideChange: setSide,
+      onChange: (a, b) => setPair(previous => previous[0] === a && previous[1] === b ? previous : [a, b]),
+    });
+    api.current = image;
+    if (control) control.current = image;
+    if (scrub) {
+      scrub.current = value => image.pair(reduced ? index : -1, index, value);
+      scrub.current(reduced ? 1 : 0);
     }
-
-    async function animate() {
-      if (!active && progress.current === 0) { show(); return; }
-      try { await image.decode(); } catch { if (!stopped) showWithoutCanvas(); return; }
-      if (stopped) return;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context || !host.clientWidth || !host.clientHeight) { showWithoutCanvas(); return; }
-      const from = !controlled && transition === "viewport" && active ? 0 : progress.current;
-      if (!controlled && from === target) { show(); return; }
-      if (!controlled) {
-        release = claimAnomaly(transition === "viewport" ? motionPriority.reveal : motionPriority.interaction, () => {
-          frame?.();
-          show();
-        });
-        if (!release) { show(); return; }
-      }
-      const width = Math.min(320, host.clientWidth);
-      const height = Math.max(1, Math.round(width * host.clientHeight / host.clientWidth));
-      canvas.width = width;
-      canvas.height = height;
-      const ratio = fit === "cover" ? Math.max : Math.min;
-      const scale = ratio(width / image.naturalWidth, height / image.naturalHeight);
-      const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-      context.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
-      const original = context.getImageData(0, 0, width, height).data;
-      const pixels = context.createImageData(width, height);
-      const thresholds = new Float32Array(width * height);
-      const tones = new Uint8Array(width * height);
-      let seed = 397;
-      for (let i = 0; i < thresholds.length; i++) {
-        const x = i % width, y = Math.floor(i / width), offset = i * 4;
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        thresholds[i] = controlled ? seed / 4294967296 : .7 * (x / width) + .3 * seed / 4294967296;
-        const luminance = (original[offset] * .299 + original[offset + 1] * .587 + original[offset + 2] * .114) / 255;
-        tones[i] = luminance > (bayer[(y % 4) * 4 + x % 4] + .5) / 16 ? 237 : 21;
-      }
-      function render(value: number) {
-        progress.current = value;
-        host.dataset.resolve = value.toFixed(3);
-        host.dataset.imageVisible = String(value === 1);
-        canvas.hidden = value === 0 || value === 1;
-        if (canvas.hidden) return;
-        for (let i = 0; i < thresholds.length; i++) {
-          const offset = i * 4;
-          const solid = thresholds[i] < value - .15;
-          for (let channel = 0; channel < 3; channel++)
-            pixels.data[offset + channel] = solid ? original[offset + channel] : tones[i];
-          pixels.data[offset + 3] = thresholds[i] < value ? original[offset + 3] : 0;
-        }
-        context!.putImageData(pixels, 0, 0);
-      }
-
-      if (controlled) {
-        controlled.current = render;
-        render(progress.current);
-        return;
-      }
-      let start: number | undefined;
-      function paint(now: number) {
-        start ??= now;
-        const fraction = Math.min(1, (now - start) / 420);
-        if (fraction === 1) { show(); return; }
-        render(from + (target - from) * fraction);
-        frame = nextFrame(paint);
-      }
-      paint(performance.now());
-    }
-
-    if (controlled && !reduced) void animate();
-    else if (reduced || !photo) show();
-    else if (transition === "interaction") void animate();
-    else if (!active) {
-      const rect = host.getBoundingClientRect();
-      if (rect.bottom > 0 && rect.top < innerHeight) void animate();
-      else show();
-    }
-    else if (!entered.current) {
-      observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting || stopped) return;
-        entered.current = true;
-        observer?.disconnect();
-        void animate();
+    let entry: IntersectionObserver | undefined;
+    if (!control && !scrub && transition === "viewport" && !reduced && sources.some(Boolean)) {
+      entry = new IntersectionObserver(([record]) => {
+        if (!record.isIntersecting) return;
+        entry?.disconnect();
+        image.setImage(index, { from: -1 });
       }, { threshold: .15 });
-      observer.observe(host);
+      entry.observe(host);
     }
     return () => {
-      stopped = true;
-      if (controlled) controlled.current = null;
-      observer?.disconnect();
-      frame?.();
-      release?.();
+      entry?.disconnect();
+      if (control) control.current = null;
+      if (scrub) scrub.current = null;
+      api.current = null;
+      image.destroy();
     };
-  }, [active, controlled, fit, photo, reduced, transition]);
+    // Subsequent selection changes are handled by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [control, crossfade, fit, scrub, ratio, reduced, sources, transition]);
 
-  const { sizes = "100vw", loading = transition === "interaction" ? "eager" : "lazy", alt = photo?.alt ?? "", onError } = imageProps ?? {};
-  return <div ref={root} className={`${styles.image} ${className ?? ""}`} data-dust-image
-    data-image-visible={!controlled && transition === "viewport" && active} data-resolve={progress.current}
-    style={{ "--dust-fit": fit, "--photo-tone": current?.dominant, "--photo-preview": current ? `url(${current.blur})` : undefined } as CSSProperties}>
-    <picture>
-      {current && <source type="image/avif" sizes={sizes} srcSet={sourceSet(current.base, "avif")} />}
-      <img ref={dom} src={current ? `${current.base}-640.webp` : fallback} srcSet={current && sourceSet(current.base, "webp")}
-        width={current?.width ?? 400} height={current?.height ?? 500} alt={alt} sizes={sizes} decoding="async" loading={loading}
-        onLoad={() => root.current?.setAttribute("data-image-loaded", "")}
-        onError={event => { setFailed(true); onError?.(event); }} />
-    </picture>
-    <canvas ref={layer} hidden aria-hidden="true" />
+  useEffect(() => {
+    if (control || scrub) return;
+    const priority = transition === "interaction" ? motionPriority.interaction : motionPriority.reveal;
+    if (!active) api.current?.setImage(-1, { priority, onSettle: () => exit.current?.() });
+    else if (transition !== "viewport" || index !== 0) api.current?.setImage(index, { priority, instant: transition === "static" });
+  }, [active, control, index, reduced, scrub, sources, transition]);
+
+  const { loading = transition === "interaction" ? "eager" : "lazy", alt, onError, fetchPriority } = imageProps ?? {};
+  function picture(i: number, layer: "a" | "b") {
+    const item = list[i];
+    const current = item?.base === failed ? undefined : item;
+    const src = current ? current.base + "-640.webp" : i >= 0 ? fallback : undefined;
+    if (!src) return null;
+    const focal = current?.focal?.map(value => value * 100 + "%").join(" ");
+    return <picture key={layer} data-dust-dom={layer} style={{ "--dust-focal": focal } as CSSProperties}
+      aria-hidden={side !== layer || undefined}>
+      {mobileSource && <source media={imageMedia} srcSet={mobileSource} />}
+      {current && <>
+        <source type="image/avif" media={imageMedia} srcSet={current.base + "-640.avif"} />
+        <source media={imageMedia} srcSet={current.base + "-640.webp"} />
+        <source type="image/avif" srcSet={current.base + "-1280.avif"} />
+      </>}
+      <img src={src} srcSet={current && current.base + "-1280.webp"} width={current?.width ?? nativeWidth ?? 400}
+        height={current?.height ?? Math.round((nativeWidth ?? 400) / ratio)} alt={alt ?? item?.alt ?? ""}
+        decoding="async" loading={loading} fetchPriority={fetchPriority} onError={event => { if (item) setFailed(item.base); onError?.(event); }} />
+    </picture>;
+  }
+  const preview = list[pair[1]] ?? list[pair[0]];
+  return <div ref={root} className={`${styles.image} ${className ?? ""}`} data-dust-image data-dust-brand={brand || undefined} data-dust-fixed={brand || undefined}
+    style={{ "--dust-fit": fit, "--photo-tone": preview?.dominant,
+      "--photo-preview": preview ? `url(${preview.blur})` : undefined } as CSSProperties}>
+    {picture(pair[1], "b")}
+    {pair[0] !== pair[1] && picture(pair[0], "a")}
+    {preview && <div className={styles.blur} aria-hidden="true" />}
   </div>;
 }

@@ -73,7 +73,7 @@ export function connectGlobalMotion() {
 
   const frame = (time: number, deltaMs: number) => {
     perf.frame(time * 1000, deltaMs);
-    renderStats.calls = renderStats.triangles = renderStats.particles = 0;
+    renderStats.calls = renderStats.triangles = renderStats.particles = renderStats.images = 0;
     scroller.raf(time * 1000);
     pointer.update(deltaMs);
     const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;

@@ -2,9 +2,10 @@ import vertex from "./shaders/dust.vert";
 import fragment from "./shaders/dust.frag";
 import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
+import { dustCell } from "./DustImage";
 import { observer } from "@/lib/observer";
 import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
-import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, anomalyCell } from "./targets";
+import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, baselineAnomalyCell } from "./targets";
 
 type Rect = [number, number, number, number];
 type Delay = "center" | "edge" | "random";
@@ -48,6 +49,7 @@ export class DustDirector {
   private anomaly = -1;
   private mobileGrid?: boolean;
   private activeGrid = "";
+  private plate?: { rect: Rect; progress: number; cols: number; rows: number; cells: number };
   private finaleStage = "";
   private finaleProgress = 0;
   private ticketFrame?: HTMLElement;
@@ -154,7 +156,7 @@ export class DustDirector {
     if (mobile === this.mobileGrid) return;
     this.mobileGrid = mobile;
     const { cols, rows } = latticeGrid(mobile);
-    const { col, row } = anomalyCell(cols, rows);
+    const { col, row } = baselineAnomalyCell(cols, rows);
     this.marks = cols * rows;
     this.anomaly = row * cols + col;
     const rectFor = (element: HTMLElement): Rect => {
@@ -174,7 +176,7 @@ export class DustDirector {
     const top = heading.top - (rect[1] - rect[3] / 2 + innerHeight / 2);
     const points = figure.points.slice();
     const { cols, rows } = latticeGrid(innerWidth < 768);
-    const { col, row } = anomalyCell(cols, rows);
+    const { col, row } = baselineAnomalyCell(cols, rows);
     const marks = cols * rows;
     const count = Math.min(edges.length / 2, Math.floor(marks * .55));
     for (let i = 0; i < count; i++) {
@@ -201,6 +203,13 @@ export class DustDirector {
     this.amplitude = grid === "lattice" ? 52 : 0;
     this.gravity = grid === "lattice" ? 64 : 0;
     this.drift = this.mobileGrid ? 0 : 6;
+  }
+
+  targetPlate(box: Pick<DOMRect, "left" | "top" | "width" | "height"> | undefined, progress: number) {
+    if (!box?.width) { this.plate = undefined; return; }
+    const rect: Rect = [box.left + box.width / 2 - innerWidth / 2, box.top + box.height / 2 - innerHeight / 2, box.width, box.height];
+    const cols = Math.ceil(box.width / dustCell), rows = Math.ceil(box.height / dustCell);
+    this.plate = { rect, progress, cols, rows, cells: cols * rows };
   }
 
   private baselineProgress = 0;
@@ -425,6 +434,12 @@ export class DustDirector {
     this.scalar("uSkip", this.skipProgress);
     if (this.skipProgress > 0) gl.uniform4fv(this.location("uSkipRect"), this.targets.get("figure")!.rect());
     this.scalar("uBaseline", Number(baseline));
+    const plate = this.activeGrid === "lattice" && this.baselineProgress === 1 ? this.plate : undefined;
+    const { cols, rows } = latticeGrid(Boolean(this.mobileGrid));
+    gl.uniform4fv(this.location("uPlate"), plate?.rect ?? [0, 0, 0, 0]);
+    gl.uniform4f(this.location("uPlateGrid"), plate?.cols ?? 1, plate?.rows ?? 1, cols, rows);
+    this.scalar("uPlateProgress", plate?.progress ?? 0);
+    this.scalar("uPlateCell", dustCell);
     const rise = clamp((now - this.riseAt) / 800);
     this.scalar("uRise", rise < 1 ? rise : 0);
     this.scalar("uRestore", this.finaleStage === "restore" ? 1 : 0);
@@ -447,7 +462,7 @@ export class DustDirector {
     this.scalar("uAmbient", this.ambientDrift);
     this.scalar("uBurst", -1);
     if (this.opacity > 0) {
-      this.submit(restored && rise === 1 ? 120 : settled ? this.marks : this.to === "scatter" ? Math.min(count, 1800) : count);
+      this.submit(restored && rise === 1 ? 120 : settled ? Math.min(this.capacity, this.marks + (plate?.progress ? plate.cells : 0)) : this.to === "scatter" ? Math.min(count, 1800) : count);
     }
     if (this.border) {
       const r = this.border.getBoundingClientRect();

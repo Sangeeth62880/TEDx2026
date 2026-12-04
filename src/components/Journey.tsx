@@ -4,12 +4,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { content, siteCopy, tba, type Edition } from "@/content/content";
-import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
-import type { createJourneySmear } from "@/gl/JourneySmear";
+import { setDustImageOffset } from "@/gl/DustImage";
 import { TextLink } from "./global/Links";
 import { ArchivePhoto, ContactSheet, Noise } from "./ArchiveMedia";
 import styles from "./journey.module.css";
@@ -38,45 +37,9 @@ export function Journey() {
     const root = section.current!, track = strip.current!;
     const frames = Array.from(track.children) as HTMLElement[];
     const media = gsap.matchMedia();
-    let renderer: ReturnType<typeof createJourneySmear>;
-    let pending: number | undefined;
-    let idle = false;
-    let disposed = false;
-    let entered = false;
-    let images = Array.from(track.querySelectorAll<HTMLImageElement>("[data-archive-photo] img"));
-    const photoChanges = new MutationObserver(records => {
-      if (records.some(record => record.target instanceof Element && record.target.closest("[data-archive-photo]"))) {
-        images = Array.from(track.querySelectorAll<HTMLImageElement>("[data-archive-photo] img"));
-        void schedulePhotos().catch(() => { /* The DOM photograph remains visible. */ });
-      }
-    });
-    photoChanges.observe(track, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset"] });
     const dock = root.querySelector("#ruler-dock")!;
+    const windowNode = track.parentElement!;
     const frameBoxes = frames.map(frame => documentBox(frame));
-    async function schedulePhotos() {
-      if (!entered || !images.length || !getQuality().sections) return;
-      const batch = images;
-      const { createJourneySmear } = await import("@/gl/JourneySmear");
-      await Promise.all(batch.map(image => {
-        image.loading = "eager";
-        return image.decode().catch(() => {});
-      }));
-      if (disposed || batch !== images || pending !== undefined) return;
-      const upload = () => {
-        pending = undefined;
-        if (disposed || !getQuality().sections) return;
-        renderer ??= createJourneySmear();
-        images.forEach(image => renderer?.prepare(image));
-      };
-      idle = typeof requestIdleCallback === "function";
-      pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
-    }
-    const preload = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting || !matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches) return;
-      entered = true;
-      void schedulePhotos().catch(() => { /* The DOM photograph remains visible. */ });
-    }, { rootMargin: "100% 0px" });
-    preload.observe(root);
     media.add({ desktop:"(min-width: 48rem) and (prefers-reduced-motion: no-preference)", all:"all" }, context => {
       const pinned = Boolean(context.conditions?.desktop);
       const transport = { progress: 0 };
@@ -106,6 +69,7 @@ export function Journey() {
         const y = scrollY;
         const offset = pinned ? Math.max(top - y, Math.min(0, timeline.end - y)) : rootBox.read(y).top;
         const bounds = { top: offset, bottom: offset + height, height };
+        setDustImageOffset(root, 0, pinned ? offset - (top - y) : 0);
         if (bounds.top >= innerHeight || bounds.bottom <= 0 || document.hidden) {
           if (shown !== -1) { shown = -1; setActive(-1); }
           settle();
@@ -143,9 +107,13 @@ export function Journey() {
         const effect = !reduced && !inSheet && (holding || speed >= .006 || !editions[current]);
         if (effect && !release) release = claimAnomaly(motionPriority.scroll, settle);
         if (!effect) settle();
-        const intensity = release ? speed : 0;
+        windowNode.dataset.dustSmear = String(release ? speed : 0);
         if (position !== lastPosition) {
-          if (pinned) track.style.transform = `translate3d(${-position * frameWidth}px,0,0)`;
+          if (pinned) {
+            const x = -position * frameWidth;
+            track.style.transform = `translate3d(${x}px,0,0)`;
+            setDustImageOffset(track, x, 0);
+          }
           head.current!.style.transform = `translate3d(${position / last * dockWidth}px,0,0)`;
           lastPosition = position;
         }
@@ -157,19 +125,6 @@ export function Journey() {
         const animated = release && !holding && speed < .006 ? current : -1;
         if (shown !== animated) { shown = animated; setActive(animated); }
         if (root.dataset.year !== String(years[current])) root.dataset.year = String(years[current]);
-        for (const img of images) {
-          const canvas = img.closest("[data-archive-photo]")?.querySelector<HTMLCanvasElement>("[data-archive-smear]");
-          if (!canvas) continue;
-          if (!getQuality().sections || intensity < .006) {
-            canvas.hidden = true;
-            continue;
-          }
-          const rect = img.getBoundingClientRect();
-          if (rect.right < 0 || rect.left > innerWidth || rect.bottom < 0 || rect.top > innerHeight) { canvas.hidden = true; continue; }
-          const width = Math.min(720, Math.round(rect.width));
-          const height = rect.width ? Math.round(width * rect.height / rect.width) : 0;
-          renderer?.draw(img, canvas, intensity, width, height);
-        }
       };
       gsap.ticker.add(tick);
       measure(timeline);
@@ -180,20 +135,12 @@ export function Journey() {
         timeline.kill();
         animation?.kill();
         track.style.transform = "";
+        setDustImageOffset(track, 0, 0);
+        setDustImageOffset(root, 0, 0);
         trigger.current = null;
       };
     });
-    return () => {
-      disposed = true;
-      if (pending !== undefined) {
-        if (idle) cancelIdleCallback(pending);
-        else clearTimeout(pending);
-      }
-      preload.disconnect();
-      photoChanges.disconnect();
-      media.revert();
-      renderer?.dispose();
-    };
+    return () => media.revert();
   },[]);
   function open(edition: Edition, button: HTMLButtonElement) {
     opener.current = button;
@@ -202,9 +149,9 @@ export function Journey() {
     setSheet(edition);
   }
   return <section id="journey" ref={section} className={styles.archive} aria-labelledby="journey-heading"
-    data-hud-index="03" data-hud-name={siteCopy.archiveName} tabIndex={-1}>
+    data-dust-offset data-hud-index="03" data-hud-name={siteCopy.archiveName} tabIndex={-1}>
     <h2 id="journey-heading" className="label">{siteCopy.archive}</h2>
-    <div className={styles.window}><div className={styles.strip} data-strip ref={strip}>
+    <div className={styles.window} data-dust-clip><div className={styles.strip} data-dust-offset data-strip ref={strip}>
       {years.map((year,i) => {
         const edition = editions[i], final = i===last;
         const name = final ? content.event.title : edition?.name ?? siteCopy.gap;

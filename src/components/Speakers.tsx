@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { siteCopy, tba, type Speaker } from "@/content/content";
@@ -11,6 +11,7 @@ import { scrambleText } from "@/lib/scramble";
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { setDustImageOffset } from "@/gl/DustImage";
 import { DustImage } from "./DustImage";
 import { TextLink } from "./global/Links";
 import styles from "./speakers.module.css";
@@ -71,22 +72,34 @@ function FitName({ name }: { name: string }) {
   return <span className={styles.nameCell}><span ref={ref} className={`display ${styles.name}`}>{name}</span></span>;
 }
 
-function SubjectDialog({ current, next, close, navigate }: {
+function SubjectDialog({ current, next, close, navigate, photos, photoIndex }: {
   current: Subject;
+  photos: readonly (Speaker["photo"] | undefined)[];
+  photoIndex: number;
   next?: Subject;
   close: () => void;
   navigate: (subject: Subject) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { speaker } = current;
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reduced = useReducedMotion();
+  function requestClose() {
+    if (!speaker.photo || reduced) { close(); return; }
+    if (timer.current) return;
+    setLeaving(true);
+    timer.current = setTimeout(close, 450);
+  }
   useEffect(() => {
     const dialog = ref.current!;
     const unlock = lockScroll();
     dialog.showModal();
-    return () => { dialog.close(); unlock(); };
+    window.dispatchEvent(new Event("dust:wake"));
+    return () => { clearTimeout(timer.current); dialog.close(); unlock(); window.dispatchEvent(new Event("dust:wake")); };
   }, []);
   return <dialog ref={ref} className={styles.dialog} data-lenis-prevent aria-labelledby="subject-title"
-    onCancel={event => { event.preventDefault(); close(); }}
+    onCancel={event => { event.preventDefault(); requestClose(); }}
     onKeyDown={event => {
       if (event.key !== "Tab") return;
       const focusable = [...ref.current!.querySelectorAll<HTMLElement>("button, a[href]")];
@@ -96,10 +109,10 @@ function SubjectDialog({ current, next, close, navigate }: {
     }}>
     <header className={`label ${styles.dialogHead}`}>
       <span>{siteCopy.subjects}</span>
-      <button type="button" autoFocus onClick={close}>{siteCopy.close} ×</button>
+      <button type="button" autoFocus onClick={requestClose}>{siteCopy.close} ×</button>
     </header>
     <div className={styles.subjectView}>
-      {speaker.photo && <DustImage key={current.id} photo={speaker.photo} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" />}
+      {photos.some(Boolean) && <DustImage photos={photos} active={!leaving} index={photoIndex} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" />}
       <div className={styles.subjectCopy}>
         <p className="label">{tba([speaker.role, speaker.org].filter(Boolean).map(value => tba(value)).join(" / "))}</p>
         <h2 className={styles.subjectName} id="subject-title"><FitName name={tba(speaker.name)} /></h2>
@@ -127,6 +140,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
       .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     return { speaker, id: "subject-" + encodeURIComponent(slug || String(i + 1)) };
   });
+  const photos = useMemo(() => speakers.map(speaker => speaker.photo), [speakers]);
   const entries = visible.length ? visible : bars.map(() => null);
   const [active, setActive] = useState<string>();
   const [preview, setPreview] = useState<{ subject: Subject; leaving: boolean }>();
@@ -187,6 +201,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
       archive.style.setProperty("--ruler-opacity", String(1 - clampUnit((progress - .12) / .65)));
       frames.forEach((frame, i) => {
         const collapse = clampUnit((progress - i * .024) / .57);
+        frame.dataset.dustExit = String(collapse);
         frame.style.setProperty("--exit-width", String(1 - collapse * .98));
         if (collapse > .1 && collapse < 1) {
           const width = 10 * (1 - clampUnit((collapse - .1) / .7) * .98);
@@ -194,8 +209,8 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
             const center = 10 + band * 20;
             return `${center - width}% 0%, ${center - width}% 100%, ${center + width}% 100%, ${center + width}% 0%`;
           });
-          frame.style.clipPath = `polygon(${points.join(",")})`;
-        } else frame.style.clipPath = "";
+          frame.style.setProperty("--exit-clip", `polygon(${points.join(",")})`);
+        } else frame.style.removeProperty("--exit-clip");
         frame.style.setProperty("--exit-y", collapse * collapse * 150 + "px");
         frame.style.setProperty("--exit-opacity", String(1 - clampUnit((collapse - .56) / .44)));
       });
@@ -211,7 +226,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
       lastRedaction?.style.removeProperty("--redaction-pixel");
       section.style.removeProperty("--wipe");
       archive.style.removeProperty("--ruler-opacity");
-      frames.forEach(frame => { frame.style.clipPath = ""; });
+      frames.forEach(frame => { frame.style.removeProperty("--exit-clip"); delete frame.dataset.dustExit; });
       frames.forEach(frame => ["--exit-width","--exit-y","--exit-opacity"].forEach(property => frame.style.removeProperty(property)));
     };
   }, [reduced]);
@@ -229,6 +244,7 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
       const left = Math.max(16, Math.min(innerWidth - plane!.offsetWidth - 16, x + 24));
       const top = Math.max(16, Math.min(innerHeight - plane!.offsetHeight - 16, y - plane!.offsetHeight * .52));
       plane!.style.transform = `translate3d(${left}px,${top}px,0)`;
+      setDustImageOffset(plane!, left, top);
     }
     gsap.ticker.add(track);
     track();
@@ -292,11 +308,11 @@ export function Speakers({ speakers }: { speakers: Speaker[] }) {
     </ol>
     {pending && <p className={`label ${styles.status}`}>{tba(siteCopy.lineupStatus)}</p>}
     {preview && !current && !reduced && createPortal(
-      <div ref={floating} className={styles.preview} aria-hidden="true">
-        {preview.subject.speaker.photo && <DustImage key={preview.subject.id} photo={preview.subject.speaker.photo} className={styles.portrait} transition="interaction" active={!preview.leaving} onExit={() => setPreview(undefined)} />}
+      <div ref={floating} data-dust-offset data-dust-fixed className={styles.preview} aria-hidden="true">
+        <DustImage photos={photos} index={visible.indexOf(visible.find(subject => subject.id === preview.subject.id)!)} className={styles.portrait} transition="interaction" active={!preview.leaving} onExit={() => setPreview(undefined)} />
       </div>, document.body)}
     {current && createPortal(
-      <SubjectDialog current={current} next={next} close={close} navigate={subject => {
+      <SubjectDialog current={current} photos={photos} photoIndex={visible.indexOf(current)} next={next} close={close} navigate={subject => {
         history.replaceState(null, "", "#" + subject.id);
         setActive(subject.id);
       }} />, document.body)}

@@ -14,6 +14,7 @@ export type LocalPhoto = Sourced & {
   alt: string;
   width: number;
   height: number;
+  focal?: readonly [number, number];
   blur: `data:image/webp;base64,${string}`;
   dominant: `#${string}`;
 };
@@ -109,7 +110,7 @@ export type SiteContent = {
 };
 
 const photos = {
-  "archive/2019/photo-1": { source: "https://tedxcusat.in/#journey", original: "https://tedxcusat.in/images/event1.webp", alt: "UN-QUINTESSENTIAL", base: "/archive/2019/photo-1", width: 1080, height: 485, blur: "data:image/webp;base64,UklGRq4AAABXRUJQVlA4IKIAAACwBACdASoYAAsAPtVapUwoJSOiMAgBABqJbACdMoMlj0ddvx9RTRr3vzVJp1fQAP70NTdOZ/5Bi/mmAIcmfsa0Xp8d2xPYFrekndr2aROZS7oHey+MdTCvief4T1LlEMi5AJReIJArsPzctp8uEk1NyTN7GPRkyvOTni/PYwmAs4Z5ARUt+RRo9cTBylOMGVEt85DqhQkMahQnfpPiw2sAAAA=", dominant: "#080808" },
+  "archive/2019/photo-1": { source: "https://tedxcusat.in/#journey", original: "https://tedxcusat.in/images/event1.webp", alt: "UN-QUINTESSENTIAL", base: "/archive/2019/photo-1", focal: [.76, .5], width: 1080, height: 485, blur: "data:image/webp;base64,UklGRq4AAABXRUJQVlA4IKIAAACwBACdASoYAAsAPtVapUwoJSOiMAgBABqJbACdMoMlj0ddvx9RTRr3vzVJp1fQAP70NTdOZ/5Bi/mmAIcmfsa0Xp8d2xPYFrekndr2aROZS7oHey+MdTCvief4T1LlEMi5AJReIJArsPzctp8uEk1NyTN7GPRkyvOTni/PYwmAs4Z5ARUt+RRo9cTBylOMGVEt85DqhQkMahQnfpPiw2sAAAA=", dominant: "#080808" },
   "archive/2021/photo-1": { source: "https://tedxcusat.in/#journey", original: "https://tedxcusat.in/images/event2.webp", alt: "PAUSE. RESET. RESTART.", base: "/archive/2021/photo-1", width: 1080, height: 808, blur: "data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAABwBACdASoYABIAPtVeqk4oJSQiKAqpABqJZQC90A684J1Qq8ljZGP29kAWgAD8cOpVvbbPuixcj5X2sOk+Aed+VcTkz1y9+GZ71s5NQOBBcWyKBwLChq+eozJcwiVud9PS9c6c+Zp+kh/2j9hAt8+/mXlluqA2Bs8Og96iLGVytDAA", dominant: "#b8a898" },
   "archive/2022/photo-1": { source: "https://tedxcusat.in/#journey", original: "https://tedxcusat.in/images/event3.webp", alt: "TRANSCENDENCE: Beyond All Bounds", base: "/archive/2022/photo-1", width: 1080, height: 808, blur: "data:image/webp;base64,UklGRtAAAABXRUJQVlA4IMQAAABwBQCdASoYABIAPtVgqE6oJaOiKAqpABqJYwBV0LwAMkWOTCtlbyvHwwb9/vDujFQR41oAAP55ATgbYOvQ6ElHbR6G6T2xsf9Pb1m6p+HGKnBVpEsmrK8B181c8K6+211d+TBlHSZAKJXZpR4zXBzSrIB98xdUSLGTCB04/oARcjPP7WNuZCsAmqOnXNrPbbD6DvEXcjs0aTFEQ6UfAxyfwTQAvcDfejh/lnTdp918KlukaioI8HmzjWBEJIOIRbHgLAAA", dominant: "#080808" },
   "archive/2023/photo-1": { source: "https://tedxcusat.in/#journey", original: "https://tedxcusat.in/images/event4.png", alt: "DIVERGENCE: Reframing Radical", base: "/archive/2023/photo-1", width: 1080, height: 720, blur: "data:image/webp;base64,UklGRs4AAABXRUJQVlA4IMIAAACQBACdASoYABAAPtVWpEwoJKOiMAgBABqJbACdMoAlvRgBDvs3d7aMAy5y18AA/vaMvSh21dWeCmm6N4QWiWChsryHnkkdK1BjLWxx6IwEwpXh4wv6o48cXQgnoz0EORkpx57kcZZho386sK3UeJcrDp7XXj+byW97n9G5gaT48ZTviA+tF/PtYLvCPMw5GaJo9cf/4JXdorLbdgH8YA3E6C1qLJBPFw1eDz3ijNovRryt0KwHCsFEb/sv6VcezuIAAA==", dominant: "#080818" },
@@ -889,6 +890,8 @@ export const siteCopy = {
   baselineAnomaly: "Inspect the displaced cross",
   anomalyFound: "ANOMALY FOUND",
   foundCount: "FOUND 1/1",
+  platePrevious: "PREV",
+  plateNext: "NEXT",
   archive: "03 — ARCHIVE",
   subjects: "04 — SUBJECTS",
   specimens: "06 — SPECIMENS",

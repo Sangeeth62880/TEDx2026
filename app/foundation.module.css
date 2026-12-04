@@ -40,6 +40,7 @@
 }
 
 .fallback { position: absolute; inset: 0; overflow: hidden; }
+.fallback [data-dust-image], .fallback picture { height: 100%; }
 .fallback img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
 .fallback::after {
   content: ""; position: absolute; inset: 0; opacity: .20;
@@ -55,10 +56,18 @@ body:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"]))
   z-index: 2;
   pointer-events: none;
   display: block;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-inline-size: none;
+  max-block-size: none;
   inline-size: 100%;
   block-size: 100%;
 }
 
+.canvas[data-media-painted] { z-index: 4; }
+.canvas::backdrop { background: transparent; pointer-events: none; }
 .canvas[hidden] { display: none; }
 
 .debug { min-block-size: 100svh; }
@@ -136,41 +145,63 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   padding-inline: var(--gutter);
 }
 
-.about, .anchor {
-  border-block-start: 1px solid var(--hair);
-  padding-block: var(--space-12);
-}
-
+.aboutRunway, .anchor { border-block-start: 1px solid var(--hair); }
 .about {
   min-height: 100svh;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0,1fr));
-  grid-template-rows: auto 1fr auto;
-  gap: clamp(1.5rem, 4vw, 4.5rem) 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: clamp(1rem, 3vh, 3rem) clamp(1.5rem, 4vw, 5rem);
   align-items: center;
-  padding-block-end: max(5rem, 9vh);
+  padding-block: clamp(2rem, 5vh, 5rem) max(5rem, 10vh);
 }
 .about h2 { grid-column: 1 / -1; align-self: start; }
+.aboutCopy { align-self: center; }
 .statement {
-  grid-column: 1 / 9;
-  grid-row: 2;
-  max-width: 21ch;
-  font-size: clamp(2rem, 3.87vw, 4.9rem);
-  line-height: 1.105;
+  max-width: 23ch;
+  font-size: clamp(1.8rem, 3.05vw, 4.2rem);
+  line-height: 1.12;
   text-wrap: pretty;
 }
 .baselineField {
-  grid-column: 8 / -1;
-  grid-row: 2;
-  align-self: center;
-  justify-self: stretch;
   position: relative;
-  height: clamp(14rem, 28vw, 30rem);
-  margin-inline-start: clamp(1rem, 2vw, 2rem);
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: min(61svh, 47vw);
   border-block: 1px solid var(--hair);
+}
+.plate { position: relative; width: min(82%, 65svh); margin-inline: 5% auto; min-width: 0; }
+.plateSurface {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  border: 1px solid var(--hair);
+  background: #050203;
+  touch-action: pan-y;
+}
+.plateSurface > [data-dust-image] { position: absolute; inset: 0; }
+.plateSurface picture, .plateSurface img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plateSurface [data-plate-pending] { position: absolute; inset: 0; display: grid; place-items: center; }
+.plateSurface[data-plate-travel] [data-plate-pending] { visibility: hidden; }
+.plateCaption, .plateButtons {
+  display: flex;
+  gap: 1ch;
+  justify-content: space-between;
+  padding-top: .78rem;
+  font: .72rem/1.45 var(--font-mono), monospace;
+}
+.plateEdition { color: var(--ink); }
+.plateCount { color: var(--muted); white-space: nowrap; }
+.plateButtons { justify-content: flex-start; }
+.plateButtons button { padding: .45rem .7rem; border: 1px solid var(--hair); background: var(--bg); cursor: pointer; }
+.mobilePlate, .mobilePlates { display: none; }
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .aboutRunway { min-height: 700svh; }
+  .about { position: sticky; top: 0; }
 }
 .anomalyTarget {
   position: absolute;
+  z-index: 5;
   left: var(--cross-x);
   top: var(--cross-y);
   display: grid;
@@ -204,32 +235,36 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   border-inline-start: 1px solid var(--red);
 }
 .facts {
-  grid-column: 1 / -1;
   display: flex;
-  gap: 1rem clamp(1.5rem, 3vw, 4rem);
-  justify-content: space-between;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: .7rem 1.25rem;
+  margin: clamp(1.25rem, 3.5vh, 2.6rem) 0 0;
   padding: .95rem 0 0;
   list-style: none;
-  text-transform: none;
   border-block-start: 1px solid var(--hair);
   color: var(--muted);
-  font-size: .6875rem;
+  font-size: .72rem;
 }
-.staticDesktop, .staticMobile { display: none; }
 .staticDesktop, .staticMobile {
+  display: none;
   position: absolute; inset: 0; width: 100%; height: 100%; color: var(--muted); opacity: .6; pointer-events: none;
 }
 @media (max-width: 47.99rem) {
-  .about { grid-template-rows: auto auto 1fr auto; gap: 1.75rem 0; padding-block: 2.75rem 4rem; }
-  .statement { grid-column: 1 / -1; font-size: clamp(1.625rem, 7.05vw, 3.2rem); max-width: 24ch; }
-  .baselineField { grid-column: 1 / -1; grid-row: 3; margin-inline-start: 0; height: clamp(10.5rem, 47vw, 14rem); }
-  .facts { flex-wrap: wrap; justify-content: flex-start; row-gap: .55rem; }
+  .about { grid-template-columns: minmax(0,1fr); min-height: auto; gap: 1.75rem; padding-block: 2.75rem 2rem; }
+  .statement { font-size: clamp(1.625rem, 7.05vw, 3.2rem); max-width: 24ch; }
+  .baselineField { min-height: 0; padding-block: .8rem; }
+  .plate { width: 84%; margin-inline: 3% auto; }
+  .plateCaption { font-size: .625rem; }
   .anomalyTarget { left: var(--cross-x-mobile); top: var(--cross-y-mobile); }
   .anomalyTarget button { width: 44px; height: 44px; }
   .anomalyLabel { inset: 16px 0 auto auto; }
 }
-
+@media (max-width: 47.99rem) and (prefers-reduced-motion: no-preference) {
+  .desktopPlate { display: none; }
+  .mobilePlate, .mobilePlates { display: block; }
+  .mobilePlates .plate { min-height: 70svh; padding-block: min(12svh, 5rem) 2rem; }
+  .mobilePlates .plate:last-child { min-height: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .anomalyTarget button span { visibility: visible; }
   .staticDesktop { display: block; }
@@ -284,4 +319,9 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
   :global(html):has(:global(.calibration)) { overflow: auto; }
   :global(.calibration) { display: none; }
   body:has(:global(.calibration)) .page { --entry: 1; }
+}
+
+@media (scripting: none) {
+  .aboutRunway { min-height: 0; }
+  .about { position: static; }
 }

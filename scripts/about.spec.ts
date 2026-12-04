@@ -79,12 +79,12 @@ test("observer steadies nearby crosses and discovers the displaced mark", async 
       const { x, y } = position(u, v);
       return { left: x - 26, top: y - 26, width: 52, height: 52 };
     }
-    const near = region(.2, .22), far = region(.2, .8);
+    const near = region(.94, .22), far = region(.94, .8);
     async function changed(a: Buffer, b: Buffer, crop: ReturnType<typeof region>) {
       const [first, second] = await Promise.all([a, b].map(image => sharp(image).extract(crop).greyscale().raw().toBuffer()));
       return first.reduce((n, v, i) => n + Number(Math.abs(v - second[i]) > 8), 0);
     }
-    const { x, y } = position(.2, .22);
+    const { x, y } = position(.94, .22);
     await page.mouse.move(x, y);
     await page.waitForTimeout(850);
     const first = await page.screenshot({ path: join(dir, "observer-left.png") });

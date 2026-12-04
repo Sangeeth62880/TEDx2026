@@ -36,15 +36,12 @@ export function Noise({ active, final }: { active: boolean; final: boolean }) {
   return <canvas className={styles.noise} ref={ref} width={192} height={96} aria-hidden="true" aria-label={siteCopy.archiveTexture} />;
 }
 
-export function ArchivePhoto({ photo, date, sheet = false, active = true }: { photo?: LocalPhoto; date?: string; sheet?: boolean; active?: boolean }) {
+export function ArchivePhoto({ photo, date, active = true }: { photo?: LocalPhoto; date?: string; active?: boolean }) {
   return <div className={styles.photo} data-archive-photo="">
-    {photo ? <DustImage photo={photo} active={active} className={styles.photoMedia} imageProps={{
-      sizes: sheet ? "(max-width: 47.99rem) 100vw, 50vw" : "(max-width: 47.99rem) 100vw, 60vw",
-    }} /> : <>
+    {photo ? <DustImage photo={photo} active={active} className={styles.photoMedia} /> : <>
       {date && date !== TODO && <p className={styles.photoDate}>{date}</p>}
       <span className="label" data-tba>{tba()}</span>
     </>}
-    {!sheet && <canvas hidden data-archive-smear aria-hidden="true" aria-label={siteCopy.archiveDisplay} />}
   </div>;
 }
 
@@ -64,7 +61,8 @@ export function ContactSheet({ edition, close }: { edition: Edition; close: () =
     const dialog = ref.current!;
     const unlock = lockScroll();
     dialog.showModal();
-    return () => { clearTimeout(timer.current); dialog.close(); unlock(); };
+    window.dispatchEvent(new Event("dust:wake"));
+    return () => { clearTimeout(timer.current); dialog.close(); unlock(); window.dispatchEvent(new Event("dust:wake")); };
   },[]);
   return <dialog ref={ref} className={styles.sheet} data-lenis-prevent aria-labelledby="sheet-title"
     onCancel={event => {event.preventDefault(); requestClose();}}
@@ -77,11 +75,11 @@ export function ContactSheet({ edition, close }: { edition: Edition; close: () =
       {edition.description !== TODO && <p>{edition.description}</p>}
     </div>
     <div className={styles.masonry}>{edition.photos.length ? edition.photos.map(photo =>
-      <ArchivePhoto sheet active={!leaving} key={photo.base} photo={photo} />) : <ArchivePhoto sheet />}</div>
+      <ArchivePhoto active={!leaving} key={photo.base} photo={photo} />) : <ArchivePhoto />}</div>
     {edition.speakers.length > 0 && <section className={styles.archivedSpeakers} aria-label={siteCopy.navigation.speakers}>
       <h3 className="label">{siteCopy.navigation.speakers}</h3>
       {edition.speakers.map(speaker => <figure key={speaker.name}>
-        {speaker.photo && <DustImage active={!leaving} photo={speaker.photo} imageProps={{ sizes: "(max-width: 47.99rem) 30vw, 12vw" }} />}
+        {speaker.photo && <DustImage active={!leaving} photo={speaker.photo} />}
         <figcaption>
           <h4>{speaker.name}</h4>
           {speaker.role !== TODO && <p>{speaker.role}</p>}

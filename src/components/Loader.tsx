@@ -245,7 +245,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
   if (done) return null;
   return <div className="calibration" ref={root} style={{ "--calibration-logo": `url(${artwork.logo.src})` } as CSSProperties}>
     <div className="calibration-ground" />
-    <DustImage className="calibration-logo" controlled={resolveLogo} fallback={artwork.logo.src} fit="contain"
+    <DustImage className="calibration-logo" scrub={resolveLogo} brand aspect={660 / 160} fallback={artwork.logo.src} fit="contain"
       imageProps={{ alt: artwork.logo.alt, loading: "eager" }} />
     <div className="calibration-readout label">
       <span role="status" aria-live="polite">{siteCopy.calibrating}</span>

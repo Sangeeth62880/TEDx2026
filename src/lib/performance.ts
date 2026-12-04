@@ -6,7 +6,7 @@ export const qualityLevels = [
 
 let tier = 0;
 export const getQuality = () => qualityLevels[tier];
-export const renderStats = { calls: 0, triangles: 0, particles: 0, images: 0, dpr: 0 };
+export const renderStats = { calls: 0, triangles: 0, particles: 0, dpr: 0 };
 
 export function connectPerformance() {
   const params = new URLSearchParams(location.search);
@@ -24,7 +24,7 @@ export function connectPerformance() {
   let next = 0, size = 0, slowSince: number | undefined, lastCheck = -Infinity;
   let spent = 0, measured = 0;
   let lastSubmission = -Infinity;
-  const submitted = { calls: 0, triangles: 0, particles: 0, images: 0 };
+  const submitted = { calls: 0, triangles: 0, particles: 0 };
 
   function toggle() {
     if (visible) {
@@ -60,7 +60,6 @@ export function connectPerformance() {
         submitted.calls = renderStats.calls;
         submitted.triangles = renderStats.triangles;
         submitted.particles = renderStats.particles;
-        submitted.images = renderStats.images;
       }
       times[next] = now;
       deltas[next] = delta;
@@ -92,9 +91,9 @@ export function connectPerformance() {
         if (visible && panel) {
           samples.sort((a, b) => a - b);
           const percentile = (p: number) => samples[Math.max(0, Math.ceil(samples.length * p) - 1)] ?? 0;
-          const { calls, triangles, particles, images } = now - lastSubmission < 250 ? submitted : renderStats;
+          const { calls, triangles, particles } = now - lastSubmission < 250 ? submitted : renderStats;
           const { dpr } = renderStats;
-          panel.textContent = `p50 ${percentile(.5).toFixed(1)} ms  p95 ${percentile(.95).toFixed(1)} ms\n>20 ms / 5s ${over20}  long tasks ${longTasks}\n${particles} particles  DPR ${dpr.toFixed(2)}\n${calls} draws (${images} media)  ${triangles} triangles  ${getQuality().name}\noverlay ${(spent / Math.max(1, measured)).toFixed(3)} ms/frame`;
+          panel.textContent = `p50 ${percentile(.5).toFixed(1)} ms  p95 ${percentile(.95).toFixed(1)} ms\n>20 ms / 5s ${over20}  long tasks ${longTasks}\n${particles} particles  DPR ${dpr.toFixed(2)}\n${calls} draws  ${triangles} triangles  ${getQuality().name}\noverlay ${(spent / Math.max(1, measured)).toFixed(3)} ms/frame`;
         }
       }
       if (visible) { spent += performance.now() - start; measured++; }

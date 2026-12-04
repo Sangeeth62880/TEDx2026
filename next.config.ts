@@ -43,7 +43,6 @@ const config = (phase: string): NextConfig => {
       rules: {
         "*.vert": { type: "text" },
         "*.frag": { type: "text" },
-        "*.glsl": { type: "text" },
       },
     },
   };

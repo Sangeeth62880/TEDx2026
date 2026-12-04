@@ -14,17 +14,16 @@ test("Team keeps its image and caption in reduced motion", async ({ page }) => {
   await expect(page.locator("#team canvas:visible")).toHaveCount(0);
 });
 
-test("Team paints visible portraits on the persistent canvas", async ({ page }, info) => {
-  await page.goto("/?perf");
+test("Team uploads the real roster to a bounded atlas", async ({ page }, info) => {
+  await page.goto("/");
   await enterExperience(page);
   const team = page.locator("#team");
-  await team.locator("[data-dust-image]").first().scrollIntoViewIfNeeded();
-  await expect(team.locator("[data-dust-painted]").first()).toBeVisible();
-  await expect(page.locator("body > canvas[data-media-painted]")).toHaveCount(1);
-  await expect(team.locator("canvas")).toHaveCount(0);
-  await expect(team.getByRole("img")).toHaveCount(content.team.filter(member => member.photo).length);
-  await expect(page.locator("[data-perf-overlay]")).toHaveText(/\([1-9]\d* media\)/);
+  const portrait = team.locator("img").first();
+  await portrait.scrollIntoViewIfNeeded();
+  const canvas = team.locator("[data-team-lens]");
+  await expect(canvas).toHaveAttribute("data-atlas", new RegExp("x" + content.team.length + "$"), { timeout: 15000 });
+  const [width, height] = (await canvas.getAttribute("data-atlas"))!.split("x").map(Number);
+  expect(Math.max(width, height)).toBeLessThanOrEqual(4096);
+  await expect(team.getByRole("img")).toHaveCount(content.team.length);
   await page.screenshot({ path: join(output, info.project.name, "team.jpg") });
-  await page.locator("#hero").scrollIntoViewIfNeeded();
-  await expect(team.locator("[data-dust-painted]")).toHaveCount(0);
 });

@@ -77,8 +77,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .frame > :is(.year, .caption), .frame[data-gap], .frame[data-frame="TBA"] {
-    clip-path: var(--exit-clip, none);
+  .frame {
     transform: translateY(var(--exit-y,0px)) scaleX(var(--exit-width,1));
     opacity: var(--exit-opacity,1);
   }

@@ -88,11 +88,9 @@ export function lattice(cols: number, rows: number, bounds: Bounds, representati
   return points;
 }
 
-export function anomalyCell(cols: number, rows: number, column = .68) {
-  return { col: Math.floor(cols * column), row: Math.floor(rows * .58), offset: 9 };
+export function anomalyCell(cols: number, rows: number) {
+  return { col: Math.floor(cols * .68), row: Math.floor(rows * .58), offset: 9 };
 }
-
-export const baselineAnomalyCell = (cols: number, rows: number) => anomalyCell(cols, rows, .93);
 
 export function ruler(width: number, ticks: number) {
   const points = [];

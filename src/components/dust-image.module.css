@@ -1,17 +1,10 @@
-.image { position: relative; overflow: clip; }
-.image picture { display: block; }
-.image img { object-fit: var(--dust-fit); object-position: var(--dust-focal, center); }
-.image [data-dust-dom="a"] { position: absolute; inset: 0; }
-.image [data-dust-dom="a"]:only-of-type { position: relative; }
-.image[data-dust-side="a"] [data-dust-dom="b"], .image:not([data-dust-side="a"]) [data-dust-dom="a"] { opacity: 0; }
-.image[data-dust-painted] picture { opacity: 0; }
-.image[data-dust-crossfade] picture, .image[data-dust-fallback] picture { transition: opacity .32s linear; }
-.blur {
-  position: absolute;
-  inset: -24px;
-  display: none;
-  background: var(--photo-tone, transparent) var(--photo-preview, none) center / var(--dust-fit) no-repeat;
-  filter: grayscale(1) sepia(.6) hue-rotate(315deg) brightness(.64) blur(24px);
-  pointer-events: none;
+.image { position: relative; }
+.image img { object-fit: var(--dust-fit); }
+.image canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.image canvas[hidden] { display: none; }
+.image[data-image-visible="false"] img { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .image canvas { display: none; }
 }
-.image[data-dust-pending]:not([data-dust-painted]) .blur { display: block; }
+
+.image[data-image-visible="true"]:not([data-image-loaded]) { background: var(--photo-tone, transparent) var(--photo-preview, none) center / var(--dust-fit) no-repeat; }

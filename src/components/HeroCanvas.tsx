@@ -145,7 +145,7 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas popover={debug ? undefined : "manual"} ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

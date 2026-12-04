@@ -12,7 +12,6 @@ import { baselineCollapse, clampUnit } from "@/lib/baseline";
 import { finaleProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
-import { DustImagePass, trackDustRect } from "./DustImage";
 import { AttentionField } from "./AttentionField";
 
 const idle = { x: 0.5, y: 0.5, hover: 0 };
@@ -34,9 +33,6 @@ export class Experience {
   private shader?: HeroShader;
   private materials?: HeroMaterials;
   private field?: AttentionField;
-  private images?: DustImagePass;
-  private baselineField?: ReturnType<typeof trackDustRect>;
-  private plates: { node: HTMLElement; geometry: ReturnType<typeof trackDustRect> }[] = [];
   private fieldBootAt = -Infinity;
   private readonly heroFrame?: HTMLElement;
   private letterEdges?: Float32Array;
@@ -142,8 +138,6 @@ export class Experience {
     ScrollTrigger.addEventListener("refresh", this.measureLayout);
     window.addEventListener("dust:wake", this.requestFrame);
     window.addEventListener("pointermove", this.requestFrame, { passive: true });
-    window.addEventListener("pointerout", this.requestFrame, { passive: true });
-    window.addEventListener("blur", this.requestFrame);
     window.addEventListener("scroll", this.requestFrame, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", this.onPreference);
@@ -179,14 +173,6 @@ export class Experience {
         this.field = new AttentionField(this.gl, this.heroFrame, this.materials.claimTimedAnomaly);
       }
     }
-    if (this.heading) {
-      if (this.baseline) {
-        this.baselineField = trackDustRect(this.baseline.field);
-        this.plates = [...this.baseline.field.querySelectorAll<HTMLElement>("[data-about-plate]")].map(node => ({ node, geometry: trackDustRect(node) }));
-      }
-      try { this.images = new DustImagePass(this.gl, this.canvas, this.requestFrame); }
-      catch (error) { console.error(error); }
-    }
     this.canvas.dataset.heroReady = "true";
     this.onPreference();
   };
@@ -197,8 +183,6 @@ export class Experience {
   };
 
   private unavailable() {
-    this.images?.destroy();
-    this.images = undefined;
     this.field?.destroy();
     this.field = undefined;
     this.materials?.destroy();
@@ -222,8 +206,6 @@ export class Experience {
     delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
     this.canvas.removeAttribute("data-dust-transition");
-    this.images?.destroy();
-    this.images = undefined;
     this.field?.destroy();
     this.field = undefined;
     this.materials?.destroy();
@@ -286,7 +268,6 @@ export class Experience {
   }
 
   private box = (element: HTMLElement) => {
-    if (this.baselineField && element === this.baseline?.field) return this.baselineField.read().box;
     let tracked = this.layout.get(element);
     if (!tracked) {
       tracked = documentBox(element);
@@ -298,8 +279,6 @@ export class Experience {
   private measureLayout = () => {
     this.surface = this.canvas.getBoundingClientRect();
     this.layout.forEach(value => value.measure());
-    this.baselineField?.measure();
-    this.plates.forEach(({ geometry }) => geometry.measure());
     this.lastY = NaN;
     this.requestFrame();
   };
@@ -369,7 +348,7 @@ export class Experience {
       this.lastGather = this.finale?.tickets.dataset.gather;
       this.updateBaseline();
     }
-    if (!this.images?.hasVisibleImages && !this.introActive && !this.materials?.anomalyActive && !this.field?.seamActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!this.introActive && !this.materials?.anomalyActive && !this.field?.seamActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -384,11 +363,7 @@ export class Experience {
         this.lastY = NaN;
       }
     }
-    if (this.dust) {
-      this.dust.found = document.documentElement.dataset.anomalyFound === "true";
-      const plate = this.plates.find(({ geometry }) => geometry.read().box.width > 0);
-      this.dust.targetPlate(plate?.geometry.read().box, plate?.node.hasAttribute("data-plate-travel") ? Number(plate.node.dataset.plateProgress) : 0);
-    }
+    if (this.dust) this.dust.found = document.documentElement.dataset.anomalyFound === "true";
     const viewport = this.measure();
     const offscreen = viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height;
     if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
@@ -396,15 +371,12 @@ export class Experience {
       this.materials?.pause();
       this.field?.pause();
       delete this.canvas.dataset.heroBackground;
-      if (this.dust?.needsPaint || this.images) {
+      if (this.dust?.needsPaint) {
         this.clear();
         this.cleared = false;
-        const modal = Boolean(document.querySelector("dialog:modal"));
-        let media = !this.introActive && this.images?.draw(now, this.surface);
-        const drew = !modal && this.dust?.draw(now);
-        if (this.introActive) media = this.images?.draw(now, this.surface);
-        if (drew || media) this.trackSubmission();
-        if ((drew && this.dust?.animating) || this.introActive) this.requestFrame();
+        const drew = this.dust.draw(now);
+        if (drew) this.trackSubmission();
+        if ((drew && this.dust.animating) || this.introActive) this.requestFrame();
       } else {
         if (!this.cleared) this.clear();
         this.cleared = true;
@@ -425,7 +397,6 @@ export class Experience {
     if (this.reduced.matches) {
       this.replay(stillSeconds, viewport, idle);
       this.canvas.dataset.heroPainted = "";
-      this.images?.draw(now, this.surface);
       return;
     }
 
@@ -442,9 +413,7 @@ export class Experience {
     renderStats.calls += passes;
     renderStats.triangles += passes * 2;
     if (!this.canvas.hasAttribute("data-hero-painted")) this.canvas.dataset.heroPainted = "";
-    if (!this.introActive) this.images?.draw(now, this.surface);
     this.dust?.draw(now);
-    if (this.introActive) this.images?.draw(now, this.surface);
     this.trackSubmission();
     const still = this.touch.matches && !this.introActive && this.dissolveAmount === 0 && this.clock > origin + 1100;
     if (!still || this.materials) this.requestFrame();
@@ -532,15 +501,11 @@ export class Experience {
     ScrollTrigger.removeEventListener("refresh", this.measureLayout);
     window.removeEventListener("dust:wake", this.requestFrame);
     window.removeEventListener("pointermove", this.requestFrame);
-    window.removeEventListener("pointerout", this.requestFrame);
-    window.removeEventListener("blur", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.reduced.removeEventListener("change", this.onPreference);
     this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
     this.canvas.removeEventListener("webglcontextrestored", this.restoreShader);
-    this.images?.destroy();
-    this.images = undefined;
     this.field?.destroy();
     this.field = undefined;
     this.materials?.destroy();

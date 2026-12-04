@@ -1,6 +1,6 @@
 "use client";
 
-import { DustImage } from "./DustImage";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { documentBox } from "@/lib/documentBox";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -82,8 +82,7 @@ export function SiteHeader() {
     <div className={styles.frame} aria-hidden="true" />
     <a className={`label ${styles.skip}`} href="#hero" onClick={followAnchor}>{siteCopy.navigation.skip}</a>
     <a className={styles.brand} href="/" aria-label={artwork.logo.alt}>
-      <DustImage fallback={artwork.logo.src} transition="native" fit="contain" aspect={artwork.logo.width / artwork.logo.height}
-        nativeWidth={artwork.logo.width} className={styles.logo} imageProps={{ alt: artwork.logo.alt, loading: "eager" }} />
+      <Image {...artwork.logo} className={styles.logo} unoptimized />
     </a>
     <div className={styles.rail} data-nav-rail>
       <nav ref={rail} className={styles.nav} aria-label={siteCopy.navigation.label}>

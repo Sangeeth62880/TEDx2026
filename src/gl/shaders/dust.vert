@@ -11,9 +11,7 @@ layout(location=7) in vec2 aFigureUV;
 layout(location=8) in float aArrival;
 uniform float uHeroAmbient;
 uniform float uFlight, uFlightProgress, uFlightTravel;
-uniform vec4 uBorderRect, uSkipRect, uPlate;
-uniform vec4 uPlateGrid;
-uniform float uPlateProgress, uPlateCell;
+uniform vec4 uBorderRect, uSkipRect;
 uniform float uSkip;
 uniform float uRestore, uBorder, uRise, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
@@ -107,47 +105,6 @@ void main(){
     float point = mix(3.8,4.5,fract(aSeed));
     size = mix(size, mix(point,7.25*(odd ? 1.6 : 1.),shape),smoothstep(.08,.75,shape+uCollapse));
     alpha *= mix(.78,odd ? mix(.82,1.,uFound) : .72,shape);
-  }
-  if (uPlate.z > 0. && uBurst < 0. && uCollapse == 0. && uBaseline > .5 && uT >= 1.51) {
-    bool odd = float(gl_VertexID) == uAnomaly;
-    bool mark = float(gl_VertexID) < uMarks;
-    vec2 edge = abs(end.xy - uPlate.xy) - uPlate.zw * .5;
-    float p = uPlateProgress;
-    float rank = fract(aSeed * .381966);
-    float startFlight = .055 + rank * .15;
-    float arrival = .34 + rank * .28;
-    float flight = smoothstep(startFlight, arrival, p);
-    float returned = smoothstep(.63 + rank * .12, .95, p);
-    float travel = flight * (1. - returned);
-    if (!odd && mark && length(max(edge, 0.)) < 31. && max(edge.x, edge.y) > -30. && travel > 0.) {
-      vec2 normal = clamp((end.xy - uPlate.xy) / uPlate.zw + .5, .04, .96);
-      vec2 stamp = (floor(normal * uPlateGrid.xy) + .5) * uPlateCell + uPlate.xy - uPlate.zw * .5;
-      pos.xy = mix(pos.xy, stamp, travel);
-      pos.xy += vec2(sin(aSeed) * 36., -28. - rank * 32.) * sin(3.14159 * travel);
-      size = mix(size, uPlateCell * .64, travel);
-      shape *= 1. - travel;
-      alpha *= 1. - smoothstep(.77, 1., travel);
-    } else if (mark && !odd && max(edge.x, edge.y) < 0.) {
-      alpha = 0.;
-    }
-    if (!mark) {
-      // The closest border marks split into one seed for each stamp cell.
-      float index = float(gl_VertexID) - uMarks;
-      vec2 cell = vec2(mod(index, uPlateGrid.x), floor(index / uPlateGrid.x));
-      vec2 stamp = uPlate.xy - uPlate.zw * .5 + (cell + .5) * uPlateCell;
-      vec2 source = clamp((stamp - uToRect.xy) / uToRect.zw + .5, 0., .999);
-      vec2 relative = (stamp - uPlate.xy) / uPlate.zw;
-      if (abs(relative.x) > abs(relative.y)) source.x = (uPlate.x + sign(relative.x) * uPlate.z * .5 - uToRect.x) / uToRect.z + .5;
-      else source.y = (uPlate.y + sign(relative.y) * uPlate.w * .5 - uToRect.y) / uToRect.w + .5;
-      vec2 grid = uPlateGrid.zw;
-      vec2 cross = ((floor(clamp(source, 0., .999) * grid) + .5) / grid - .5) * uToRect.zw + uToRect.xy;
-      pos.xy = mix(cross, stamp, travel);
-      pos.xy += vec2(sin(aSeed * 21.) * 42., -18. - rank * 40.) * sin(3.14159 * travel);
-      size = mix(1.1, uPlateCell * .46, flight);
-      shape = (1. - flight) * .55;
-      alpha = (1. - smoothstep(.83, 1., travel)) * smoothstep(.04, .30, travel) * .43;
-      color = vec3(.82, .77, .72);
-    }
   }
   if(uBurst >= 0.) {
     float angle = aSeed*17.;

@@ -220,3 +220,10 @@ The shared footer places the full-width mark above four information columns, a s
 The old footer serves the official 1815 × 440 lockup as PNG. The footer SVG embeds those source bytes losslessly and DustDirector samples that same file edge-first on the root canvas.
 The Genesis footer supplies the historic contact and venue details. The official Linktree supplies email, the current LinkedIn company profile supplies its destination, and the TEDx Rules supply the licence sentence.
 The footer takes over the bottom frame while visible. Reduced motion and unavailable WebGL leave the intact mark visible.
+
+## Compact footer signature
+
+The official mark sits above the footer columns at 120–144 px, with a short gap before the first rule.
+The logo assembly and pointer treatment are removed. A static mark fits the footer’s quieter role.
+The ticket echo, restored lattice, utility row and dust-up return still use their existing treatments.
+The home lattice reaches its settled grid within the shorter footer’s available scroll distance.

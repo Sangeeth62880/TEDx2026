@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { enterExperience } from "./intro";
 import { join } from "node:path";
 import { siteCopy } from "../src/content/content";
+import { finaleProgress } from "../src/lib/finale";
 
 const production = process.env.TEDX_PLAYWRIGHT_SERVER === "production";
 const output = process.env.TEDX_FINALE_DIR ?? "test-results/finale";
@@ -66,7 +67,12 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
 
   for (const [key, top] of [["early", .82], ["mid", .62], ["settled", .08]] as const) {
     await place(page, "#footer", top);
-    await expect.poll(async () => Number(await page.locator("#footer").getAttribute("data-restore"))).toBeCloseTo(Math.min(1, (.94 - top)/.64), 1);
+    const footer = page.locator("#footer");
+    await expect.poll(async () => {
+      const box = (await footer.boundingBox())!;
+      const { restore } = finaleProgress({ top: 0 }, { top: box.y, height: box.height }, page.viewportSize()!.height);
+      return Math.abs(Number(await footer.getAttribute("data-restore")) - restore);
+    }).toBeLessThan(.05);
     await expect(page.locator("canvas[data-footer-field]")).toHaveCount(1);
     await page.screenshot({ path: path("tickets-to-footer-" + key) });
   }

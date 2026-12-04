@@ -85,9 +85,8 @@ export function SiteFooter({ home = false, status = resolveTicketStatus(content.
 
   return (
     <footer id="footer" ref={footer} className={styles.footer} data-hud-index={home ? "07" : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
-      <div className={styles.wordmark} data-footer-wordmark>
-        <img src={artwork.footerWordmark} width={artwork.logo.width} height={artwork.logo.height} alt={artwork.logo.alt} decoding="async" />
-      </div>
+      <img className={styles.wordmark} src={artwork.footerWordmark} width={artwork.logo.width}
+        height={artwork.logo.height} alt={artwork.logo.alt} decoding="async" />
       <div className={styles.footerColumns}>
         <nav aria-labelledby="footer-navigation">
           <h2 className="label" id="footer-navigation">{labels.navigate}</h2>

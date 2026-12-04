@@ -113,22 +113,12 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
   useEffect(() => {
     if (!merch || reduced) return;
     const element = canvas.current!;
-    const mark = document.querySelector<HTMLElement>("[data-footer-wordmark]");
-    if (!mark) return;
+    const field = document.getElementById("footer-lattice");
+    if (!field) return;
     let disposed = false;
     let stop: (() => void) | undefined;
-    void import("@/gl/FooterDust").then(({ FooterDust }) => {
-      if (disposed) return;
-      const gl = element.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
-      if (!gl) return;
-      const dust = new FooterDust(gl, mark, () => schedule(), true);
-      const schedule = dust.mountStandalone(element);
-      schedule();
-      stop = () => {
-        dust.destroy();
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-      };
+    void import("@/gl/FooterRise").then(({ connectFooterRise }) => {
+      if (!disposed) stop = connectFooterRise(element, field);
     }).catch(() => {});
     return () => { disposed = true; stop?.(); };
   }, [merch, reduced]);

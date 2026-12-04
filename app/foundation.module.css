@@ -310,5 +310,5 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
 :global(html[data-loading]) .merchChip { visibility: hidden; pointer-events: none; }
 
 .canvas[data-merch-dust] { z-index: 3; }
-:global(html:not([data-footer-visible])) .canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
+.canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
 :global(html[data-footer-visible]) .merchChip { visibility: hidden; }

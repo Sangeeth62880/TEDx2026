@@ -71,19 +71,30 @@ test("Five round trips dispose route resources and preserve history and scrollin
   await page.addInitScript(() => {
     const proto = WebGL2RenderingContext.prototype;
     const counts: Record<string, number> = {};
-    Object.assign(window, { routeGLResources: counts });
+    const stageCounts: Record<string, number> = {};
+    Object.assign(window, { routeGLResources: counts, stageGLResources: stageCounts });
+    const isStage = (gl: WebGL2RenderingContext) =>
+      gl.canvas instanceof HTMLCanvasElement && gl.canvas.hasAttribute("data-hero-canvas");
     for (const name of ["Texture", "Buffer", "Framebuffer", "Program", "VertexArray", "Renderbuffer"]) {
       const live = new WeakSet<object>();
       const source = proto as unknown as Record<string, (...args: unknown[]) => unknown>;
       const create = source["create" + name], dispose = source["delete" + name];
       counts[name] = 0;
+      stageCounts[name] = 0;
       source["create" + name] = function (this: WebGL2RenderingContext, ...args: unknown[]) {
         const item = create.apply(this, args) as object | null;
-        if (item) { live.add(item); counts[name]++; }
+        if (item) {
+          live.add(item);
+          counts[name]++;
+          if (isStage(this)) stageCounts[name]++;
+        }
         return item;
       };
       source["delete" + name] = function (this: WebGL2RenderingContext, item: unknown) {
-        if (item && live.delete(item as object)) counts[name]--;
+        if (item && live.delete(item as object)) {
+          counts[name]--;
+          if (isStage(this)) stageCounts[name]--;
+        }
         return dispose.call(this, item);
       };
     }
@@ -96,10 +107,15 @@ test("Five round trips dispose route resources and preserve history and scrollin
   const mark = async () => page.evaluate(() => {
     let triggers: unknown[] = [];
     dispatchEvent(new CustomEvent("perf:scroll-triggers", { detail: (value: unknown[]) => { triggers = value; } }));
+    const resources = window as unknown as {
+      routeGLResources: Record<string, number>;
+      stageGLResources: Record<string, number>;
+    };
     return {
       triggers: triggers.length,
       canvases: document.querySelectorAll("canvas").length,
-      webgl: (window as unknown as { routeGLResources: Record<string, number> }).routeGLResources,
+      webgl: resources.routeGLResources,
+      stageWebgl: resources.stageGLResources,
     };
   });
   const initialHome = await mark();
@@ -142,10 +158,10 @@ test("Five round trips dispose route resources and preserve history and scrollin
     const returned = await mark();
     expect(returned.triggers).toBe(initialHome.triggers);
     expect(returned.canvases).toBe(initialHome.canvases);
-    // The initial document owns two calibration-only textures. Compare each
-    // client return to the first one, and check that Merch disposes them all.
-    if (samples.length) expect(returned.webgl).toEqual(samples[0].home.webgl);
-    expect(returned.webgl.Texture).toBeLessThanOrEqual(initialHome.webgl.Texture);
+    // Journey preloads its own renderer when it nears the viewport. Check the
+    // persistent stage across Home visits and all contexts on Merch above.
+    if (samples.length) expect(returned.stageWebgl).toEqual(samples[0].home.stageWebgl);
+    expect(returned.stageWebgl.Texture).toBeLessThanOrEqual(initialHome.stageWebgl.Texture);
     samples.push({ home: returned, merch });
   }
   expect(await page.locator("main [data-hud-index][id]").evaluateAll(nodes => nodes.map(node => node.id)))

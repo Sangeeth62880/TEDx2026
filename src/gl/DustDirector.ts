@@ -34,7 +34,6 @@ export class DustDirector {
   opacity = 0;
   amplitude = 75;
   logoColor = 0;
-  wordmarkLens = 0;
   departure = 0;
   skipProgress = 0;
   ambientDrift = 0;
@@ -57,7 +56,7 @@ export class DustDirector {
 
 
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
-    logo: HTMLImageElement, portrait?: HTMLImageElement, depth?: HTMLImageElement, plane?: HTMLElement,
+    logo?: HTMLImageElement, portrait?: HTMLImageElement, depth?: HTMLImageElement, plane?: HTMLElement,
     private readonly box: (element: HTMLElement) => Pick<DOMRect, "left" | "top" | "width" | "height"> = element => element.getBoundingClientRect()) {
     this.program = gl.createProgram()!;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -87,6 +86,13 @@ export class DustDirector {
     this.tint = Float32Array.from(seed, () => Number(random() < .12));
     this.upload(3, seed);
     this.upload(4, this.tint);
+    this.upload(7, new Float32Array(this.capacity * 2));
+    this.upload(8, new Float32Array(this.capacity));
+    if (!logo || !portrait || !depth || !plane) {
+      this.upload(5, new Float32Array(this.capacity));
+      this.upload(6, new Float32Array(this.capacity * 3));
+      return;
+    }
     const mark = sample(raster(logo), this.capacity, false, undefined, random);
     this.upload(5, mark.red);
     this.targets.set("scatter", { points: scatter(this.capacity, { width: 1, height: 1 }), rect: () => [0, 0, innerWidth, innerHeight] });
@@ -102,13 +108,6 @@ export class DustDirector {
         return [0, 0, width, width * logo.naturalHeight / logo.naturalWidth];
       }
     });
-    this.upload(7, new Float32Array(this.capacity * 2));
-    this.upload(8, new Float32Array(this.capacity));
-    if (!portrait || !depth || !plane) {
-      this.upload(6, new Float32Array(this.capacity * 3));
-      this.targets.set("wordmark", { ...mark, rect: () => unit });
-      return;
-    }
     const rect = () => this.box(plane);
     const width = 512, height = Math.max(1, Math.round(width * rect().height / rect().width));
     const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25), random);
@@ -123,12 +122,6 @@ export class DustDirector {
     this.opacity = 0;
     window.addEventListener("dust:burst", this.burst);
     window.addEventListener("dust:rise", this.rise);
-  }
-
-  configureWordmark(element: HTMLElement) {
-    const target = this.targets.get("wordmark")!;
-    target.rect = () => this.screenRect(element);
-    this.register("wordmarkCloud", scatter(this.capacity, { width: 1.01, height: 1.14 }), target.rect);
   }
 
   configureFooterRise(element: HTMLElement) {
@@ -293,8 +286,6 @@ export class DustDirector {
     this.logoColor = this.departure = 0;
   }
 
-  get showsFooterLattice() { return this.finaleStage === "restore"; }
-
   leaveFinale() {
     if (!this.finaleStage) return;
     this.finaleStage = "";
@@ -448,7 +439,7 @@ export class DustDirector {
     this.lastFrame = now;
     this.observerStrength += (Number(active) - this.observerStrength) * (1 - Math.exp(-elapsed / 85));
     gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
-    const position = (baseline || this.wordmarkLens > 0) && active ? pointer : mouse;
+    const position = baseline && active ? pointer : mouse;
     gl.uniform2f(this.location("uMouse"), position.x - innerWidth / 2, position.y - innerHeight / 2);
     gl.uniform2f(this.location("uMouseVel"), mouse.vx, mouse.vy);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
@@ -472,7 +463,6 @@ export class DustDirector {
     this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
     this.scalar("uAmp", this.amplitude);
     this.scalar("uLogo", this.logoColor);
-    this.scalar("uWordmarkLens", this.wordmarkLens);
     this.scalar("uT", clamp(this.progress()) * 1.51);
     this.scalar("uOpacity", this.opacity);
     this.scalar("uDeparture", this.departure);

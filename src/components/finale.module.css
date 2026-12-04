@@ -11,15 +11,10 @@ body:has(canvas[data-hero-ready]) .stillFigure { display: none; }
 .pending a { font: .82rem/1.4 var(--font-mono),monospace; text-transform: uppercase; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .footer {
-  padding-block: clamp(1rem, 2.75vw, 3rem) 1.15rem;
+  padding-block: 1rem 1.15rem;
   color: var(--ink);
 }
-.wordmark { position: relative; margin-block: .15rem clamp(.35rem, 1.25vw, 1.25rem); }
-.wordmark img { display: block; width: 100%; height: auto; }
-.wordmark[data-wordmark-dust="assembly"] img { opacity: var(--logo-alpha, 0); }
-.wordmark[data-wordmark-dust="pointer"] img {
-  mask-image: radial-gradient(circle 94px at var(--pointer-x) var(--pointer-y), rgb(0 0 0 / calc(1 - var(--lens))) 34%, #000 100%);
-}
+.wordmark { display: block; width: clamp(7.5rem, 10vw, 9rem); height: auto; margin-block-end: .65rem; }
 .footerColumns {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -80,7 +75,6 @@ body:has(canvas[data-footer-field]) .footerCross span { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   body:has(canvas[data-hero-ready]) .stillFigure { display: block; }
   .footerField svg, .footerCross span { visibility: visible !important; }
-  .wordmark img { opacity: 1 !important; mask-image: none !important; }
 }
 .climax::before, .climax::after {
   content: "";

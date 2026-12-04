@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero"))document.documentElement.dataset.loading="1";` }} />
+        <script dangerouslySetInnerHTML={{ __html: `if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}` }} />
         <style>{`html{background:#0E0D0F;scrollbar-gutter:stable}
           html[data-loading]{overflow:hidden}
           [data-boot-overlay]{display:none}

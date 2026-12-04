@@ -173,3 +173,9 @@ The server emits the pre-paint guard and its own status. Critical assets and the
 The only added hero hooks are an offscreen destination for the existing composite pass, `uArrivalMap`, and `uRevealMode`. Mode 0 selects the original global speckle reveal and remains the live default.
 The loader samples the existing shader at a fixed two-second frame with neutral parallax and hover disabled. Its particles carry those RGBA-derived colours and transfer to the same frame through the blurred R8 arrival map before live motion resumes.
 The guard releases with the nav and title at 6.2 seconds. Returning through the App Router bypasses the loader. The default output matched the earlier resting frame pixel for pixel. [Before](critiques/P2/golden/t2.png) · [After](critiques/loader-r2/hero-after.png) · [Loader round two](critiques/loader-r2.md)
+
+## Calibration hydration recovery
+
+Chrome's extension-driven hydration recovery could replace the page root and discard the loader's entry attribute.
+The blocking bootstrap now records the document load independently of the DOM. The home stage restores the guard before paint while that entry is pending.
+The hero and timeline retain their existing code paths. [Diagnosis and regression evidence](critiques/loader-hydration.md)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { usePathname } from "next/navigation";
 import { useReducedMotion } from "@/lib/motion";
@@ -24,7 +24,7 @@ declare global {
 export function PersistentStage({ className }: { className: string }) {
   const path = usePathname();
   const [mounted, setMounted] = useState(process.env.NODE_ENV !== "development");
-  useEffect(() => {
+  useLayoutEffect(() => {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
@@ -33,13 +33,22 @@ export function PersistentStage({ className }: { className: string }) {
 
 function HomeStage({ className, active }: { className: string; active: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
-    (typeof document === "undefined" || document.documentElement.hasAttribute("data-loading")));
-  useEffect(() => {
+    (typeof document === "undefined" ||
+      (performance.getEntriesByName("calibration:document").length > 0 &&
+        performance.getEntriesByName("calibration:released").length === 0)));
+
+  useLayoutEffect(() => {
+    const html = document.documentElement;
     if (!active) {
       setDocumentIntro(false);
-      delete document.documentElement.dataset.loading;
+      delete html.dataset.loading;
+      return;
     }
-  }, [active]);
+    // Hydration recovery can replace <html> and lose the pre-paint attribute.
+    if (documentIntro && !performance.getEntriesByName("calibration:nav-drop").length) {
+      html.dataset.loading = "1";
+    }
+  }, [active, documentIntro]);
   return <HeroCanvas className={className} active={active} intro={documentIntro} />;
 }
 

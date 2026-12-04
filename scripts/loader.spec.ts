@@ -34,6 +34,32 @@ async function scrolls(page: Page) {
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 }
 
+test("the intro survives hydration recovery that clears its DOM guard", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "One desktop browser covers the document bootstrap.");
+  await installClock(page);
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const root = document.documentElement;
+      if (!root.hasAttribute("data-loading") || !document.head) return;
+      observer.disconnect();
+      // Model an extension changing the head before React attaches and
+      // recovery discarding the attribute set by the blocking script.
+      const foreignStyle = document.createElement("style");
+      foreignStyle.textContent = "html {}";
+      document.head.prepend(foreignStyle);
+      delete root.dataset.loading;
+    });
+    observer.observe(document, { attributes: true, subtree: true, attributeFilter: ["data-loading"] });
+  });
+  await page.goto("/?loader=hold", { waitUntil: "commit" });
+  await expect(loader(page)).toHaveAttribute("data-still", "false", { timeout: 20_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-loading", "1");
+  await clock(page, 3300);
+  await expect(page.locator(".calibration-logo img")).toBeVisible();
+  await expect(loader(page).locator("output")).toHaveText("100");
+  await expect(page.locator("#hero")).toBeHidden();
+});
+
 test("deterministic logo, figure and hero hand-off frames", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Loader captures use the desktop and mobile reference widths.");
   test.setTimeout(120_000);

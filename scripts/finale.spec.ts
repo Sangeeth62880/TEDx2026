@@ -53,7 +53,7 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
     await expect.poll(async () => Number(await page.locator("#tickets").getAttribute("data-gather"))).toBeCloseTo(Math.min(1, (.84 - top)/.79), 1);
     await page.screenshot({ path: path("team-to-tickets-" + key) });
   }
-  const reserve = page.getByRole("link", { name: siteCopy.reserve });
+  const reserve = page.locator("#ticket-border").getByRole("link", { name: siteCopy.reserve });
   const box = (await reserve.boundingBox())!;
   if (info.project.name !== "390") {
     await page.mouse.move(box.x + box.width * .35, Math.min(box.y + 25, page.viewportSize()!.height - 15));
@@ -76,7 +76,7 @@ test("Finale scroll transitions and booking states", async ({ page }, info) => {
     await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
     await expect(page.locator("#tickets")).toHaveAttribute("data-ticket-status", status);
     await place(page, "#tickets", .01);
-    const action = status === "soon" ? page.locator("#ticket-border").getByText("TBA", { exact: true }) : page.getByRole("button", { name: siteCopy.soldOut });
+    const action = status === "soon" ? page.locator("#ticket-border").getByText("TBA", { exact: true }) : page.locator("#ticket-border").getByRole("button", { name: siteCopy.soldOut });
     if (status === "soldout") await expect(action).toBeDisabled();
     if (info.project.name !== "390") await action.hover();
     await page.screenshot({ path: path(status) });

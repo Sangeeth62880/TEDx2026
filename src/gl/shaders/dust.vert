@@ -13,6 +13,7 @@ uniform float uHeroAmbient;
 uniform float uFlight, uFlightProgress, uFlightTravel;
 uniform vec4 uBorderRect, uSkipRect;
 uniform float uSkip;
+uniform float uWordmarkLens;
 uniform float uRestore, uBorder, uRise, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
@@ -64,6 +65,11 @@ void main(){
   float push = 1.-smoothstep(0.,88.,length(delta));
   pos.xy += (delta/max(length(delta),1.)*17.+clamp(uMouseVel*.012,-14.,14.))*push*uObserver*(1.-uLogo);
   float alpha = 1.;
+  if (uWordmarkLens > 0.) {
+    float near = 1. - smoothstep(42., 94., length(end.xy-uMouse));
+    pos.xy += (delta/max(length(delta),1.)) * near * uWordmarkLens * 26.;
+    alpha *= near * uWordmarkLens;
+  }
   float shape = 0.;
   float rotation = 0.;
   float size = mix(1.2,2.4,fract(aSeed*1.37));

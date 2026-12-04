@@ -36,7 +36,7 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   await shot("catalog");
 
   if (!desktop(info.project.name)) await page.getByRole("button", { name: siteCopy.navigation.menu }).click();
-  await expect(page.getByRole("link", { name: siteCopy.navigation.merch, exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true })).toHaveAttribute("aria-current", "location");
   await shot("merch-active");
   if (!desktop(info.project.name)) await page.getByRole("button", { name: siteCopy.close }).click();
 
@@ -112,7 +112,7 @@ test("Five round trips dispose route resources and preserve history and scrollin
       await page.locator("#team").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
       await expect(page.locator('canvas[data-team-lens="wall"]')).toHaveAttribute("data-atlas", /x\d+$/, { timeout: 20000 });
     }
-    if (i === 0) await page.getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
+    if (i === 0) await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     else if (i === 4) await page.evaluate(() => history.back());
     else await page.getByRole("link", { name: siteCopy.merchLive }).click();
     await expect(page.getByRole("heading", { name: siteCopy.merchTitle, level: 1 })).toBeVisible();
@@ -176,7 +176,7 @@ test("Five round trips dispose route resources and preserve history and scrollin
   await page.evaluate(() => scrollBy(0, -28));
   await expect(page.locator("[data-site-header]")).not.toHaveAttribute("data-retracted", "");
   await page.waitForTimeout(320);
-  await expect(page.getByRole("link", { name: siteCopy.navigation.about })).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.about })).toHaveAttribute("aria-current", "location");
   await page.screenshot({ path: join(directory, "home-active.jpg") });
 });
 
@@ -186,7 +186,7 @@ test("Reduced motion keeps cross-route links and scroll anchors working", async 
   await page.goto("/merch");
   await expect(transition(page)).toHaveAttribute("data-route-dust", "idle");
   const origin = await page.evaluate(() => performance.timeOrigin);
-  await page.getByRole("link", { name: siteCopy.navigation.tickets, exact: true }).click();
+  await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.tickets, exact: true }).click();
   await waitIdle(page);
   await expect(page).toHaveURL(/\/#tickets$/);
   await expect(page.locator("#tickets")).toBeFocused();

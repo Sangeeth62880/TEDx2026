@@ -731,7 +731,7 @@ export const content: SiteContent = {
   merchUrl: "https://tedxcusat.in/merch",
   contact: {
     email: "outreach@tedxcusat.in",
-    source: "https://tedxcusat.in/#contact",
+    source: "https://linktr.ee/tedxcusat",
     socials: [
       {
         label: "Facebook",
@@ -747,6 +747,11 @@ export const content: SiteContent = {
         label: "X (Twitter)",
         url: "https://x.com/tedx_cusat",
         source: "https://tedxcusat.in/#contact"
+      },
+      {
+        label: "LinkedIn",
+        url: "https://in.linkedin.com/company/tedxcusat2025",
+        source: "https://in.linkedin.com/company/tedxcusat2025"
       }
     ],
     people: [
@@ -848,6 +853,7 @@ export const artwork = {
     width: 660,
     height: 160,
   },
+  footerWordmark: "/hero-2026/tedxcusat-wordmark.svg",
   subject: {
     src: "/hero-2026/portrait.webp",
     mobile: "/hero-2026/portrait-mobile.webp",
@@ -906,6 +912,15 @@ export const siteCopy = {
   instagram: "Instagram",
   linkedin: "LinkedIn",
   restored: "RESTORED",
+  footer: {
+    navigate: "Navigate",
+    contact: "Contact",
+    follow: "Follow",
+    venue: "Venue",
+    zone: "IST",
+    anomaly: "Inspect the footer’s displaced cross",
+    copyright: "© 2026 TEDxCUSAT",
+  },
   kochi: "Kochi",
   backToTop: "Back to top",
   licence: "This independent TEDx event is operated under license from TED.",

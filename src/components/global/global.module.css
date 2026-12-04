@@ -127,9 +127,9 @@
   align-items: center;
   min-height: var(--primary-height, 2.75rem);
   padding: var(--space-3) var(--primary-padding-inline, var(--space-6));
-  color: var(--red);
-  background: #000;
-  border: 1px solid var(--red);
+  color: var(--primary-text, var(--red));
+  background: var(--primary-surface, #000);
+  border: 1px solid var(--primary-outline, var(--red));
 }
 
 .fill {
@@ -137,8 +137,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: #000;
-  background: var(--red);
+  color: var(--primary-fill-text, #000);
+  background: var(--primary-fill, var(--red));
   pointer-events: none;
 }
 
@@ -270,3 +270,7 @@
 [data-wide-primary]:disabled { opacity: 1; font: 400 clamp(1.6rem,4vw,5rem)/1 var(--font-mono),monospace; letter-spacing: .08em; text-transform: uppercase; }
 [data-wide-primary]:disabled .shutter { background: var(--bg-2); color: var(--muted); }
 [data-wide-primary]:disabled :is(.fill,.wideLabel > span) { display: none; }
+
+.slimLabel { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; }
+.fill > .slimLabel { padding-inline: var(--primary-padding-inline, var(--space-6)); }
+:global(html[data-footer-visible]) .hud { visibility: hidden; }

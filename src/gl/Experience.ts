@@ -1,3 +1,4 @@
+import { FooterDust } from "./FooterDust";
 import { artwork } from "@/content/content";
 import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
@@ -69,6 +70,12 @@ export class Experience {
   }
 
   dust?: DustDirector;
+  private footerDust?: FooterDust;
+
+  private mountFooterDust() {
+    const mark = this.finale?.footer.querySelector<HTMLElement>("[data-footer-wordmark]");
+    if (mark && !this.reduced.matches && !this.footerDust) this.footerDust = new FooterDust(this.gl, mark, this.requestFrame);
+  }
   private logo?: HTMLImageElement;
   settleIntroClock() {
     this.clock = origin + stillSeconds * 1000;
@@ -183,6 +190,8 @@ export class Experience {
   };
 
   private unavailable() {
+    this.footerDust?.destroy();
+    this.footerDust = undefined;
     this.field?.destroy();
     this.field = undefined;
     this.materials?.destroy();
@@ -202,6 +211,8 @@ export class Experience {
   private onContextLost = (event: Event) => {
     event.preventDefault();
     this.gpuFence = null;
+    this.footerDust?.destroy();
+    this.footerDust = undefined;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
     this.canvas.removeAttribute("data-footer-field");
@@ -219,6 +230,8 @@ export class Experience {
 
   private onPreference = () => {
     if (this.reduced.matches) {
+      this.footerDust?.destroy();
+      this.footerDust = undefined;
       this.canvas.removeAttribute("data-dust-transition");
       this.canvas.removeAttribute("data-footer-field");
       this.dust?.destroy();
@@ -231,6 +244,7 @@ export class Experience {
         this.dust.prepareFigure(look);
       }
     }
+    this.mountFooterDust();
     this.shader?.resetClock();
     this.clock = origin;
     this.previousFrame = undefined;
@@ -371,6 +385,19 @@ export class Experience {
       this.materials?.pause();
       this.field?.pause();
       delete this.canvas.dataset.heroBackground;
+      if (this.footerDust && this.finale && this.finale.footer.getBoundingClientRect().top < innerHeight) {
+        this.clear();
+        this.cleared = false;
+        if (this.footerDust.draw(now)) {
+          this.canvas.removeAttribute("data-footer-field");
+          this.trackSubmission();
+          this.requestFrame();
+          return;
+        }
+        if (this.dust?.showsFooterLattice) {
+          this.canvas.setAttribute("data-footer-field", "");
+        }
+      }
       if (this.dust?.needsPaint) {
         this.clear();
         this.cleared = false;
@@ -493,6 +520,7 @@ export class Experience {
 
   destroy() {
     this.disposed = true;
+    this.footerDust?.destroy();
     if (this.gpuFence) this.gl.deleteSync(this.gpuFence);
     this.dust?.destroy();
     this.stopFrame();

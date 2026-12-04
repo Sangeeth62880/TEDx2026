@@ -213,3 +213,10 @@ The home sequence now carries dust from the Team path-head into Tickets and uses
 Merch presents the sourced Genesis Tee and Hoodie with a single ambient 200-point field, an offset specimen grid and a shared footer.
 The root route director retains its canvas through both route changes. Home WebGL resources are released on exit, and visible destination images decode before the dust clears.
 Reduced motion uses a 200 ms browser cross-dissolve with a canvas opacity fallback. The original hero shaders and assets retain their existing settings.
+
+## Footer redesign
+
+The shared footer places the full-width mark above four information columns, a slim booking echo, the restored lattice and a compact utility row.
+The old footer serves the official 1815 × 440 lockup as PNG. The footer SVG embeds those source bytes losslessly and DustDirector samples that same file edge-first on the root canvas.
+The Genesis footer supplies the historic contact and venue details. The official Linktree supplies email, the current LinkedIn company profile supplies its destination, and the TEDx Rules supply the licence sentence.
+The footer takes over the bottom frame while visible. Reduced motion and unavailable WebGL leave the intact mark visible.

@@ -27,10 +27,10 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HomeStage className={className} active={path === "/"} />;
+  return <HomeStage className={className} active={path === "/"} merch={path === "/merch"} />;
 }
 
-function HomeStage({ className, active }: { className: string; active: boolean }) {
+function HomeStage({ className, active, merch }: { className: string; active: boolean; merch: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
@@ -48,10 +48,10 @@ function HomeStage({ className, active }: { className: string; active: boolean }
       html.dataset.loading = "1";
     }
   }, [active, documentIntro]);
-  return <HeroCanvas className={className} active={active} intro={documentIntro} />;
+  return <HeroCanvas className={className} active={active} merch={merch} intro={documentIntro} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true, intro = false }: { debug?: boolean; className: string; active?: boolean; intro?: boolean }) {
+export function HeroCanvas({ debug = false, className, active = true, merch = false, intro = false }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; intro?: boolean }) {
   const [ready, setReady] = useState<Experience | null>(null);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -111,6 +111,29 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
   }, [debug, active, intro]);
 
   useEffect(() => {
+    if (!merch || reduced) return;
+    const element = canvas.current!;
+    const mark = document.querySelector<HTMLElement>("[data-footer-wordmark]");
+    if (!mark) return;
+    let disposed = false;
+    let stop: (() => void) | undefined;
+    void import("@/gl/FooterDust").then(({ FooterDust }) => {
+      if (disposed) return;
+      const gl = element.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
+      if (!gl) return;
+      const dust = new FooterDust(gl, mark, () => schedule(), true);
+      const schedule = dust.mountStandalone(element);
+      schedule();
+      stop = () => {
+        dust.destroy();
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      };
+    }).catch(() => {});
+    return () => { disposed = true; stop?.(); };
+  }, [merch, reduced]);
+
+  useEffect(() => {
     if (debug || !active) return;
     const state = dissolve.current;
     const hero = document.getElementById("hero")!;
@@ -143,7 +166,7 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && (!merch || reduced)} data-merch-dust={merch ? "" : undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

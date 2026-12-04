@@ -7,19 +7,18 @@ import { documentBox } from "@/lib/documentBox";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { artwork, content, siteCopy, TODO, tba, type EventStatus } from "@/content/content";
 import { prefersReducedMotion, useReducedMotion } from "@/lib/motion";
-import { finaleProgress } from "@/lib/finale";
+import { finaleProgress, hasTicketUrl, resolveTicketStatus } from "@/lib/finale";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { SiteFooter } from "./SiteFooter";
 import styles from "./finale.module.css";
 
-const available = (value?: string): value is string => Boolean(value && !value.startsWith(TODO));
 export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
   const { event } = content;
   const tickets = useRef<HTMLElement>(null);
   const departure = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reduced = useReducedMotion();
-  const status = statusPreview ?? (event.status === "soldout" || (event.status === "open" && available(event.ticketUrl)) ? event.status : "soon");
-  const ticketHref = available(event.ticketUrl) ? event.ticketUrl : "#tickets";
+  const status = resolveTicketStatus(event, statusPreview);
+  const ticketHref = hasTicketUrl(event.ticketUrl) ? event.ticketUrl : "#tickets";
 
   useEffect(() => {
     if (reduced || prefersReducedMotion()) return;
@@ -68,7 +67,7 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
   useEffect(() => () => clearTimeout(departure.current), []);
 
   function reserve(event: MouseEvent<HTMLElement>) {
-    if (statusPreview && !available(content.event.ticketUrl)) { event.preventDefault(); return; }
+    if (statusPreview && !hasTicketUrl(content.event.ticketUrl)) { event.preventDefault(); return; }
     if (prefersReducedMotion() || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     if (departure.current === undefined) departure.current = setTimeout(() => location.assign(ticketHref), 120);
@@ -91,6 +90,6 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
             </div>}
       </div>
     </section>
-    <SiteFooter home />
+    <SiteFooter home status={status} />
   </>;
 }

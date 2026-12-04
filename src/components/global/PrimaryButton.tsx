@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, type MouseEventHandler } from "react";
 import gsap from "gsap";
 import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
 import { cellPath, erodeCells } from "@/lib/erodeCells";
+import { RouteLink } from "../RouteStage";
 import { Corners } from "./Cursor";
 import styles from "./global.module.css";
 
@@ -17,10 +18,13 @@ type PrimaryProps = {
   disabled?: boolean;
   wide?: boolean;
   active?: boolean;
+  slim?: boolean;
+  newTab?: boolean;
+  clientRoute?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
-export function PrimaryButton({ children, href, disabled, wide = false, active = false, onClick }: PrimaryProps) {
+export function PrimaryButton({ children, href, disabled, wide = false, active = false, slim = false, newTab = false, clientRoute = false, onClick }: PrimaryProps) {
   const control = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const shutter = useRef<HTMLSpanElement>(null);
@@ -82,13 +86,13 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       const height = mask.clientHeight;
       const originX = Math.min(width, Math.max(0, event.clientX - rect.left));
       const originY = Math.min(height, Math.max(0, event.clientY - rect.top));
-      cells = erodeCells(width, height, originX, originY, wide ? 24 : 12, travelTime, .08);
+      cells = erodeCells(width, height, originX, originY, wide || slim ? 24 : 12, travelTime, .08);
       hovered = true;
       play();
     }
 
     function move(event: PointerEvent) {
-      if (wide || !hovered || event.pointerType === "touch") return;
+      if (wide || slim || !hovered || event.pointerType === "touch") return;
       const rect = root.getBoundingClientRect();
       const x = (event.clientX - rect.left - rect.width / 2) / (rect.width / 2);
       const y = (event.clientY - rect.top - rect.height / 2) / (rect.height / 2);
@@ -153,15 +157,19 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       pullX.tween.kill();
       pullY.tween.kill();
     };
-  }, [disabled, wide]);
+  }, [disabled, wide, slim]);
+
+  const label = (decorative = false) => wide || slim
+    ? <span className={wide ? styles.wideLabel : styles.slimLabel}>{children}{!disabled && <span aria-hidden={decorative ? undefined : true}>{slim ? "→" : "↗"}</span>}</span>
+    : children;
 
   const content = (
     <>
       <span className={styles.plate} ref={plate}>
         <span className={styles.shutter} ref={shutter}>
-          {wide ? <span className={styles.wideLabel}>{children}<span aria-hidden="true">↗</span></span> : children}
+          {label()}
           <span className={styles.fill} ref={fill} aria-hidden="true" data-erosion-mask>
-            {wide ? <span className={styles.wideLabel}>{children}<span>↗</span></span> : children}
+            {label(true)}
           </span>
         </span>
       </span>
@@ -169,10 +177,11 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
     </>
   );
 
+  const Anchor = clientRoute ? RouteLink : "a";
   return href && !disabled ? (
-    <a href={href} aria-current={active ? "location" : undefined} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
+    <Anchor href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} aria-current={active ? "location" : undefined} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
       {content}
-    </a>
+    </Anchor>
   ) : (
     <button type="button" ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
       {content}

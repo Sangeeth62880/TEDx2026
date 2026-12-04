@@ -33,7 +33,7 @@ export function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
   if (!modified(event)) goToAnchor(event.currentTarget, () => event.preventDefault());
 }
 
-export function TextLink({ href, children, onClick }: { href: string; children: ReactNode; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+export function TextLink({ href, children, onClick, clientRoute = false, newTab = false, arrow = "↗" }: { href: string; children: ReactNode; clientRoute?: boolean; newTab?: boolean; arrow?: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const link = useRef<HTMLAnchorElement>(null);
   const underline = useRef<HTMLSpanElement>(null);
 
@@ -80,14 +80,15 @@ export function TextLink({ href, children, onClick }: { href: string; children: 
     };
   }, []);
 
+  const Anchor = clientRoute ? RouteLink : "a";
   return (
-    <a className={styles.textLink} href={href} ref={link} data-cursor="link" onClick={event => { onClick?.(event); followAnchor(event); }}>
+    <Anchor target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} className={styles.textLink} href={href} ref={link} data-cursor="link" onClick={event => { onClick?.(event); followAnchor(event); }}>
       <span>{children}</span>
-      <span className={styles.arrow} aria-hidden="true">↗</span>
+      {arrow && <span className={styles.arrow} aria-hidden="true">{arrow}</span>}
       <span className={styles.underline} ref={underline} aria-hidden="true">
         {Array.from({ length: 8 }, (_, segment) => <span key={segment} />)}
       </span>
-    </a>
+    </Anchor>
   );
 }
 

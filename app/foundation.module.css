@@ -308,3 +308,7 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
 .merchChip > span > span:nth-child(3) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
 .merchChip > span > span:nth-child(4) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
 :global(html[data-loading]) .merchChip { visibility: hidden; pointer-events: none; }
+
+.canvas[data-merch-dust] { z-index: 3; }
+:global(html:not([data-footer-visible])) .canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
+:global(html[data-footer-visible]) .merchChip { visibility: hidden; }

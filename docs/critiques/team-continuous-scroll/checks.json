@@ -1,0 +1,32 @@
+[
+  {
+    "viewport": [
+      1440,
+      900
+    ],
+    "input": "vertical wheel, horizontal wheel, drag",
+    "x": 0,
+    "step": 547.1875,
+    "snap": "none",
+    "first": 94,
+    "settled": 441,
+    "before": 7306,
+    "during": 7306,
+    "after": 7306
+  },
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "input": "touch swipe",
+    "x": 0,
+    "step": 241.796875,
+    "snap": "none",
+    "first": 87,
+    "settled": 87,
+    "before": 5799,
+    "during": 5799,
+    "after": 5799
+  }
+]

@@ -2,11 +2,10 @@
 
 import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import gsap from "gsap";
 import { siteCopy, tba } from "@/content/content";
 import { erodeCells, radialCellPath } from "@/lib/erodeCells";
 import { useReducedMotion } from "@/lib/motion";
-import { lockScroll, navigationEase, nextFrame } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 import type { TeamRoster } from "@/lib/teamRoster";
 import { Corners } from "./global/Cursor";
 import { TeamPortrait } from "./TeamPortrait";
@@ -63,11 +62,9 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
     const previousButton = root.querySelector<HTMLButtonElement>("[data-team-prev]")!;
     const nextButton = root.querySelector<HTMLButtonElement>("[data-team-next]")!;
     const mobile = matchMedia("(max-width: 47.99rem)");
-    const scrollPosition = { x: 0 };
-    let step = 0, width = 0, first = 0, max = 0, active = opening.index;
-    let marked = -1, passed = -1, target = 0;
-    let animation: gsap.core.Tween | undefined;
-    let gesture: { id: number; x: number; start: number; last: number; time: number; speed: number } | undefined;
+    let step = 0, width = 0, max = 0;
+    let marked = -1, passed = -1;
+    let gesture: { id: number; x: number; start: number } | undefined;
 
     function paint(x: number) {
       x = clamp(x, max);
@@ -81,97 +78,65 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
         }
         passed = nextPassed;
       }
-      if (!motion.mobile) {
-        path.style.transform = `translateX(${-x}px)`;
-      }
-      const headX = first + x;
+      const headX = width / 2 + x;
       head.style.transform = `translateX(${headX - 3.5}px)`;
       line.setAttribute("stroke-dashoffset", String(1 - headX / (max + width || 1)));
       if (current !== marked) {
         if (marked >= 0) ticks[marked].removeAttribute("aria-current");
         ticks[current]?.setAttribute("aria-current", "true");
         counter.textContent = teamCount(current, cards.length);
-        previousButton.disabled = current === 0;
-        nextButton.disabled = current === cards.length - 1;
         root.dataset.member = String(current);
-        active = marked = current;
+        marked = current;
         setHash(current);
       }
+      previousButton.disabled = x <= 0;
+      nextButton.disabled = x >= max;
       motion.wake?.();
     }
 
     function resize() {
-      const index = active;
-      animation?.kill();
+      const position = step ? windowRail.scrollLeft / step : opening.index;
       motion.mobile = mobile.matches;
       width = windowRail.clientWidth;
       step = cards[0]?.getBoundingClientRect().width ?? 0;
-      max = Math.max(0, step * (cards.length - 1));
-      first = width / 2;
-      target = scrollPosition.x = clamp(step * index, max);
-      if (motion.mobile) {
-        path.style.removeProperty("transform");
-        windowRail.scrollTo({ left: target, behavior: "instant" });
-        paint(windowRail.scrollLeft);
-      } else {
-        windowRail.scrollLeft = 0;
-        paint(target);
-      }
+      max = windowRail.scrollWidth - width;
+      windowRail.scrollTo({ left: position * step, behavior: "instant" });
+      paint(windowRail.scrollLeft);
     }
-    function move(x: number, duration: number) {
-      target = clamp(x, max);
-      animation?.kill();
-      if (motion.mobile) {
-        windowRail.scrollTo({ left: target, behavior: reduced ? "instant" : "smooth" });
-      } else if (reduced || duration === 0) {
-        scrollPosition.x = target;
-        paint(target);
-      } else {
-        animation = gsap.to(scrollPosition, {
-          x: target, ease: navigationEase, duration,
-          onUpdate: () => paint(scrollPosition.x),
-        });
-      }
+
+    function move(x: number) {
+      windowRail.scrollTo({ left: clamp(x, max), behavior: reduced ? "instant" : "smooth" });
     }
+
     function jump(direction: number) {
-      const destination = Math.round(target / (step || 1)) + direction;
-      move(destination * step, .6);
+      if (!step) return;
+      move((Math.round(windowRail.scrollLeft / step) + direction) * step);
     }
     navigate.current = jump;
     function wheel(event: WheelEvent) {
-      if (motion.mobile || event.ctrlKey) return;
+      if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       event.preventDefault();
       const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? width : 1;
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      move(target + delta * units, .42);
+      windowRail.scrollBy({ left: event.deltaY * units, behavior: "instant" });
     }
     function onNativeScroll() {
-      if (!motion.mobile) return;
-      target = windowRail.scrollLeft;
-      paint(target);
+      paint(windowRail.scrollLeft);
     }
     function down(event: PointerEvent) {
-      if (motion.mobile || event.button !== 0 || !event.isPrimary) return;
+      if (event.pointerType === "touch" || event.button !== 0 || !event.isPrimary) return;
       event.preventDefault();
-      animation?.kill();
-      gesture = { id: event.pointerId, x: event.clientX, start: motion.x, last: event.clientX, time: event.timeStamp, speed: 0 };
+      gesture = { id: event.pointerId, x: event.clientX, start: windowRail.scrollLeft };
       windowRail.setPointerCapture(event.pointerId);
       root.dataset.dragging = "";
     }
     function drag(event: PointerEvent) {
       if (!gesture || event.pointerId !== gesture.id) return;
-      const delta = event.clientX - gesture.last;
-      gesture.speed = (gesture.speed + delta / Math.max(1, event.timeStamp - gesture.time)) / 2;
-      gesture.last = event.clientX;
-      gesture.time = event.timeStamp;
-      move(gesture.start + gesture.x - event.clientX, 0);
+      windowRail.scrollTo({ left: gesture.start + gesture.x - event.clientX, behavior: "instant" });
     }
     function release(event: PointerEvent) {
       if (!gesture || event.pointerId !== gesture.id) return;
-      const speed = event.timeStamp - gesture.time < 90 ? gesture.speed : 0;
       gesture = undefined;
       delete root.dataset.dragging;
-      move(motion.x - Math.max(-step * 2, Math.min(step * 2, speed * 220)), .6);
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Tab") {
@@ -189,15 +154,15 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
         case "ArrowRight": jump(1); break;
         case "PageUp": jump(-Math.max(1, Math.floor(width / (step || 1)))); break;
         case "PageDown": jump(Math.max(1, Math.floor(width / (step || 1)))); break;
-        case "Home": move(0, .6); break;
-        case "End": move(max, .6); break;
+        case "Home": move(0); break;
+        case "End": move(max); break;
         default: return;
       }
       event.preventDefault();
     }
     function onJump(event: MouseEvent) {
       const button = event.currentTarget as HTMLButtonElement;
-      move(Number(button.dataset.teamJump) * step, .6);
+      move(Number(button.dataset.teamJump) * step);
     }
     function retainFocus(event: FocusEvent) {
       if (event.target instanceof Node && !root.contains(event.target)) dismiss.current?.focus({ preventScroll: true });
@@ -216,7 +181,6 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
     ticks.forEach(tick => tick.addEventListener("click", onJump));
     resize();
     return () => {
-      animation?.kill();
       size.disconnect();
       root.removeEventListener("wheel", wheel);
       document.removeEventListener("keydown", onKey);

@@ -124,7 +124,7 @@
 .minimap button span { width: 1px; height: 7px; background: rgb(237 236 231 / 32%); }
 .minimap button[aria-current] span { width: 4px; height: 10px; background: var(--red); }
 .pathView, .pathRail { position: absolute; inset: 0; overflow: clip; contain: paint; }
-.pathRail { touch-action: pan-y; cursor: grab; user-select: none; }
+.pathRail { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; cursor: grab; user-select: none; }
 .overlay[data-dragging] .pathRail { cursor: grabbing; }
 .track { position: relative; width: calc(100% + var(--intervals) * var(--step)); height: 100%; }
 .nodes {
@@ -163,8 +163,6 @@
   .inline { width: 100%; }
   .overlay { --step: 62vw; --portrait: min(44vw, 21dvh); --stem: 1.35rem; }
   .overlayHeader > span, .overlay button { font-size: .67rem; }
-  .pathRail { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
-  .node { scroll-snap-align: center; }
   .minimap { display: none; }
   .overlayFooter { grid-template-columns: 1fr 1fr; }
 }

@@ -47,9 +47,22 @@ test("Team overlay opens at the selected member and restores scroll and keyboard
   await expect(dialog.locator('[data-team-lens="overlay"]')).toHaveAttribute("data-atlas", new RegExp(`x${roster.length}$`));
   await page.keyboard.press("ArrowRight");
   await expect(dialog).toHaveAttribute("data-member", "5");
-  if (info.project.name === "390") {
-    await expect(dialog.locator("[data-team-rail]")).toHaveCSS("scroll-snap-type", "x mandatory");
-  } else {
+  const rail = dialog.locator("[data-team-rail]");
+  await expect(rail).toHaveCSS("overflow-x", "auto");
+  await expect(rail).toHaveCSS("scroll-snap-type", "none");
+  const centered = await rail.evaluate(el => {
+    const node = el.querySelector("[data-team-node]")!;
+    return Math.round(node.getBoundingClientRect().width * 5);
+  });
+  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBeCloseTo(centered, -1);
+
+  const initialX = await rail.evaluate(el => el.scrollLeft);
+  const box = (await rail.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 80);
+  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBe(initialX + 80);
+  await expect(dialog).toHaveAttribute("data-member", "5");
+  if (info.project.name !== "390") {
     await dialog.locator("[data-team-jump='13']").click();
     await expect(dialog).toHaveAttribute("data-member", "13");
   }

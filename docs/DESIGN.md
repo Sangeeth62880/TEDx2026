@@ -200,3 +200,9 @@ High uses the 80×45 performance fallback after the 96×54 test. Mid is 64×36 a
 - The opt-in path owns its travel, history entry, focus trap, and disposable WebGL atlas. Its square wipe shares the PrimaryButton cell calculation. Touch briefly resolves the selected tile before opening the native snap rail.
 - The cursor uses cached portrait bounds throughout both views. The wall holds its last frame under the wipe, then resumes when the overlay releases the exact saved scroll and restores focus.
 - The HUD observes Team’s viewport crossing. The site’s Team navigation link directly scrolls to the wall, while inbound Team hashes can open the overlay.
+
+## Continuous Team path
+
+- The Team overlay now uses one native horizontal scroll position on desktop and mobile. The wheel routes vertical deltas directly into horizontal travel.
+- Touch and trackpad gestures retain native scrolling. Mouse drag releases at the current position, and resizing preserves the fractional position along the path.
+- The path, counter, and lens follow the rail without moving it. Explicit navigation controls can still move to a member.

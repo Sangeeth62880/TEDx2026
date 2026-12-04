@@ -3,6 +3,7 @@ import fragment from "./shaders/dust.frag";
 import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { observer } from "@/lib/observer";
+import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
 import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, anomalyCell } from "./targets";
 
 type Rect = [number, number, number, number];
@@ -36,6 +37,9 @@ export class DustDirector {
   departure = 0;
   skipProgress = 0;
   ambientDrift = 0;
+  flightReveal = 0;
+  private figureLook?: WebGLTexture;
+  arrivalMap?: WebGLTexture;
   introTime?: number;
   gravity = 0;
   drift = 0;
@@ -66,7 +70,7 @@ export class DustDirector {
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) ?? "Dust shader link failed");
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
-    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3].entries()) {
+    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3, 2, 1].entries()) {
       this.buffers.push(gl.createBuffer()!);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[i]);
       gl.enableVertexAttribArray(i);
@@ -107,21 +111,34 @@ export class DustDirector {
         return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
       }
     });
-    // Unbound dust moves through a broad fold between the two silhouettes.
-    const plume = new Float32Array(3 * this.capacity);
-    const [fx, fy, fw, fh] = this.targets.get("figure")!.rect();
-    for (let i = 0; i < this.capacity; i++) {
-      const strand = random();
-      const x = mark.points[3 * i] * Math.min(540, innerWidth * .74);
-      plume[3 * i] = (.65 * x + .35 * (fx + figure.points[3 * i] * fw)) / innerWidth;
-      plume[3 * i + 1] = (.32 * (fy + figure.points[3 * i + 1] * fh) + Math.sin(x * .012 + strand * 2) * innerHeight * .075) / innerHeight;
-      plume[3 * i + 2] = strand * .65;
-    }
-    this.targets.set("plume", { points: plume, rect: () => [0, 0, innerWidth, innerHeight] });
+    this.upload(7, new Float32Array(this.capacity * 2));
+    this.upload(8, new Float32Array(this.capacity));
     this.scrub("scatter", "logo", () => 0);
     this.opacity = 0;
     window.addEventListener("dust:burst", this.burst);
     window.addEventListener("dust:rise", this.rise);
+  }
+
+  prepareFigure(look: FigureLook) {
+    const gl = this.gl;
+    this.figureLook = look.texture;
+    let seed = 173;
+    const samples = sampleFigureLook(look, this.capacity, () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    });
+    const figure = this.targets.get("figure")!;
+    this.targets.set("introFigure", { points: samples.points, rect: figure.rect });
+    this.upload(6, samples.points);
+    this.upload(7, samples.uv);
+    this.upload(8, samples.arrival);
+    this.arrivalMap = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, samples.mapWidth, samples.mapHeight, 0, gl.RED, gl.UNSIGNED_BYTE, samples.map);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   register(name: string, points: Float32Array, rect: () => Rect = () => unit) {
@@ -328,6 +345,19 @@ export class DustDirector {
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const flight = Boolean(this.figureLook) && this.introTime !== undefined &&
+      (this.to === "introFigure" || this.skipProgress > 0);
+    this.scalar("uFlight", Number(flight));
+    this.scalar("uFlightTravel", Number(flight && this.to === "introFigure"));
+    this.scalar("uFlightProgress", flight ? clamp(this.progress()) : 0);
+    this.scalar("uFlightReveal", this.flightReveal);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.figureLook ?? null);
+    gl.uniform1i(this.location("uFigureRT"), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? null);
+    gl.uniform1i(this.location("uArrivalMap"), 1);
+    gl.activeTexture(gl.TEXTURE0);
     const baseline = Boolean(this.activeGrid);
     const mouse = observer.getSnapshot();
     const pointer = observer.getPointer();
@@ -396,6 +426,8 @@ export class DustDirector {
     window.removeEventListener("dust:burst", this.burst);
     window.removeEventListener("dust:rise", this.rise);
     this.buffers.forEach(b => this.gl.deleteBuffer(b));
+    if (this.figureLook) this.gl.deleteTexture(this.figureLook);
+    if (this.arrivalMap) this.gl.deleteTexture(this.arrivalMap);
     this.gl.deleteVertexArray(this.vao);
     this.gl.deleteProgram(this.program);
   }

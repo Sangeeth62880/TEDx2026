@@ -22,7 +22,7 @@ export class Experience {
   private readonly gl: WebGL2RenderingContext;
   private readonly maxSize: number;
   private lastVisualFrame = -Infinity;
-  private introPrepared = false;
+  private documentIntro = false;
   onUnavailable?: () => void;
   private readonly reduced = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly mobile = matchMedia("(max-width: 47.99rem)");
@@ -100,16 +100,12 @@ export class Experience {
 
   }
 
-  async start(intro = false, loaded = () => { }, withDust = intro) {
+  async start(intro = false, withDust = intro) {
+    this.documentIntro = intro;
     this.revealAmount = intro ? 0 : 1;
-    const track = async (url: string) => {
-      const image = await loadHeroImage(url);
-      loaded();
-      return image;
-    };
     if (withDust) {
       const [portrait, depth, logo] = await Promise.all([
-        track(artwork.hero.portrait), track(artwork.hero.depth), track(artwork.logo.src),
+        loadHeroImage(artwork.hero.portrait), loadHeroImage(artwork.hero.depth), loadHeroImage(artwork.logo.src),
       ]);
       this.textures = [portrait, depth];
       this.logo = logo;
@@ -152,7 +148,6 @@ export class Experience {
   private mountShader = () => {
     if (!this.textures || this.gl.isContextLost()) return;
     this.shader = new HeroShader(this.gl, ...this.textures);
-    this.introPrepared = false;
     this.canvas.dataset.heroReady = "true";
     this.onPreference();
   };
@@ -197,6 +192,10 @@ export class Experience {
       this.dust = undefined;
     } else if (this.logo && this.textures && !this.dust) {
       this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane, this.box);
+      if (this.documentIntro && this.revealAmount === 0 && this.shader) {
+        const look = this.shader.captureLook(this.measure(), getQuality().heroScale, origin + stillSeconds * 1000, origin);
+        this.dust.prepareFigure(look);
+      }
     }
     this.shader?.resetClock();
     this.clock = origin;
@@ -317,16 +316,6 @@ export class Experience {
     if (this.dust) this.dust.found = document.documentElement.dataset.anomalyFound === "true";
     const viewport = this.measure();
     const offscreen = viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height;
-    if (this.introActive && !offscreen && this.revealAmount === 0 && !this.introPrepared && !this.reduced.matches) {
-      // Prime all three passes while the speckle threshold still hides the hero.
-      this.introPrepared = true;
-      this.clear();
-      if (!this.sizeShader(shader, viewport, quality.heroScale)) return;
-      shader.reveal = 0;
-      shader.render(this.clock, viewport, idle);
-      shader.resetClock();
-      this.trackSubmission();
-    }
     if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
       if (this.dust?.needsPaint) {
@@ -346,6 +335,7 @@ export class Experience {
     this.clear();
     this.cleared = false;
     if (!this.sizeShader(shader, viewport, quality.heroScale)) return;
+    shader.arrivalMap = this.introActive ? this.dust?.arrivalMap : undefined;
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
 
@@ -355,9 +345,13 @@ export class Experience {
       return;
     }
 
-    if (this.previousFrame !== undefined) this.clock += now - this.previousFrame;
+    if (shader.arrivalMap) {
+      this.replay(stillSeconds, viewport, idle);
+    } else {
+      if (this.previousFrame !== undefined) this.clock += now - this.previousFrame;
+      shader.render(this.clock, viewport, this.readInput());
+    }
     this.previousFrame = now;
-    shader.render(this.clock, viewport, this.readInput());
     renderStats.calls += 3;
     renderStats.triangles += 6;
     if (!this.canvas.hasAttribute("data-hero-painted")) this.canvas.dataset.heroPainted = "";

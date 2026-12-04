@@ -2,6 +2,10 @@
 precision highp float;
 in vec4 vColor;
 in vec2 vCross;
+in vec2 vFigureUV;
+in float vFlightMix, vTail;
+uniform sampler2D uFigureRT, uArrivalMap;
+uniform float uFlight, uFlightReveal;
 out vec4 fragColor;
 void main(){
   vec2 p = gl_PointCoord-.5;
@@ -11,5 +15,12 @@ void main(){
   float cross = arms*(1.-smoothstep(.32,.48,max(q.x,q.y)));
   float roundPoint = 1.-smoothstep(.16,.5,length(p));
   float alpha = mix(roundPoint,cross,vCross.x)*vColor.a;
-  fragColor = vec4(vColor.rgb*alpha,alpha);
+  vec3 color = vColor.rgb;
+  if (uFlight > .5 && vFlightMix > 0.) {
+    vec4 look = texture(uFigureRT, vFigureUV);
+    color = mix(color, look.rgb, vFlightMix);
+    float arrival = texture(uArrivalMap, vFigureUV).r;
+    alpha *= max(vTail * (1. - look.a) * .45, 1. - smoothstep(arrival + .04, arrival + .16, uFlightReveal));
+  }
+  fragColor = vec4(color*alpha,alpha);
 }

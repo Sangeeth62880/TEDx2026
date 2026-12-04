@@ -166,3 +166,10 @@ Run the same fixed GSAP beats at both reference widths. Preload the portrait and
 Use DustImage for the sampled lockup's resolve and dispersal. Hold the original mark around one 100 ms band shift and carry the particles into the existing hero shader's speckle reveal. Prime its rendering passes while the hero is hidden to avoid a first-draw stall during the hand-off.
 On Skip, redirect the current particle positions to the figure over 0.5 seconds before revealing the shader. Release native scrolling and Lenis from the same guarded cleanup.
 See the measurements and frame review in [the loader critique](critiques/loader.md).
+
+## Calibration round two
+
+The server emits the pre-paint guard and its own status. Critical assets and the display font finish behind it, then every full document load starts the same 6.4-second GSAP timeline at zero.
+The only added hero hooks are an offscreen destination for the existing composite pass, `uArrivalMap`, and `uRevealMode`. Mode 0 selects the original global speckle reveal and remains the live default.
+The loader samples the existing shader at a fixed two-second frame with neutral parallax and hover disabled. Its particles carry those RGBA-derived colours and transfer to the same frame through the blurred R8 arrival map before live motion resumes.
+The guard releases with the nav and title at 6.2 seconds. Returning through the App Router bypasses the loader. The default output matched the earlier resting frame pixel for pixel. [Before](critiques/P2/golden/t2.png) · [After](critiques/loader-r2/hero-after.png) · [Loader round two](critiques/loader-r2.md)

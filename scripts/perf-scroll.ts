@@ -13,7 +13,6 @@ type Trace = { name: string; ts: number; dur?: number; pid: number; tid: number;
 await mkdir(root, { recursive: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.addInitScript(() => sessionStorage.setItem("tedxcusat:calibrated", "1"));
   page.on("pageerror", error => console.error(error));
   await page.goto(base);
   const skip = page.getByRole("button", { name: "SKIP", exact: true });
@@ -179,7 +178,6 @@ try {
   if (stage === "after") {
     const audit = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await audit.addInitScript(() => {
-      sessionStorage.setItem("tedxcusat:calibrated", "1");
       const original = window.requestAnimationFrame;
       let last = -1, count = 0, max = 0, measuring = false;
       window.requestAnimationFrame = function (callback) {
@@ -222,7 +220,6 @@ try {
 
   for (const width of [1440, 390]) {
     const shot = await browser.newPage({ viewport: { width, height: width === 1440 ? 900 : 844 }, isMobile: width === 390, hasTouch: width === 390 });
-    await shot.addInitScript(() => sessionStorage.setItem("tedxcusat:calibrated", "1"));
     await shot.goto(`${base}/?quality=high`);
     await shot.evaluate(() => document.fonts.ready);
     if (width === 1440) await shot.locator("[data-hero-painted]").waitFor({ state: "attached" });

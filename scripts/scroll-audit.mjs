@@ -14,7 +14,6 @@ try {
   const entries = sheetOnly ? JSON.parse(await readFile(join(output, "frames.json"), "utf8")) : [];
   if (browser) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-    await page.addInitScript(() => sessionStorage.setItem("tedxcusat:calibrated", "1"));
     await page.goto(url);
     await page.waitForFunction(() => !document.querySelector(".calibration") && document.querySelector("#footer"));
     await page.evaluate(() => document.fonts.ready);

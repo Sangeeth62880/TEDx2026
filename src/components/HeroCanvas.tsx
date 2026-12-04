@@ -28,12 +28,23 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HeroCanvas className={className} active={path === "/"} />;
+  return <HomeStage className={className} active={path === "/"} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true }: { debug?: boolean; className: string; active?: boolean }) {
+function HomeStage({ className, active }: { className: string; active: boolean }) {
+  const [documentIntro, setDocumentIntro] = useState(() => active &&
+    (typeof document === "undefined" || document.documentElement.hasAttribute("data-loading")));
+  useEffect(() => {
+    if (!active) {
+      setDocumentIntro(false);
+      delete document.documentElement.dataset.loading;
+    }
+  }, [active]);
+  return <HeroCanvas className={className} active={active} intro={documentIntro} />;
+}
+
+export function HeroCanvas({ debug = false, className, active = true, intro = false }: { debug?: boolean; className: string; active?: boolean; intro?: boolean }) {
   const [ready, setReady] = useState<Experience | null>(null);
-  const [assets,setAssets] = useState(0);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dissolve = useRef({ value: 0 });
@@ -48,7 +59,6 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
     let disposed = false;
     let instance: Experience | undefined;
     setReady(null);
-    setAssets(0);
     setFailed(false);
 
     const start = async () => {
@@ -71,7 +81,7 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
         border: document.getElementById("ticket-border")!,
       };
       experience.current = instance;
-      await instance.start(!debug, () => { if (!disposed) setAssets(n => n+1); }, !debug);
+      await instance.start(intro, !debug);
       if (!disposed) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     };
@@ -91,7 +101,7 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
       if (debug) delete window.captureHeroFrame;
       disconnect();
     };
-  }, [debug, active]);
+  }, [debug, active, intro]);
 
   useEffect(() => {
     if (debug || !active) return;
@@ -126,7 +136,7 @@ export function HeroCanvas({ debug = false, className, active = true }: { debug?
   }, [debug, reduced, active]);
 
   return <>
-    <canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
-    {active && !debug && <Loader experience={ready} assets={assets} failed={failed} />}
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

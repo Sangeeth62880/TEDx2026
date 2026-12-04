@@ -76,6 +76,7 @@ export class HeroShader {
 
   reveal = 1;
   dissolve = 0;
+  arrivalMap?: WebGLTexture;
 
   constructor(private readonly gl: WebGL2RenderingContext, portrait: HTMLImageElement, depth: HTMLImageElement) {
     this.progImage = this.linkProgram(portraitVertex, portraitFragment);
@@ -225,7 +226,7 @@ export class HeroShader {
     this.depthMX = this.depthMY = this.fbmMX = this.fbmMY = 0.5;
   }
 
-  render(now: number, viewport: PlaneViewport, input: { x: number; y: number; hover: number }, draw = true) {
+  render(now: number, viewport: PlaneViewport, input: { x: number; y: number; hover: number }, draw = true, output: WebGLFramebuffer | null = null) {
     if (!this.fboA || !this.fboB) return;
     const gl = this.gl;
     const dt = this.lastNow ? Math.min((now - this.lastNow) / 1000, 0.1) : 1 / 60;
@@ -313,8 +314,8 @@ export class HeroShader {
     gl.uniform1f(this.u(this.progFBM, "uFbmMouseFollow"), this.config.fbmMouseFollow);
     this.drawQuad();
 
-    // Pass 3: Dither and film grain, registered in the shared canvas
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // Pass 3: Dither and film grain, registered in the shared canvas by default
+    gl.bindFramebuffer(gl.FRAMEBUFFER, output);
     gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
     gl.useProgram(this.progDither);
     gl.activeTexture(gl.TEXTURE0);
@@ -324,7 +325,44 @@ export class HeroShader {
     gl.uniform1f(this.u(this.progDither, "uDitherAmount"), this.config.ditherAmount);
     gl.uniform1f(this.u(this.progDither, "uReveal"), this.reveal);
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
+    gl.uniform1i(this.u(this.progDither, "uArrivalMap"), 2);
+    gl.uniform1i(this.u(this.progDither, "uRevealMode"), Number(Boolean(this.arrivalMap)));
     this.drawQuad();
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  captureLook(viewport: PlaneViewport, scale: number, now: number, initialNow: number) {
+    const gl = this.gl;
+    const { width, height } = viewport;
+    const target = this.createFBO(width, height);
+    const { reveal, dissolve, arrivalMap } = this;
+    try {
+      this.resize(Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale)));
+      this.resetClock();
+      this.reveal = 1;
+      this.dissolve = 0;
+      this.arrivalMap = undefined;
+      const input = { x: .5, y: .5, hover: 0 };
+      for (let tick = initialNow; tick < now - .1; tick += 1000 / 60) {
+        this.render(tick, viewport, input, false);
+      }
+      this.render(now, { x: 0, y: 0, width, height }, input, true, target.fb);
+      const pixels = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { texture: target.tex, pixels, width, height };
+    } catch (error) {
+      gl.deleteTexture(target.tex);
+      throw error;
+    } finally {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(target.fb);
+      this.reveal = reveal;
+      this.dissolve = dissolve;
+      this.arrivalMap = arrivalMap;
+      this.resetClock();
+    }
   }
 
   destroy() {

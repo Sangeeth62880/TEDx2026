@@ -1,0 +1,116 @@
+[
+  {
+    "name": "cold",
+    "bootToNav": 6903,
+    "wait": 701.7999999523163,
+    "visibleToNav": 6201.200000047684,
+    "visibleToRelease": 6407.099999904633,
+    "frames": 113,
+    "protectedFrames": 113,
+    "checked": 256,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  },
+  {
+    "name": "warm",
+    "bootToNav": 6890.900000095367,
+    "wait": 689.7000000476837,
+    "visibleToNav": 6201.200000047684,
+    "visibleToRelease": 6408.5,
+    "frames": 133,
+    "protectedFrames": 128,
+    "checked": 291,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  },
+  {
+    "name": "reload",
+    "bootToNav": 6820.400000095367,
+    "wait": 619.9000000953674,
+    "visibleToNav": 6200.5,
+    "visibleToRelease": 6408.399999856949,
+    "frames": 120,
+    "protectedFrames": 114,
+    "checked": 280,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  },
+  {
+    "name": "hard-reload",
+    "bootToNav": 6851.400000095367,
+    "wait": 649.9000000953674,
+    "visibleToNav": 6201.5,
+    "visibleToRelease": 6411.899999856949,
+    "frames": 109,
+    "protectedFrames": 104,
+    "checked": 271,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  },
+  {
+    "name": "cpu-4x",
+    "bootToNav": 7740.900000095367,
+    "wait": 1539,
+    "visibleToNav": 6201.900000095367,
+    "visibleToRelease": 6432.700000047684,
+    "frames": 116,
+    "protectedFrames": 112,
+    "checked": 271,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  },
+  {
+    "name": "slow-4g",
+    "bootToNav": 10193.099999904633,
+    "wait": 3992.399999856949,
+    "visibleToNav": 6200.700000047684,
+    "visibleToRelease": 6412.299999952316,
+    "frames": 112,
+    "protectedFrames": 108,
+    "checked": 481,
+    "pageBeforeHandoff": 0,
+    "earlyHeroDraws": 0,
+    "releases": 1,
+    "delta": {
+      "x": 0,
+      "y": 0
+    },
+    "redBeforeDust": 0,
+    "titleWhites": 0
+  }
+]

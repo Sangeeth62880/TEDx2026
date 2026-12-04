@@ -135,20 +135,20 @@ Easings: `expo.out` for reveals and `cubic-bezier(.76,0,.24,1)` for transitions.
 ## 4. Section specs and transitions
 
 ### Act 0 — Loader (CALIBRATING)
-**Timeline (6.4 s first visit, 2.8 s on repeat visits):**
-1. 0.0–0.6: black with mono `CALIBRATING` and a three-digit counter. Critical assets gate the dust start. If they are late, stay on black and show available loading progress.
+**Timeline (6.4 s on every normal document load):**
+1. Server HTML holds the page behind a solid calibration overlay while critical assets and fonts load. The timed loader starts at zero when ready. 0.0–0.6 seconds are black with mono `CALIBRATING` and a three-digit counter.
 2. 0.6–3.0: dust drifts and gathers centre out into the TEDxCUSAT logo with cubic easing. The mark reads by about 2.6 s and the counter reaches 100 at 3.0 s.
 3. 3.0–4.2: hold the clean logo. At 3.5 s, one 100 ms slice shift snaps back to the intact mark.
-4. 4.2–6.0: disperse the logo over 0.5 s with curl noise, then gather the dust into the hero figure. The silhouette forms from edge to interior with the red particles arriving last.
-5. 6.0–6.4: use the existing hero shader's speckle threshold as the remaining dust departs, the navigation drops into place and ANOMALY resolves in slices.
+4. 4.2–6.2: fly directly into positions sampled from the composited hero. The particles adopt the figure's colour as they move. Beginning at 4.9 s, the shader resolves through speckles according to the particles' spatial arrival.
+5. 6.2–6.4: release the pre-paint guard, drop the navigation, reveal ANOMALY in slices and settle the remaining edge dust. Release scrolling at 6.4 s.
 
-One GSAP timeline owns the fixed beats. SKIP is available from 1.5 s and sends the current particles to the figure over 0.5 s before the shader reveal. Release native scrolling and Lenis together when the sequence finishes. Store the repeat flag at completion. Reduced motion uses a 1.2 s soft fade from the logo to the hero. For review, use `?loader=full`, `?loader=slow`, `?loader=hold`, and **L** to toggle the beat readout.
+One GSAP timeline owns the fixed beats. Returning home through client navigation bypasses calibration. SKIP becomes available at 1.5 s and collects the dust before handing off. Reduced motion uses a 1.2 s soft fade. Review modes are `?loader=full`, `?loader=slow`, `?loader=hold`, and **L** for the elapsed beat.
 
 > TEDx branding rules restrict altering the TEDx logo. Check your TEDx organiser guide. Hold the unaltered mark outside the single scripted slice. Include the required licence line in the footer.
 
 ### Act 1 — Hero (SUBJECT 00)
 - Layout as in your current demo: hairline frame, **ANOMALY** huge across the lower left, figure right of centre, overlapping the end of the word so the figure sits **in front** of the final letters (the shader canvas is transparent and above the DOM text).
-- **The figure is the existing shader from the reference repo**, integrated as-is (P2). Its look (red smear, grainy dust edge) is the visual identity of the site and must not be redesigned. Only small additive hooks are allowed on top of it: a `uReveal` for the loader hand-off, a `uDissolve` for the scroll exit, and the observer-driven cursor interaction if the shader doesn't already have an equivalent.
+- **The figure is the existing shader from the reference repo**, integrated as-is (P2). Its look (red smear, grainy dust edge) is the visual identity of the site and must not be redesigned. Only small additive hooks are allowed on top of it: a `uReveal` for the loader hand-off, loader-only `uArrivalMap` and `uRevealMode` for spatial arrival, a `uDissolve` for the scroll exit, and the observer-driven cursor interaction if the shader doesn't already have an equivalent.
 - Small mono eyebrow: `THEME: ANOMALY • <date> • <venue>` from `content.ts`. Nothing else: no second paragraph, no duplicate buttons. One primary button (Tickets) in the nav, one text link below the word ("Explore speakers").
 - Letters of ANOMALY far from the cursor occasionally slice-shift (every 6–9 s, one letter at a time). Letters near the cursor never do.
 
@@ -372,8 +372,8 @@ Build the persistent dust system and the loader (PLAN Act 0).
 4. LOADER (/src/components/Loader.tsx) follows Act 0. Critical assets gate the fixed-time GSAP timeline. Render logo transitions through the shared DustImage. The hero uses the additive uReveal hook from P2.
 5. Show the original lockup during the hold outside the 100 ms slice.
 
-VERIFY: use the harness clock at t=0,0.6,1.5,2.6,3.3,3.8,4.4,5.0,5.6,6.1,6.5 s on desktop and mobile. Verify mask IoU > 0.6 on the hold, recognize the dust silhouette at 5.6 s, and compare consecutive hand-off frames for discontinuities. Record real cold, warm and repeat timings in /docs/critiques/loader.md.
-ACCEPTANCE: 6.4 s ± 0.2 s cold and warm, 2.8 s repeat, continuous skip, native scrolling and Lenis released once on completion.
+VERIFY: use the harness clock at t=0,0.6,1.5,2.6,3.3,3.8,4.4,5.0,5.6,6.1,6.5 s on desktop and mobile. Verify mask IoU > 0.6 on the hold, recognize the dust silhouette at 5.6 s, and compare consecutive hand-off frames for discontinuities. Record visible-to-handoff timing and the pre-paint wait for each load profile in /docs/critiques/loader-r2.md.
+ACCEPTANCE: 6.4 s on every normal document load, continuous skip, native scrolling and Lenis released once on completion.
 FAILS IF: particles just fade in at their target; the figure appears before it is formed; the logo is distorted when held.
 ```
 

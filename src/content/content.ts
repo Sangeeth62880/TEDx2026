@@ -859,7 +859,7 @@ export const artwork = {
 
 export const siteCopy = {
   calibrating: "CALIBRATING",
-  loaderBeats: ["BLACK", "AMBIENT DUST", "LOGO GATHER", "LOGO HOLD", "LOGO DISPERSAL", "FIGURE GATHER", "HERO HAND-OFF"],
+  loaderBeats: ["BLACK", "AMBIENT DUST", "LOGO GATHER", "LOGO HOLD", "FIGURE FLIGHT", "FIGURE RESOLVE", "HERO HAND-OFF"],
   loaderSoftFade: "SOFT FADE",
   heroArtwork: "The Anomaly figure",
   teamDisplay: "Team photograph resolution",

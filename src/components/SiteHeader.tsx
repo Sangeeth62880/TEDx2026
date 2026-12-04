@@ -78,7 +78,7 @@ export function SiteHeader() {
     return () => resize.disconnect();
   }, [active]);
 
-  return <header ref={header} className={styles.header} data-site-header>
+  return <header ref={header} className={styles.header} data-site-header data-reveal>
     <div className={styles.frame} aria-hidden="true" />
     <a className={`label ${styles.skip}`} href="#hero" onClick={followAnchor}>{siteCopy.navigation.skip}</a>
     <a className={styles.brand} href="/" aria-label={artwork.logo.alt}>

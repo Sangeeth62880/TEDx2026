@@ -8,8 +8,7 @@ declare global {
   interface Window { dustCaptureTime: number; submittedDustTime: number }
 }
 
-const out = process.env.TEDX_DUST_DIR ?? "test-results/dust";
-const key = "tedxcusat:calibrated";
+const out = process.env.TEDX_DUST_DIR ?? "test-results/dust-r2";
 const loader = (page: Page) => page.locator(".calibration");
 const skip = (page: Page) => page.getByRole("button", { name: "SKIP", exact: true });
 
@@ -17,8 +16,6 @@ async function installClock(page: Page) {
   await page.addInitScript(() => {
     window.dustCaptureTime = 1000;
     Object.defineProperty(performance, "now", { value: () => window.dustCaptureTime });
-    const entries = performance.getEntriesByName.bind(performance);
-    performance.getEntriesByName = (name, type) => name === "first-contentful-paint" ? [] : entries(name, type);
   });
 }
 
@@ -69,6 +66,7 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
   await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
+  await expect(loader(page)).toHaveAttribute("data-still", "false");
   const box = (await page.locator(".calibration-logo").boundingBox())!;
   const plane = (await page.locator("#hero-plane").boundingBox())!;
   const frames = new Map<number, Buffer>();
@@ -124,51 +122,6 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
   await scrolls(page);
 });
 
-test("cold, warm, and repeat real durations release Lenis once", async ({ page }, info) => {
-  test.setTimeout(100_000);
-  const dir = join(out, info.project.name);
-  await mkdir(dir, { recursive: true });
-  await page.addInitScript(() => {
-    let releases = 0, wasStopped = false;
-    new MutationObserver(() => {
-      const root = document.documentElement;
-      const stopped = root.classList.contains("lenis-stopped");
-      if (wasStopped && !stopped) root.dataset.loaderReleases = String(++releases);
-      wasStopped = stopped;
-    }).observe(document, { attributes: true, attributeFilter: ["class"], subtree: true });
-  });
-  async function measure() {
-    await expect(loader(page)).toHaveCount(0, { timeout: 20_000 });
-    await expect(page.locator("html")).toHaveAttribute("data-loader-releases", "1");
-    await scrolls(page);
-    return page.evaluate(() => {
-      const mark = (name: string) => performance.getEntriesByName(name).at(-1)!.startTime;
-      const paint = mark("first-contentful-paint");
-      return { ms: mark("calibration:released") - paint, gateMs: mark("calibration:gate") - paint,
-        releases: Number(document.documentElement.dataset.loaderReleases) };
-    });
-  }
-  await page.goto("/?loader=full", { waitUntil: "domcontentloaded" });
-  const cold = await measure();
-  await page.reload({ waitUntil: "domcontentloaded" });
-  const warm = await measure();
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const repeat = await measure();
-  await writeFile(join(dir, "timing.json"), JSON.stringify({ cold, warm, repeat }, null, 2));
-  expect(repeat.ms).toBeGreaterThanOrEqual(2500);
-  for (const [run, duration, black] of [[cold, 6400, 600], [warm, 6400, 600], [repeat, 2800, 262.5]] as const) {
-    expect(run.releases).toBe(1);
-    expect(run.gateMs).toBeGreaterThan(0);
-    // An intentionally late gate adds time before the timeline. Concurrent
-    // software WebGL tests can create the same startup delay on build hosts.
-    const gateWait = Math.max(0, run.gateMs - black);
-    expect(Math.abs(run.ms - gateWait - duration)).toBeLessThanOrEqual(200);
-    if (process.env.TEDX_LOADER_STRICT_WALL_CLOCK === "1") {
-      expect(Math.abs(run.ms - duration)).toBeLessThanOrEqual(200);
-    }
-  }
-});
-
 test("late critical assets extend black without shortening the master", async ({ page }) => {
   await installClock(page);
   let releaseDepth!: () => void;
@@ -182,23 +135,24 @@ test("late critical assets extend black without shortening the master", async ({
     dispatchEvent(new Event("scroll"));
   });
   await expect(skip(page)).toBeHidden();
-  await expect(loader(page).locator("output")).not.toHaveText("000");
+  await expect(page.locator("[data-boot-overlay]")).toBeVisible();
+  await expect(page.locator("#hero")).toBeHidden();
   releaseDepth();
   await expect(loader(page)).toHaveAttribute("data-still", "false");
-  await clock(page, 7790);
+  await clock(page, 8390);
   await expect(loader(page)).toHaveCount(1);
   await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
-  await clock(page, 7801);
+  await clock(page, 8401);
   await expect(loader(page)).toHaveCount(0);
   await scrolls(page);
 });
 
-test("Skip settles before unlocking and preserves first-visit mode", async ({ page }, info) => {
+test("Skip settles before unlocking", async ({ page }, info) => {
   await installClock(page);
   await page.goto("/?loader=full");
   await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
-  await clock(page, 600);
+  await expect(loader(page)).toHaveAttribute("data-still", "false");
   await clock(page, 1900);
   await skip(page).click();
   await clock(page, 2150);
@@ -211,7 +165,6 @@ test("Skip settles before unlocking and preserves first-visit mode", async ({ pa
   await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
   await clock(page, 2800);
   await expect(loader(page)).toHaveCount(0);
-  expect(await page.evaluate(key => sessionStorage.getItem(key), key)).toBeNull();
   await scrolls(page);
 });
 
@@ -221,11 +174,12 @@ test("review modes hold and slow the master clock and L shows the active beat", 
     await page.goto(`/?loader=${mode}`);
     await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
     await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
-    await clock(page, 1200);
-    await clock(page, 12000);
+    await expect(loader(page)).toHaveAttribute("data-still", "false");
+    await clock(page, 12400);
     await page.keyboard.press("L");
     const panel = loader(page).locator(".calibration-debug");
     await expect(panel).toBeVisible();
+    await clock(page, 12400);
     await expect(panel).toContainText(mode === "hold" ? "LOGO HOLD" : "HERO HAND-OFF");
     await expect(loader(page)).toHaveCount(1);
     await page.keyboard.press("l");

@@ -9,11 +9,15 @@ import { artwork, content, siteCopy, TODO, tba, type EventStatus } from "@/conte
 import { prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { finaleProgress, hasTicketUrl, resolveTicketStatus } from "@/lib/finale";
 import { PrimaryButton } from "./global/PrimaryButton";
+import { eventInterlude } from "@/lib/eventInterlude";
+import { VenueInterlude } from "./VenueInterlude";
+import { DustImage } from "./DustImage";
 import { SiteFooter } from "./SiteFooter";
 import styles from "./finale.module.css";
 
 export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
   const { event } = content;
+  const schedule = eventInterlude(event);
   const tickets = useRef<HTMLElement>(null);
   const departure = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reduced = useReducedMotion();
@@ -74,9 +78,10 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
   }
 
   return <>
+    {schedule && <VenueInterlude schedule={schedule} />}
     <section id="tickets" ref={tickets} tabIndex={-1} className={styles.tickets} aria-labelledby="tickets-heading"
-      data-hud-index="06" data-hud-name={siteCopy.resolve} data-ticket-status={status}>
-      <img className={styles.stillFigure} src={artwork.hero.portrait} width={artwork.subject.width} height={artwork.subject.height} loading="lazy" decoding="async" alt="" aria-hidden="true" />
+      data-hud-index={schedule ? "07" : "06"} data-hud-name={siteCopy.resolve} data-ticket-status={status}>
+      <DustImage className={styles.stillFigure} fallback={artwork.hero.portrait} dimensions={artwork.subject} fit="contain" />
       <div className={styles.booking}>
         <h2 className={styles.sr} id="tickets-heading">{siteCopy.navigation.tickets}</h2>
         <dl className={`label ${styles.metadata}`}>
@@ -90,6 +95,6 @@ export function Finale({ statusPreview }: { statusPreview?: EventStatus }) {
             </div>}
       </div>
     </section>
-    <SiteFooter home status={status} />
+    <SiteFooter home status={status} index={schedule ? "08" : "07"} />
   </>;
 }

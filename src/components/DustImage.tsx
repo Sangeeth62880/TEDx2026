@@ -10,23 +10,25 @@ const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const sourceSet = (base: string, format: string) =>
   [640, 1280, 2000].map(width => `${base}-${width}.${format} ${width}w`).join(", ");
 
-type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "sizes" | "onError">;
+type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "sizes" | "onError" | "fetchPriority">;
 
-export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit, controlled }: {
+export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit, controlled, staged = false, dimensions, mobileSource }: {
   photo?: LocalPhoto;
   className?: string;
   imageProps?: ImageProps;
   fallback?: string;
   active?: boolean;
-  transition?: "viewport" | "interaction";
+  transition?: "viewport" | "interaction" | "static";
+  staged?: boolean;
+  dimensions?: { width: number; height: number };
+  mobileSource?: string;
   fit?: "cover" | "contain";
   onExit?: () => void;
   controlled?: RefObject<((value: number) => void) | null>;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const dom = useRef<HTMLImageElement>(null);
-  const layer = useRef<HTMLCanvasElement>(null);
-  const progress = useRef(controlled || transition === "interaction" ? 0 : 1);
+  const progress = useRef(controlled || staged || transition === "interaction" ? 0 : 1);
   const entered = useRef(false);
   const exit = useRef(onExit);
   const reduced = useReducedMotion();
@@ -35,7 +37,8 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
   useEffect(() => { exit.current = onExit; }, [onExit]);
 
   useEffect(() => {
-    const host = root.current!, image = dom.current!, canvas = layer.current!;
+    const host = root.current!, image = dom.current!;
+    let layer: HTMLCanvasElement | undefined;
     const target = active ? 1 : 0;
     let frame: (() => void) | undefined;
     let observer: IntersectionObserver | undefined;
@@ -45,7 +48,9 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
       progress.current = target;
       host.dataset.resolve = String(target);
       host.dataset.imageVisible = String(active);
-      canvas.hidden = true;
+      layer?.remove();
+      layer = undefined;
+      frame = undefined;
       release?.();
       release = undefined;
       if (!active) exit.current?.();
@@ -65,8 +70,7 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
       if (!active && progress.current === 0) { show(); return; }
       try { await image.decode(); } catch { if (!stopped) showWithoutCanvas(); return; }
       if (stopped) return;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context || !host.clientWidth || !host.clientHeight) { showWithoutCanvas(); return; }
+      if (!host.clientWidth || !host.clientHeight) { showWithoutCanvas(); return; }
       const from = !controlled && transition === "viewport" && active ? 0 : progress.current;
       if (!controlled && from === target) { show(); return; }
       if (!controlled) {
@@ -76,6 +80,13 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
         });
         if (!release) { show(); return; }
       }
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) { showWithoutCanvas(); return; }
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.hidden = true;
+      host.append(canvas);
+      layer = canvas;
       const width = Math.min(320, host.clientWidth);
       const height = Math.max(1, Math.round(width * host.clientHeight / host.clientWidth));
       canvas.width = width;
@@ -100,14 +111,14 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
         progress.current = value;
         host.dataset.resolve = value.toFixed(3);
         host.dataset.imageVisible = String(value === 1);
-        canvas.hidden = value === 0 || value === 1;
+        canvas.hidden = value === 1 || (value === 0 && !(staged && active));
         if (canvas.hidden) return;
         for (let i = 0; i < thresholds.length; i++) {
           const offset = i * 4;
           const solid = thresholds[i] < value - .15;
           for (let channel = 0; channel < 3; channel++)
             pixels.data[offset + channel] = solid ? original[offset + channel] : tones[i];
-          pixels.data[offset + 3] = thresholds[i] < value ? original[offset + 3] : 0;
+          pixels.data[offset + 3] = staged || thresholds[i] < value ? original[offset + 3] : 0;
         }
         context!.putImageData(pixels, 0, 0);
       }
@@ -129,7 +140,7 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
     }
 
     if (controlled && !reduced) void animate();
-    else if (reduced || !photo) show();
+    else if (reduced || transition === "static" || (!photo && !fallback)) show();
     else if (transition === "interaction") void animate();
     else if (!active) {
       const rect = host.getBoundingClientRect();
@@ -149,22 +160,23 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
       stopped = true;
       if (controlled) controlled.current = null;
       observer?.disconnect();
+      layer?.remove();
       frame?.();
       release?.();
     };
-  }, [active, controlled, fit, photo, reduced, transition]);
+  }, [active, controlled, fallback, fit, photo, reduced, staged, transition]);
 
-  const { sizes = "100vw", loading = transition === "interaction" ? "eager" : "lazy", alt = photo?.alt ?? "", onError } = imageProps ?? {};
+  const { sizes = "100vw", loading = transition === "interaction" ? "eager" : "lazy", alt = photo?.alt ?? "", onError, fetchPriority } = imageProps ?? {};
   return <div ref={root} className={`${styles.image} ${className ?? ""}`} data-dust-image
-    data-image-visible={!controlled && transition === "viewport" && active} data-resolve={progress.current}
+    data-image-visible={!controlled && (transition === "static" || (!staged && transition === "viewport")) && active} data-resolve={progress.current}
     style={{ "--dust-fit": fit, "--photo-tone": current?.dominant, "--photo-preview": current ? `url(${current.blur})` : undefined } as CSSProperties}>
     <picture>
+      {mobileSource && <source media="(max-width: 47.99rem)" srcSet={mobileSource} />}
       {current && <source type="image/avif" sizes={sizes} srcSet={sourceSet(current.base, "avif")} />}
       <img ref={dom} src={current ? `${current.base}-640.webp` : fallback} srcSet={current && sourceSet(current.base, "webp")}
-        width={current?.width ?? 400} height={current?.height ?? 500} alt={alt} sizes={sizes} decoding="async" loading={loading}
+        width={current?.width ?? dimensions?.width ?? 400} height={current?.height ?? dimensions?.height ?? 500} alt={alt} sizes={sizes} decoding="async" loading={loading} fetchPriority={fetchPriority}
         onLoad={() => root.current?.setAttribute("data-image-loaded", "")}
         onError={event => { setFailed(true); onError?.(event); }} />
     </picture>
-    <canvas ref={layer} hidden aria-hidden="true" />
   </div>;
 }

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { siteCopy, tba } from "@/content/content";
 import { erodeCells, radialCellPath } from "@/lib/erodeCells";
-import { useReducedMotion } from "@/lib/motion";
+import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
 import { lockScroll, nextFrame } from "@/lib/scroll";
 import type { TeamRoster } from "@/lib/teamRoster";
 import { Corners } from "./global/Cursor";
@@ -231,10 +231,13 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
       } else settle();
     }
     let settled = false;
+    let release: (() => void) | undefined;
+    let budget: number | undefined;
     function settle() {
       if (settled) return;
       settled = true;
       clearTimeout(budget);
+      release?.();
       queued?.();
       state.value = to;
       paint();
@@ -242,9 +245,10 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
       if (closing) finish();
       else movement.current.wake?.();
     }
-    const budget = window.setTimeout(settle, duration + 24);
+    release = claimAnomaly(motionPriority.route, settle);
+    budget = window.setTimeout(settle, duration + 24);
     queued = nextFrame(render);
-    return () => { clearTimeout(budget); queued?.(); };
+    return () => { clearTimeout(budget); queued?.(); release?.(); };
   }, [closing, finish, opening, reduced]);
 
   return createPortal(

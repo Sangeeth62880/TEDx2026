@@ -1,0 +1,5 @@
+p50 17.0 ms  p95 84.0 ms
+>20 ms / 5s 17  long tasks 4
+0 particles  DPR 1.00
+0 draws  0 triangles  HIGH
+overlay 0.012 ms/frame

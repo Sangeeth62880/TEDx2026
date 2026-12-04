@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { content, siteCopy, tba, TODO, type LocalPhoto, type MerchItem } from "@/content/content";
 import { erodeCells, radialCellPath } from "@/lib/erodeCells";
-import { canHoverWithMotion, claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
+import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
 import { lockScroll } from "@/lib/scroll";
 import { DustImage } from "./DustImage";
 import { PrimaryButton } from "./global/PrimaryButton";
@@ -19,48 +19,20 @@ function unavailable(item: MerchItem) {
 
 function Specimen({ item, index, open }: { item: MerchItem; index: number; open: (event: MouseEvent<HTMLButtonElement>) => void }) {
   const [alternate, setAlternate] = useState(false);
-  const [slicing, setSlicing] = useState(false);
-  const release = useRef<() => void>(undefined);
-  const alternateLayer = useRef<HTMLDivElement>(null);
   const [primary, secondary] = item.images;
   const sizes = "(max-width: 47.99rem) 100vw, 50vw";
   const out = unavailable(item);
 
-  function stopSlice() {
-    release.current?.();
-    release.current = undefined;
-    setSlicing(false);
-  }
-
-  function enter(event: PointerEvent<HTMLButtonElement>) {
-    if (event.pointerType === "touch" || !secondary) return;
-    setAlternate(true);
-    const layer = alternateLayer.current;
-    const image = layer?.querySelector("img");
-    if (layer && image?.complete && image.naturalWidth && canHoverWithMotion()) {
-      layer.style.setProperty("--alternate-image", `url("${image.currentSrc}")`);
-      release.current = claimAnomaly(motionPriority.interaction, stopSlice);
-      setSlicing(Boolean(release.current));
-    }
-  }
-
-  function sliceEnd(event: AnimationEvent) {
-    if (event.target === event.currentTarget.lastElementChild) stopSlice();
-  }
-
-  useEffect(() => () => release.current?.(), []);
-
   return <li>
     <button type="button" className={styles.specimen} data-cursor="media" data-cursor-label={siteCopy.view}
-      onPointerEnter={enter} onPointerLeave={() => { setAlternate(false); stopSlice(); }} onClick={open}>
+      onPointerEnter={event => { if (event.pointerType !== "touch" && secondary) setAlternate(true); }}
+      onPointerLeave={() => setAlternate(false)} onClick={open}>
       <span className={styles.index}>{indexLabel(index)}</span>
       <div className={styles.media}>
         <DustImage photo={primary} fit="contain" className={styles.image} imageProps={{ sizes, alt: "" }} />
-        {secondary && <div ref={alternateLayer} className={styles.alternate} data-alternate={alternate} data-slicing={slicing || undefined}>
-          <DustImage photo={secondary} fit="contain" className={styles.image} imageProps={{ sizes, alt: "", loading: "eager" }} />
-          {slicing && <div className={styles.bands} aria-hidden="true" onAnimationEnd={sliceEnd}>
-            {Array.from({ length: 5 }, (_, band) => <div key={band} className={styles.band} />)}
-          </div>}
+        {secondary && <div className={styles.alternate} data-alternate={alternate}>
+          <DustImage photo={secondary} active={alternate} transition="interaction" fit="contain" className={styles.image}
+            imageProps={{ sizes, alt: "", loading: "eager" }} />
         </div>}
       </div>
       <span className={styles.caption}>
@@ -99,6 +71,8 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
   const panel = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [ready, setReady] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const fraction = useRef(0);
   const { item, index, opener, x, y } = opening;
   const out = unavailable(item);
   const availability = out ? siteCopy.merchUnavailable : tba(item.availability);
@@ -124,32 +98,42 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
     const rows = reduced ? [] : erodeCells(innerWidth, innerHeight, x, y, 11, .88, .1);
     const start = performance.now();
     const duration = reduced ? 200 : 450;
+    const from = fraction.current;
+    const to = closing ? 0 : 1;
     let frame = 0;
+    let finished = false;
     const release = claimAnomaly(motionPriority.route, settle);
     function settle() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(budget);
       cancelAnimationFrame(frame);
+      fraction.current = to;
       surface.style.removeProperty("clip-path");
       surface.style.removeProperty("opacity");
       release?.();
-      setReady(true);
+      if (closing) close();
+      else setReady(true);
     }
     function paint(time: number) {
       const progress = Math.min(1, (time - start) / duration);
       if (progress === 1) { settle(); return; }
-      if (reduced) surface.style.opacity = String(progress);
-      else surface.style.clipPath = radialCellPath(rows, progress);
+      fraction.current = from + (to - from) * progress;
+      if (reduced) surface.style.opacity = String(fraction.current);
+      else surface.style.clipPath = radialCellPath(rows, fraction.current);
       frame = requestAnimationFrame(paint);
     }
+    const budget = window.setTimeout(settle, duration + 100);
     paint(start);
-    return () => { cancelAnimationFrame(frame); release?.(); };
-  }, [x, y, reduced]);
+    return () => { clearTimeout(budget); cancelAnimationFrame(frame); release?.(); };
+  }, [x, y, reduced, closing, close]);
 
   return <dialog ref={dialog} className={styles.dialog} data-merch-detail aria-labelledby="product-title" data-lenis-prevent
-      onCancel={event => { event.preventDefault(); close(); }}>
+      onCancel={event => { event.preventDefault(); setClosing(true); }}>
     <div ref={panel} className={styles.panel} data-detail-ready={ready || undefined}>
       <div className={styles.detailHeader}>
         <span className="label">{indexLabel(index)}</span>
-        <button type="button" autoFocus className="label" onClick={close}>{siteCopy.close} <span aria-hidden="true">×</span></button>
+        <button type="button" autoFocus className="label" onClick={() => setClosing(true)}>{siteCopy.close} <span aria-hidden="true">×</span></button>
       </div>
       <div className={styles.detailBody}>
         <div className={styles.detailInfo}>

@@ -227,3 +227,21 @@ The official mark sits above the footer columns at 120–144 px, with a short ga
 The logo assembly and pointer treatment are removed. A static mark fits the footer’s quieter role.
 The ticket echo, restored lattice, utility row and dust-up return still use their existing treatments.
 The home lattice reaches its settled grid within the shorter footer’s available scroll distance.
+
+## Hidden anomalies hunt
+
+The three displaced crosses connect Baseline, the archive ruler, and the restored footer. The third discovery cues a three-second clean portrait on the next hero visit.
+The HUD subscribes to one stored bitmask. The resolve selects the existing portrait pass before the smear and grain, with no new textures or draw calls. Seven default frames matched the reference pixel for pixel. [Before](critiques/P2/golden/t2.png) · [After](critiques/story/hero-default-t2.png) · [Measurements](critiques/story.md)
+Reduced motion retains discovery, brackets, highlights, and the counter while the hero remains static.
+
+## Venue and date interlude
+
+One viewport between Team and Tickets gives the date and venue space to resolve. January 10 means the upcoming January 10, 2027. The section waits for a confirmed current venue.
+When both fields are present, WordScrub reuses the shared scroll clock and a single timeout steps the countdown. The window for LIVE is the event’s calendar day in Kochi while hours are unspecified. [Measurements](critiques/story.md)
+Reduced motion shows the venue words at full opacity and keeps the one-second clock.
+
+## Dust across routes and images
+
+The Journey cover grows from an archive frame and contracts to that same frame. Contact sheet photos sharpen from one-bit dither as they come into view.
+The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
+Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.

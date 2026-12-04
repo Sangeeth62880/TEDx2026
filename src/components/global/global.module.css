@@ -255,6 +255,7 @@
 }
 
 .hudFound {
+  --hud-inset: var(--space-5);
   position: fixed;
   bottom: calc(max(var(--hud-inset), env(safe-area-inset-bottom)) + 1.35rem);
   left: calc(var(--gutter) - .38rem);
@@ -274,3 +275,19 @@
 .slimLabel { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; }
 .fill > .slimLabel { padding-inline: var(--primary-padding-inline, var(--space-6)); }
 :global(html[data-footer-visible]) .hud { visibility: hidden; }
+
+.huntMark { touch-action: manipulation; }
+.huntMark[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red), transparent 48%);
+}
+.huntMark:focus-visible {
+  outline: 0;
+}
+.huntMark > .focusCorners { color: var(--ink); inset: 2px; }
+.huntMark:focus-visible > .focusCorners { opacity: 1; }
+html[data-loading] .hudFound { visibility: hidden; }
+.hudFound { z-index: 90; pointer-events: none; padding: .2rem .38rem; background: var(--bg); }
+
+@media (forced-colors: active) {
+  .huntMark:focus-visible { outline: 2px solid Highlight; }
+}

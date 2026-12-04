@@ -178,7 +178,7 @@ export function Team({ members }: { members: TeamMember[] }) {
               onPointerDown={event => { touched.current = event.pointerType === "touch"; }}
               onFocus={event => { if (!touched.current) nameReveal(event.currentTarget, name); }}
               onClick={event => pick(event, index)}>
-              <TeamPortrait member={member} sizes="(max-width: 47.99rem) 25vw, 13vw" />
+              <TeamPortrait member={member} lens={!small} sizes="(max-width: 47.99rem) 25vw, 13vw" />
               <span aria-hidden="true">{caption}</span>
             </button>;
           })}

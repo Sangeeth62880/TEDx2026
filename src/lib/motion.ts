@@ -22,7 +22,7 @@ export function useReducedMotion() {
 type ActiveEffect = { priority: number; settle: () => void };
 let active: ActiveEffect | undefined;
 
-export const motionPriority = { hud: 0, scroll: 1, reveal: 2, interaction: 3, route: 4 };
+export const motionPriority = { hud: 0, scroll: 1, reveal: 2, interaction: 3, hunt: 4, route: 5 };
 
 export function claimAnomaly(priority: number, settle: () => void) {
   if (prefersReducedMotion() || (active && active.priority > priority)) return;

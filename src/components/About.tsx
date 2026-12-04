@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState, type PointerEvent, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { AnomalyMark } from "./AnomalyMark";
 import { content, siteCopy } from "@/content/content";
-import { useReducedMotion } from "@/lib/motion";
-import { baselineMedia } from "@/lib/baseline";
 import { anomalyCell, lattice, latticeGrid } from "@/gl/targets";
 import { Journey } from "./Journey";
 import { Hud } from "./global/Hud";
@@ -37,34 +36,16 @@ function StaticLattice({ mobile }: { mobile: boolean }) {
 }
 
 export function About() {
-  const [found, setFound] = useState(false);
-  const reduced = useReducedMotion();
-
-  useEffect(() => {
-    if (found) document.documentElement.dataset.anomalyFound = "true";
-    return () => { delete document.documentElement.dataset.anomalyFound; };
-  }, [found]);
-
-  function discover(event: PointerEvent<HTMLDivElement>) {
-    if (found || reduced || event.pointerType === "touch" || matchMedia(baselineMedia).matches) return;
-    if (document.getElementById("hero")!.getBoundingClientRect().bottom > 4) return;
-    const hit = event.currentTarget.querySelector("button")!.getBoundingClientRect();
-    if (Math.hypot(event.clientX - hit.left - hit.width / 2, event.clientY - hit.top - hit.height / 2) <= 14) setFound(true);
-  }
-
   return <>
     <section id="about" className={styles.about} tabIndex={-1} aria-labelledby="about-heading" data-hud-index="02" data-hud-name={siteCopy.baselineName} data-hud-reveal>
       <h2 id="about-heading" className="label">{siteCopy.baseline}</h2>
       <WordScrub className={`display ${styles.statement}`} text={content.about.statement} steppedExit />
-      <div id="baseline-field" className={styles.baselineField} onPointerMove={discover}
+      <div id="baseline-field" className={styles.baselineField}
         style={{ ...anomalyPosition(false), ...anomalyPosition(true) }}>
         <StaticLattice mobile={false} />
         <StaticLattice mobile />
         <div className={styles.anomalyTarget}>
-          <button type="button" aria-label={siteCopy.baselineAnomaly} aria-pressed={found} onClick={() => setFound(true)}>
-            <span aria-hidden="true">+</span>
-          </button>
-          {found && <span role="status" className={`label ${styles.anomalyLabel}`}>{siteCopy.anomalyFound}</span>}
+          <AnomalyMark mark="about" label={siteCopy.baselineAnomaly} labelClass={styles.anomalyLabel} />
         </div>
       </div>
       <ul className={`label ${styles.facts}`}>
@@ -72,6 +53,6 @@ export function About() {
       </ul>
     </section>
     <Journey />
-    <Hud firstSection={{ index: "01", name: siteCopy.subject }} found={found ? siteCopy.foundCount : undefined} />
+    <Hud firstSection={{ index: "01", name: siteCopy.subject }} />
   </>;
 }

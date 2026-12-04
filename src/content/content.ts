@@ -23,6 +23,7 @@ type EventDetails = Sourced & {
   title: "ANOMALY";
   year: number | Pending;
   date: string;
+  calendarDate?: string;
   time: string;
   venue: string;
   status: EventStatus | Pending;
@@ -170,7 +171,8 @@ export const content: SiteContent = {
   event: {
     title: "ANOMALY",
     year: TODO,
-    date: TODO,
+    date: "January 10, 2027",
+    calendarDate: "2027-01-10",
     time: TODO,
     venue: TODO,
     status: TODO,
@@ -894,7 +896,11 @@ export const siteCopy = {
   baselineName: "BASELINE",
   baselineAnomaly: "Inspect the displaced cross",
   anomalyFound: "ANOMALY FOUND",
-  foundCount: "FOUND 1/1",
+  anomalies: "ANOMALIES",
+  allAnomaliesFound: "ALL ANOMALIES FOUND",
+  rulerAnomaly: "Inspect the displaced archive ruler tick",
+  interludeLive: "LIVE",
+  interludeArchived: "ARCHIVED",
   archive: "03 — ARCHIVE",
   subjects: "04 — SUBJECTS",
   merchTitle: "MERCH",

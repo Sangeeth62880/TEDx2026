@@ -6,7 +6,7 @@ test("home serves the hero and its metadata with three local font preloads", asy
   expect(response?.ok()).toBe(true);
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: content.event.title, level: 1 })).toBeVisible();
-  await expect(page.locator("#hero").getByText(`DATE ${tba()}`, { exact: true })).toBeVisible();
+  await expect(page.locator("#hero").getByText(`DATE ${tba(content.event.date)}`, { exact: true })).toBeVisible();
   await expect(page.locator("canvas[data-hero-painted]")).toHaveCount(1);
   await expect(page.locator('a[href^="/lab"]')).toHaveCount(0);
 
@@ -90,9 +90,10 @@ test("token lab renders the palette, type scale and spacing", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(await page.evaluate(() => window.innerWidth));
 });
 
-test("the dated archive and the unannounced event have distinct records", () => {
+test("the dated archive and the upcoming event have distinct records", () => {
   expect(content.event).toMatchObject({
-    title: "ANOMALY", year: TODO, date: TODO, venue: TODO, status: TODO, ticketUrl: TODO,
+    title: "ANOMALY", year: TODO, date: "January 10, 2027", calendarDate: "2027-01-10",
+    venue: TODO, status: TODO, ticketUrl: TODO,
   });
   expect(content.editions.map(({ year }) => year)).toEqual([2019, 2021, 2022, 2023, 2024, 2026]);
   expect(content.editions.at(-1)).toMatchObject({ name: "Genesis", date: "Saturday, January 31, 2026" });

@@ -11,7 +11,7 @@ import styles from "./global.module.css";
 
 export type HudSection = { index: string; name: string };
 
-export function Hud({ firstSection, found }: { firstSection: HudSection; found?: string }) {
+export function Hud({ firstSection }: { firstSection: HudSection }) {
   const index = useRef<HTMLSpanElement>(null);
   const name = useRef<HTMLSpanElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
@@ -108,7 +108,6 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
   return (
     <div className={`label ${styles.hud}`} aria-hidden="true" data-hud>
       <p className={styles.hudSection} data-hud-section><span ref={index}>{firstSection.index}</span> / <span ref={name}>{firstSection.name.toUpperCase()}</span></p>
-      {found && <p className={styles.hudFound}>{found}</p>}
       <p className={styles.hudFrame} data-hud-frame>{globalCopy.frame} <span ref={counter}>0000</span></p>
       <div className={styles.hudTrack} data-hud-track ref={stack}><span ref={tick} /></div>
     </div>

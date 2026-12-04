@@ -57,6 +57,7 @@ export class HeroShader {
   private fbmMX = 0.5;
   private fbmMY = 0.5;
   private hoverAmount = 0.0;
+  resolveRadius = 0;
   private lastNow = 0;
   private fbmAccTime = 0;
   private ditherAccTime = 0;
@@ -334,14 +335,16 @@ export class HeroShader {
     const gl = this.gl;
     // Pass 3: Dither and film grain, registered in the shared canvas by default
     gl.bindFramebuffer(gl.FRAMEBUFFER, output);
-    if (!output) this.beforeComposite?.(this.fboB.tex, viewport);
+    const resolved = this.resolveRadius >= 1;
+    const portrait = resolved ? this.fboA.tex : this.fboB.tex;
+    if (!output) this.beforeComposite?.(portrait, viewport);
     gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
     gl.useProgram(this.progDither);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.fboB.tex);
+    gl.bindTexture(gl.TEXTURE_2D, portrait);
     gl.uniform1i(this.u(this.progDither, "uTexture"), 0);
     gl.uniform1f(this.u(this.progDither, "uTime"), this.ditherAccTime);
-    gl.uniform1f(this.u(this.progDither, "uDitherAmount"), this.config.ditherAmount);
+    gl.uniform1f(this.u(this.progDither, "uDitherAmount"), resolved ? 0 : this.config.ditherAmount);
     gl.uniform1f(this.u(this.progDither, "uReveal"), this.reveal);
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
     gl.activeTexture(gl.TEXTURE2);

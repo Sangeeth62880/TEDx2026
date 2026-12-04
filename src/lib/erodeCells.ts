@@ -1,12 +1,15 @@
-export function erodeCells(width: number, height: number, originX: number, originY: number, size: number, travel: number, jitter: number) {
-  const maxDistance = Math.hypot(Math.max(originX, width - originX), Math.max(originY, height - originY)) || 1;
+export function erodeCells(width: number, height: number, originX: number, originY: number, size: number, travel: number, jitter: number, source?: Pick<DOMRect, "left" | "right" | "top" | "bottom">) {
+  const distanceAt = source
+    ? (x: number, y: number) => Math.hypot(Math.max(source.left - x, x - source.right, 0), Math.max(source.top - y, y - source.bottom, 0))
+    : (x: number, y: number) => Math.hypot(x - originX, y - originY);
+  const maxDistance = Math.max(distanceAt(0, 0), distanceAt(width, 0), distanceAt(0, height), distanceAt(width, height)) || 1;
   const rows = [];
   for (let y = 0; y < height; y += size) {
     const cells = [];
     const h = Math.min(size, height - y);
     for (let x = 0; x < width; x += size) {
       const w = Math.min(size, width - x);
-      const distance = Math.hypot(x + w / 2 - originX, y + h / 2 - originY);
+      const distance = distanceAt(x + w / 2, y + h / 2);
       cells.push({ x, w, delay: distance / maxDistance * travel + Math.random() * jitter });
     }
     rows.push({ y, h, cells });

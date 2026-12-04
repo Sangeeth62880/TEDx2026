@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { siteCopy, TODO, tba, type Edition, type LocalPhoto } from "@/content/content";
-import { lockScroll } from "@/lib/scroll";
-import { useReducedMotion } from "@/lib/motion";
+import { cellPath, erodeCells } from "@/lib/erodeCells";
+import { lockScroll, nextFrame } from "@/lib/scroll";
+import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
 import { DustImage } from "./DustImage";
 import styles from "./journey.module.css";
 
@@ -38,7 +39,7 @@ export function Noise({ active, final }: { active: boolean; final: boolean }) {
 
 export function ArchivePhoto({ photo, date, sheet = false, active = true }: { photo?: LocalPhoto; date?: string; sheet?: boolean; active?: boolean }) {
   return <div className={styles.photo} data-archive-photo="">
-    {photo ? <DustImage photo={photo} active={active} className={styles.photoMedia} imageProps={{
+    {photo ? <DustImage photo={photo} active={active} staged={sheet} className={styles.photoMedia} imageProps={{
       sizes: sheet ? "(max-width: 47.99rem) 100vw, 50vw" : "(max-width: 47.99rem) 100vw, 60vw",
     }} /> : <>
       {date && date !== TODO && <p className={styles.photoDate}>{date}</p>}
@@ -48,27 +49,87 @@ export function ArchivePhoto({ photo, date, sheet = false, active = true }: { ph
   </div>;
 }
 
-export function ContactSheet({ edition, close }: { edition: Edition; close: () => void }) {
+export function ContactSheet({ edition, origin, close }: { edition: Edition; origin: DOMRect; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [leaving, setLeaving] = useState(false);
+  const surface = useRef<HTMLDivElement>(null);
+  const ready = useRef(false);
+  const [photosReady, setPhotosReady] = useState(false);
+  const paint = useRef<(target: 0 | 1) => void>(undefined);
   const reduced = useReducedMotion();
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const closeRef = useRef(close);
+  useLayoutEffect(() => { closeRef.current = close; }, [close]);
 
-  function requestClose() {
-    if (reduced || !ref.current?.querySelector("[data-dust-image]")) { close(); return; }
-    if (timer.current !== undefined) return;
-    setLeaving(true);
-    timer.current = setTimeout(close, 450);
-  }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!;
+    const panel = surface.current!;
     const unlock = lockScroll();
     dialog.showModal();
-    return () => { clearTimeout(timer.current); dialog.close(); unlock(); };
-  },[]);
+    return () => { dialog.close(); unlock(); panel.style.removeProperty("clip-path"); };
+  }, []);
+
+  useLayoutEffect(() => {
+    const panel = surface.current!;
+    const bounded = {
+      left: Math.max(0, origin.left), right: Math.min(innerWidth, origin.right),
+      top: Math.max(0, origin.top), bottom: Math.min(innerHeight, origin.bottom),
+    };
+    const cellSize = Math.max(10, Math.round(Math.sqrt(innerWidth * innerHeight / 4300)));
+    const cells = reduced ? [] : erodeCells(innerWidth, innerHeight, 0, 0, cellSize, .8, .18, bounded);
+    let progress = ready.current ? 1 : 0;
+    let frame: (() => void) | undefined;
+    let budget: number | undefined;
+    let release: (() => void) | undefined;
+    let target: 0 | 1 = 1;
+
+    function finish() {
+      clearTimeout(budget);
+      frame?.();
+      progress = target;
+      release?.();
+      release = undefined;
+      if (!target) { closeRef.current(); return; }
+      panel.style.removeProperty("clip-path");
+      ready.current = true;
+      panel.dataset.sheetReady = "";
+      setPhotosReady(true);
+    }
+
+    paint.current = next => {
+      clearTimeout(budget);
+      frame?.();
+      release?.();
+      target = next;
+      if (reduced) { finish(); return; }
+      release = claimAnomaly(motionPriority.route, finish);
+      if (!release) { finish(); return; }
+      const start = performance.now();
+      const from = progress;
+      const duration = target ? 520 : 450;
+      let painted = -1;
+      function step(now: number) {
+        const fraction = Math.min(1, (now - start) / duration);
+        progress = from + (target - from) * fraction;
+        if (fraction === 1) { finish(); return; }
+        const notch = Math.round(progress * 24);
+        if (notch !== painted) {
+          painted = notch;
+          panel.style.clipPath = cellPath(cells, delay => delay < notch / 24);
+        }
+        frame = nextFrame(step);
+      }
+      budget = window.setTimeout(finish, duration + 100);
+      step(start);
+    };
+
+    if (!ready.current) paint.current(1);
+    return () => { clearTimeout(budget); frame?.(); release?.(); paint.current = undefined; };
+  }, [origin, reduced]);
+
+  const requestClose = () => paint.current?.(0);
   return <dialog ref={ref} className={styles.sheet} data-lenis-prevent aria-labelledby="sheet-title"
     onCancel={event => {event.preventDefault(); requestClose();}}
     onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); ref.current?.querySelector("button")?.focus(); } }}>
+    <div ref={surface} className={styles.sheetSurface}>
     <div className={styles.sheetBar}><span>{siteCopy.archive}</span><button autoFocus onClick={requestClose}>{siteCopy.close} ×</button></div>
     <h2 id="sheet-title" className="display"><small>{edition.year}</small>{edition.title}</h2>
     <div className={styles.sheetDetails}>
@@ -77,11 +138,11 @@ export function ContactSheet({ edition, close }: { edition: Edition; close: () =
       {edition.description !== TODO && <p>{edition.description}</p>}
     </div>
     <div className={styles.masonry}>{edition.photos.length ? edition.photos.map(photo =>
-      <ArchivePhoto sheet active={!leaving} key={photo.base} photo={photo} />) : <ArchivePhoto sheet />}</div>
+      <ArchivePhoto sheet active={photosReady} key={photo.base} photo={photo} />) : <ArchivePhoto sheet />}</div>
     {edition.speakers.length > 0 && <section className={styles.archivedSpeakers} aria-label={siteCopy.navigation.speakers}>
       <h3 className="label">{siteCopy.navigation.speakers}</h3>
       {edition.speakers.map(speaker => <figure key={speaker.name}>
-        {speaker.photo && <DustImage active={!leaving} photo={speaker.photo} imageProps={{ sizes: "(max-width: 47.99rem) 30vw, 12vw" }} />}
+        {speaker.photo && <DustImage staged active={photosReady} photo={speaker.photo} imageProps={{ sizes: "(max-width: 47.99rem) 30vw, 12vw" }} />}
         <figcaption>
           <h4>{speaker.name}</h4>
           {speaker.role !== TODO && <p>{speaker.role}</p>}
@@ -91,5 +152,6 @@ export function ContactSheet({ edition, close }: { edition: Edition; close: () =
         </figcaption>
       </figure>)}
     </section>}
+    </div>
   </dialog>;
 }

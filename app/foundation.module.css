@@ -40,6 +40,7 @@
 }
 
 .fallback { position: absolute; inset: 0; overflow: hidden; }
+.fallback > div { height: 100%; }
 .fallback img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
 .fallback::after {
   content: ""; position: absolute; inset: 0; opacity: .20;
@@ -191,7 +192,7 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.anomalyTarget button span { visibility: hidden; }
+.anomalyTarget button > span { visibility: hidden; }
 .anomalyLabel {
   position: absolute;
   inset: 13px 0 auto auto;
@@ -231,14 +232,14 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anomalyTarget button span { visibility: visible; }
+  .anomalyTarget button > span { visibility: visible; }
   .staticDesktop { display: block; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 47.99rem) {
   .staticDesktop { display: none; }
   .staticMobile { display: block; }
 }
-body:not(:has(canvas[data-hero-ready])) .anomalyTarget button span { visibility: visible; }
+body:not(:has(canvas[data-hero-ready])) .anomalyTarget button > span { visibility: visible; }
 @media (min-width: 48rem) {
   body:not(:has(canvas[data-hero-ready])) .staticDesktop { display: block; }
 }
@@ -312,3 +313,5 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
 .canvas[data-merch-dust] { z-index: 3; }
 .canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
 :global(html[data-footer-visible]) .merchChip { visibility: hidden; }
+
+.anomalyTarget button[aria-pressed="true"] > span { visibility: visible; }

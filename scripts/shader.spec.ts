@@ -169,7 +169,7 @@ test.describe("P2 hero shader", () => {
     await page.setViewportSize({ width, height });
     await page.goto("/?debug=hero");
     await page.waitForFunction(() => Boolean(window.captureHeroFrame));
-    await expect(page.locator("canvas")).toHaveCSS("pointer-events", "none");
+    await expect(page.locator("canvas[data-hero-canvas]")).toHaveCSS("pointer-events", "none");
     await expect(page.locator("h1, nav, img")).toHaveCount(0);
 
     // Live RAF checks also exercise the normal shader-only route.

@@ -90,7 +90,7 @@ button.entry { cursor: pointer; }
 .talk { font-size: clamp(1.1rem,2vw,2rem); }
 .bio { margin: .75rem 0 2rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .dialog[open] { animation: subject-in .32s var(--ease-transition) both; }
+  .dialog[open]:not(:has([data-dust-image])) { animation: subject-in .32s var(--ease-transition) both; }
   @keyframes subject-in { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
 }
 @media (max-width: 47.99rem) {

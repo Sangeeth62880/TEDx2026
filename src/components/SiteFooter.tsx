@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import { artwork, content, siteCopy, tba, type EventStatus } from "@/content/content";
 import { prefersReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
@@ -8,6 +8,8 @@ import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { resolveTicketStatus, hasTicketUrl } from "@/lib/finale";
 import { anomalyCell } from "@/gl/targets";
+import { AnomalyMark } from "./AnomalyMark";
+import { DustImage } from "./DustImage";
 import { LatticeMark } from "./LatticeMark";
 import styles from "./finale.module.css";
 
@@ -38,7 +40,7 @@ const crossPosition = {
   "--cross-y": `calc(${(cross.row + .5) / rows * 100}% + ${cross.offset}px)`,
 } as CSSProperties;
 
-export function SiteFooter({ home = false, status = resolveTicketStatus(content.event) }: { home?: boolean; status?: EventStatus }) {
+export function SiteFooter({ home = false, index = "07", status = resolveTicketStatus(content.event) }: { home?: boolean; index?: string; status?: EventStatus }) {
   const { contact, event, footer: archiveFooter } = content;
   const top = home ? "hero" : "merch";
   const venue = archiveFooter.venue;
@@ -49,7 +51,6 @@ export function SiteFooter({ home = false, status = resolveTicketStatus(content.
   const bookingOpen = status === "open" && hasTicketUrl(event.ticketUrl);
   const bookingLabel = status === "open" ? siteCopy.reserve : status === "soldout" ? siteCopy.soldOut : siteCopy.bookingSoon;
   const footer = useRef<HTMLElement>(null);
-  const [found, setFound] = useState(false);
 
   useEffect(() => {
     const visibility = new IntersectionObserver(([entry]) => {
@@ -84,9 +85,9 @@ export function SiteFooter({ home = false, status = resolveTicketStatus(content.
   }
 
   return (
-    <footer id="footer" ref={footer} className={styles.footer} data-hud-index={home ? "07" : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
-      <img className={styles.wordmark} src={artwork.footerWordmark} width={artwork.logo.width}
-        height={artwork.logo.height} alt={artwork.logo.alt} decoding="async" />
+    <footer id="footer" ref={footer} className={styles.footer} data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
+      <DustImage className={styles.wordmark} fallback={artwork.footerWordmark} dimensions={artwork.logo} fit="contain"
+        imageProps={{ alt: artwork.logo.alt }} />
       <div className={styles.footerColumns}>
         <nav aria-labelledby="footer-navigation">
           <h2 className="label" id="footer-navigation">{labels.navigate}</h2>
@@ -124,10 +125,7 @@ export function SiteFooter({ home = false, status = resolveTicketStatus(content.
       </div>
       <div className={styles.footerField} id="footer-lattice" style={crossPosition}>
         <LatticeMark cols={columns} rows={rows} missing />
-        <button type="button" className={styles.footerCross} aria-label={labels.anomaly} aria-pressed={found}
-          onPointerEnter={event => { if (event.pointerType !== "touch" && !prefersReducedMotion()) setFound(true); }}
-          onClick={() => setFound(true)}><span aria-hidden="true">+</span></button>
-        {found && <p className={`label ${styles.footerFound}`} role="status">{siteCopy.anomalyFound}</p>}
+        <AnomalyMark mark="footer" label={labels.anomaly} className={styles.footerCross} labelClass={styles.footerFound} />
       </div>
       <div className={`label ${styles.footerRow}`}>
         <KochiTime />

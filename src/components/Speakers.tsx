@@ -79,6 +79,20 @@ function SubjectDialog({ current, next, close, navigate }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { speaker } = current;
+  const [leaving, setLeaving] = useState(false);
+  const pending = useRef<(() => void) | undefined>(undefined);
+  function leave(action: () => void) {
+    if (pending.current) return;
+    if (!speaker.photo || prefersReducedMotion()) { action(); return; }
+    pending.current = action;
+    setLeaving(true);
+  }
+  function finish() {
+    const action = pending.current;
+    pending.current = undefined;
+    setLeaving(false);
+    action?.();
+  }
   useEffect(() => {
     const dialog = ref.current!;
     const unlock = lockScroll();
@@ -86,7 +100,7 @@ function SubjectDialog({ current, next, close, navigate }: {
     return () => { dialog.close(); unlock(); };
   }, []);
   return <dialog ref={ref} className={styles.dialog} data-lenis-prevent aria-labelledby="subject-title"
-    onCancel={event => { event.preventDefault(); close(); }}
+    onCancel={event => { event.preventDefault(); leave(close); }}
     onKeyDown={event => {
       if (event.key !== "Tab") return;
       const focusable = [...ref.current!.querySelectorAll<HTMLElement>("button, a[href]")];
@@ -96,10 +110,10 @@ function SubjectDialog({ current, next, close, navigate }: {
     }}>
     <header className={`label ${styles.dialogHead}`}>
       <span>{siteCopy.subjects}</span>
-      <button type="button" autoFocus onClick={close}>{siteCopy.close} ×</button>
+      <button type="button" autoFocus onClick={() => leave(close)}>{siteCopy.close} ×</button>
     </header>
     <div className={styles.subjectView}>
-      {speaker.photo && <DustImage key={current.id} photo={speaker.photo} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" />}
+      {speaker.photo && <DustImage key={current.id} photo={speaker.photo} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" active={!leaving} onExit={finish} />}
       <div className={styles.subjectCopy}>
         <p className="label">{tba([speaker.role, speaker.org].filter(Boolean).map(value => tba(value)).join(" / "))}</p>
         <h2 className={styles.subjectName} id="subject-title"><FitName name={tba(speaker.name)} /></h2>
@@ -108,7 +122,7 @@ function SubjectDialog({ current, next, close, navigate }: {
         {next && <div onClick={event => {
           if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          navigate(next);
+          leave(() => navigate(next));
         }}><TextLink href={`/#${next.id}`}>{siteCopy.nextSubject}</TextLink></div>}
       </div>
     </div>

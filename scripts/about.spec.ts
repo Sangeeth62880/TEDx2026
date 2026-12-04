@@ -107,7 +107,7 @@ test("observer steadies nearby crosses and discovers the displaced mark", async 
   }
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("status").filter({ hasText: siteCopy.anomalyFound })).toHaveCount(1);
-  await expect(page.getByText(siteCopy.foundCount)).toBeVisible();
+  await expect(page.getByText(`${siteCopy.anomalies} 1/3`)).toBeVisible();
   await page.screenshot({ path: join(dir, "anomaly-found.png") });
   await page.mouse.move(5, 5);
   await expect(button).toHaveAttribute("aria-pressed", "true");

@@ -18,8 +18,9 @@ out vec4 color;
 uniform sampler2D atlas;
 uniform vec2 slot, layoutSize, textureRes, pointer;
 uniform vec4 rect;
-uniform float restSize, entry, hasPointer, radius;
+uniform float restSize, entry, hasPointer, radius, pathFocus, edge;
 vec4 sampleGrid(float pixelSize) {
+  if (pixelSize <= 1.) return texture(atlas, (slot + clamp(uv, .5 / textureRes, 1. - .5 / textureRes)) / layoutSize);
   vec2 gridRes = textureRes / pixelSize;
   vec2 snapped = (floor(uv * gridRes) + .5) / gridRes;
   vec2 halfTexel = .5 / textureRes;
@@ -29,10 +30,9 @@ void main() {
   float d = distance(rect.xy + uv * rect.zw, pointer);
   float lens = mix(1., 40., smoothstep(radius, radius * 2.3, d));
   float size = mix(64., mix(restSize, lens, hasPointer), entry);
+  size = mix(size, min(size, mix(1., 40., smoothstep(.04, .85, edge))), pathFocus);
   vec4 pixel;
   if (hasPointer > .5 && size > 1. && size < 40.) {
-    // Interpolate registered grids. A continuously moving sample origin
-    // across a single face otherwise produces curved streaks at the rim.
     float low = exp2(floor(log2(size)));
     float high = min(40., low * 2.);
     pixel = mix(sampleGrid(low), sampleGrid(high), smoothstep(low, high, size));
@@ -40,15 +40,20 @@ void main() {
     pixel = sampleGrid(size);
   }
   float gray = (dot(pixel.rgb, vec3(.2126,.7152,.0722)) - .5) * 1.06 + .5;
-  color = vec4(mix(vec3(21.,19.,23.)/255., vec3(gray), pixel.a), 1.);
+  // The focused pixels expose the native-resolution image below this buffer.
+  float alpha = smoothstep(1., 2., size);
+  color = vec4(mix(vec3(21.,19.,23.)/255., vec3(gray), pixel.a) * alpha, alpha);
 }`;
 
 export function createTeamLens(canvas: HTMLCanvasElement, images: HTMLImageElement[]) {
-  const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+  const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false, desynchronized: true });
   if (!gl || !images.length) return;
   const program = gl.createProgram()!;
   const texture = gl.createTexture();
+  let disposed = false;
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     gl!.deleteProgram(program);
     gl!.deleteTexture(texture);
   }
@@ -65,7 +70,7 @@ export function createTeamLens(canvas: HTMLCanvasElement, images: HTMLImageEleme
   const uniform = (name: string) => gl.getUniformLocation(program, name);
   const rect = uniform("rect"), slot = uniform("slot"), rest = uniform("restSize");
   const viewport = uniform("viewport"), pointer = uniform("pointer"), active = uniform("hasPointer");
-  const entry = uniform("entry"), radius = uniform("radius");
+  const entry = uniform("entry"), radius = uniform("radius"), edge = uniform("edge"), pathFocus = uniform("pathFocus");
   const limit = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const columns = Math.ceil(Math.sqrt(images.length * 1.25));
   const rows = Math.ceil(images.length / columns);
@@ -97,23 +102,21 @@ export function createTeamLens(canvas: HTMLCanvasElement, images: HTMLImageEleme
   gl.uniform2f(uniform("textureRes"), w, h);
   canvas.dataset.atlas = [columns * w, rows * h, uploaded.filter(Boolean).length].join("x");
   return {
-    begin(width: number, height: number, x: number, y: number, observing: boolean, progress: number, damage?: DOMRect) {
+    begin(width: number, height: number, x: number, y: number, observing: boolean, progress: number, path: boolean) {
       gl.viewport(0, 0, canvas.width, canvas.height);
-      if (damage) {
-        gl.enable(gl.SCISSOR_TEST);
-        gl.scissor(damage.x, height - damage.bottom, damage.width, damage.height);
-      } else gl.disable(gl.SCISSOR_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(viewport, width, height);
       gl.uniform2f(pointer, x, y);
       gl.uniform1f(active, Number(observing));
       gl.uniform1f(entry, progress);
+      gl.uniform1f(pathFocus, Number(path));
     },
-    cell(i: number, x: number, y: number, width: number, height: number, pixelSize: number) {
+    cell(i: number, x: number, y: number, width: number, height: number, pixelSize: number, distance: number) {
       if (!uploaded[i]) return;
       gl.uniform4f(rect, x, y, width, height);
       gl.uniform2f(slot, i % columns, Math.floor(i / columns));
       gl.uniform1f(rest, pixelSize);
+      gl.uniform1f(edge, distance);
       gl.uniform1f(radius, Math.max(48, width * .48));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       renderStats.calls++;

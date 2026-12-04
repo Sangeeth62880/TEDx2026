@@ -39,7 +39,19 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
 
     const sections = [...document.querySelectorAll<HTMLElement>("[data-hud-name]")];
     const sectionLine = (section: HTMLElement) => section.hasAttribute("data-hud-reveal") ? 28 : 50;
-    const triggers = sections.map((section) => ScrollTrigger.create({
+    const team = sections.find(section => section.id === "team");
+    let teamEntry: IntersectionObserver | undefined;
+    function observeTeam() {
+      if (!team) return;
+      teamEntry?.disconnect();
+      const centre = Math.floor(innerHeight / 2);
+      teamEntry = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) setSection(team);
+      }, { rootMargin: `-${centre}px 0px -${innerHeight - centre - 2}px 0px` });
+      teamEntry.observe(team);
+    }
+    observeTeam();
+    const triggers = sections.filter(section => section !== team).map((section) => ScrollTrigger.create({
       trigger: section,
       start: `top ${sectionLine(section)}%`,
       end: `bottom ${sectionLine(section)}%`,
@@ -77,6 +89,7 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
     const resize = () => {
       travel = progressTrack.clientHeight - progress.clientHeight;
       lastProgress = -1;
+      observeTeam();
     };
     window.addEventListener("resize", resize, { passive: true });
     gsap.ticker.add(update);
@@ -86,6 +99,7 @@ export function Hud({ firstSection, found }: { firstSection: HudSection; found?:
       window.removeEventListener("resize", resize);
       gsap.ticker.remove(update);
       ScrollTrigger.removeEventListener("refresh", syncSection);
+      teamEntry?.disconnect();
       triggers.forEach((trigger) => trigger.kill());
       stopScramble?.();
     };

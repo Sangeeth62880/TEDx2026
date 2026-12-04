@@ -1,0 +1,311 @@
+{
+  "desktop": {
+    "top": 7184.140625,
+    "height": 900,
+    "viewport": 900,
+    "overflow": 0,
+    "scrollCost": 2,
+    "openingTimes": {
+      "duration": 525,
+      "frames": {
+        "0": 41,
+        "150": 141,
+        "300": 191,
+        "500": 475,
+        "700": 475
+      }
+    },
+    "clicked": 4,
+    "travel": {
+      "0": 0,
+      "50": 14,
+      "100": 27
+    },
+    "navigation": {
+      "afterDrag": 10,
+      "afterWheel": 11,
+      "afterTrackpad": 10,
+      "afterPage": 12
+    },
+    "restoredY": 7184,
+    "triggers": [
+      {
+        "id": "",
+        "pin": false
+      },
+      {
+        "id": "",
+        "pin": false
+      },
+      {
+        "id": "journey",
+        "pin": true
+      },
+      {
+        "id": "hero",
+        "pin": false
+      },
+      {
+        "id": "about",
+        "pin": false
+      },
+      {
+        "id": "journey",
+        "pin": false
+      },
+      {
+        "id": "speakers",
+        "pin": false
+      },
+      {
+        "id": "store",
+        "pin": false
+      },
+      {
+        "id": "tickets",
+        "pin": false
+      },
+      {
+        "id": "footer",
+        "pin": false
+      },
+      {
+        "id": "hero",
+        "pin": false
+      }
+    ],
+    "baselineGL": {
+      "textures": 0,
+      "programs": 0,
+      "buffers": 0,
+      "vertexArrays": 0,
+      "geometry": 0,
+      "opened": 1
+    },
+    "lifecycle": [
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 2
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 2
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 3
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 3
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 4
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 4
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 5
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 5
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 6
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 6
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 7
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 7
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 8
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 8
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 9
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 9
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 10
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 10
+        },
+        "triggers": 11
+      },
+      {
+        "live": {
+          "textures": 1,
+          "programs": 1,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 11
+        },
+        "closed": {
+          "textures": 0,
+          "programs": 0,
+          "buffers": 0,
+          "vertexArrays": 0,
+          "geometry": 0,
+          "opened": 11
+        },
+        "triggers": 11
+      }
+    ],
+    "measures": [
+      {
+        "layoutReads": 0,
+        "samples": 376,
+        "p95": 16.799999999995634,
+        "overlay": "p50 17.0 ms  p95 19.0 ms\n>20 ms / 5s 5  long tasks 37\n0 particles  DPR 1.00\n0 draws  0 triangles  HIGH\noverlay 0.010 ms/frame"
+      },
+      {
+        "layoutReads": 0,
+        "samples": 391,
+        "p95": 16.700000000004366,
+        "overlay": "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 1  long tasks 37\n0 particles  DPR 1.00\n0 draws  0 triangles  HIGH\noverlay 0.009 ms/frame"
+      },
+      {
+        "layoutReads": 0,
+        "samples": 391,
+        "p95": 16.70000000001164,
+        "overlay": "p50 17.0 ms  p95 17.0 ms\n>20 ms / 5s 0  long tasks 37\n0 particles  DPR 1.00\n0 draws  0 triangles  HIGH\noverlay 0.009 ms/frame"
+      }
+    ]
+  },
+  "mobile": {
+    "top": 6065.328125,
+    "height": 844,
+    "viewport": 844,
+    "overflow": 0,
+    "scrollCost": 2,
+    "afterSwipe": 5,
+    "restoredY": 6065
+  },
+  "deeplink": {
+    "member": 3,
+    "restoredY": 7103
+  }
+}

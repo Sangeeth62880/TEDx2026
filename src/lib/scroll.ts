@@ -53,6 +53,12 @@ export function useScrollVelocity() {
 
 export function connectGlobalMotion() {
   const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reportTriggers = (event: Event) => {
+    const report = (event as CustomEvent<(triggers: { id: string; pin: boolean }[]) => void>).detail;
+    if (typeof report === "function") report(ScrollTrigger.getAll().map(({ trigger, pin }) => ({ id: trigger?.id ?? "", pin: Boolean(pin) })));
+  };
+  const perfDebug = new URLSearchParams(location.search).has("perf");
+  if (perfDebug) window.addEventListener("perf:scroll-triggers", reportTriggers);
   const pointer = connectObserver();
   const perf = connectPerformance();
   gsap.ticker.lagSmoothing(0);
@@ -103,6 +109,7 @@ export function connectGlobalMotion() {
 
   return () => {
     disposed = true;
+    if (perfDebug) window.removeEventListener("perf:scroll-triggers", reportTriggers);
     perf.destroy();
     gsap.ticker.remove(frame);
     gsap.ticker.remove(flushFrames);

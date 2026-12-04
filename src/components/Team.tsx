@@ -1,199 +1,191 @@
 "use client";
 
-import { nextFrame } from "@/lib/scroll";
-
-import { useEffect, useRef } from "react";
-import { siteCopy, TODO, tba, type TeamMember } from "@/content/content";
-import { canHoverWithMotion, hasActiveAnomaly, hasFinePointer, motionPriority, useReducedMotion } from "@/lib/motion";
-import { getQuality } from "@/lib/performance";
-import { documentBox } from "@/lib/documentBox";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { observer } from "@/lib/observer";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { siteCopy, tba, type TeamMember } from "@/content/content";
+import { motionPriority, useReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
-import { DustImage } from "./DustImage";
+import { teamRoster } from "@/lib/teamRoster";
+import { PrimaryButton } from "./global/PrimaryButton";
+import { TeamPath, type TeamOpening } from "./TeamPath";
+import { TeamPortrait } from "./TeamPortrait";
+import { useTeamLens } from "./useTeamLens";
 import styles from "./team.module.css";
 
-function initialsImage(name: string) {
-  const words = name.trim().split(/\s+/);
-  const initials = name && !name.startsWith(TODO) ? [words[0], ...words.slice(-1).filter(() => words.length > 1)]
-    .map(word => Array.from(word)[0]).join("").toUpperCase() : tba();
-  const safe = initials.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
-  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" decoding="async"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="monospace" font-size="60" fill="#8c8a86">${safe}</text></svg>`);
-}
+const teamHash = (hash: string) => hash === "#team" || hash.startsWith("#team-");
+const pageURL = () => location.pathname + location.search;
 
 export function Team({ members }: { members: TeamMember[] }) {
-  const grid = useRef<HTMLDivElement>(null);
+  const wall = useRef<HTMLDivElement>(null);
+  const portraits = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
-  const cancel = useRef<() => void>(undefined);
+  const section = useRef<HTMLElement>(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const touched = useRef(false);
+  const current = useRef<TeamOpening | null>(null);
+  const closeRequested = useRef(false);
+  const previousRestoration = useRef<ScrollRestoration>("auto");
+  const [nearWall, setNearWall] = useState(false);
+  const [opening, setOpening] = useState<TeamOpening | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [selected, setSelected] = useState(-1);
+  const stopDecryption = useRef<(() => void) | undefined>(undefined);
+  const roster = useMemo(() => teamRoster(members), [members]);
+  const small = members.length <= 8;
   const reduced = useReducedMotion();
-  useEffect(() => {
-    if (!members.some(({ photo }) => photo) || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const root = grid.current!;
-    const canvas = surface.current!;
-    const images = Array.from(root.querySelectorAll("img"));
-    let stopped = false, visible = false, dirty = true;
-    let frame: (() => void) | undefined;
-    let lens: ReturnType<typeof import("@/gl/TeamLens").createTeamLens>;
-    let boxes: DOMRect[] = [];
-    const gridBox = documentBox(root);
-    let idle: number | undefined;
-    let previousFrame = "";
-    let previousLens: { x: number; y: number; gridX: number; gridY: number } | undefined;
-    const revealed = images.map(() => Infinity);
-    const measure = () => { gridBox.measure(); dirty = true; schedule(); };
-    const resize = new ResizeObserver(measure);
-    ScrollTrigger.addEventListener("refresh", measure);
-    resize.observe(root);
-    images.forEach(image => resize.observe(image));
-    function schedule() {
-      if (!stopped && lens && visible && !document.hidden && !frame) frame = nextFrame(draw);
-    }
-    function draw(now: number) {
-      frame = undefined;
-      if (!visible || document.hidden || !lens) return;
-      if (!getQuality().sections) { canvas.hidden = true; return; }
-      canvas.hidden = false;
-      const bounds = gridBox.read();
-      const otherEffect = hasActiveAnomaly() || Boolean(document.querySelector("#store[data-scanning]"));
-      if (otherEffect) {
-        canvas.hidden = true;
-        if (bounds.bottom > 0 && bounds.top < innerHeight) schedule();
-        return;
-      }
-      if (dirty) {
-        previousFrame = "";
-        previousLens = undefined;
-        boxes = images.map(image => {
-          const b = image.getBoundingClientRect();
-          return new DOMRect(b.x - bounds.left, b.y - bounds.top, b.width, b.height);
-        });
-        dirty = false;
-      }
-      const offset = Math.max(0, -bounds.top);
-      const height = Math.ceil(Math.min(bounds.height, innerHeight));
-      const width = Math.ceil(bounds.width);
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
-      }
 
-      const p = observer.getPointer(), point = observer.getSnapshot();
-      const fine = hasFinePointer();
-      const observing = fine && p.active && p.type !== "touch" && p.x >= bounds.left && p.x < bounds.right && p.y >= bounds.top && p.y < bounds.bottom;
-      const t = Math.min(1, Math.max(0, (innerHeight - bounds.top) / (innerHeight * .5)));
-      if (fine) {
-        // A settled lens needs no further GPU submissions until the observer
-        // or grid moves. Idle breathing is slow enough to sample at 12 Hz.
-        const state = [bounds.left, bounds.top, width, height, innerHeight, observing,
-          observing ? point.x : Math.floor(now * .012), observing ? point.y : 0].join("/");
-        if (state === previousFrame) { schedule(); return; }
-        previousFrame = state;
-      } else previousFrame = "";
-      canvas.style.transform = `translateY(${offset}px)`;
-      const x = point.x - bounds.left, y = point.y - bounds.top - offset;
-      // Between two focused frames the periphery is already at 40px. Keep it
-      // in the same drawing buffer and repaint only the moving lens footprint.
-      let damage: DOMRect | undefined;
-      if (observing && t === 1 && previousLens && previousLens.gridX === bounds.left && previousLens.gridY === bounds.top) {
-        const radius = Math.ceil(Math.max(48, boxes[0].width * .48) * 2.3) + 2;
-        const left = Math.floor(Math.min(x, previousLens.x)) - radius;
-        const top = Math.floor(Math.min(y, previousLens.y)) - radius;
-        damage = new DOMRect(left, top, Math.ceil(Math.max(x, previousLens.x)) + radius - left,
-          Math.ceil(Math.max(y, previousLens.y)) + radius - top);
+  useTeamLens(wall, portraits, surface, reduced || small || !nearWall);
+
+  useEffect(() => {
+    const root = wall.current;
+    if (!root || small || reduced || nearWall) return;
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      watch.disconnect();
+      setNearWall(true);
+    }, { rootMargin: "25% 0px" });
+    watch.observe(root);
+    return () => watch.disconnect();
+  }, [small, reduced, nearWall]);
+
+  const setHash = useCallback((index: number) => {
+    const slug = roster[index]?.slug;
+    if (!slug || !history.state?.teamOverlay || location.hash === "#team-" + slug) return;
+    history.replaceState(history.state, "", "#team-" + slug);
+  }, [roster]);
+
+  const open = useCallback((index: number, trigger: HTMLElement | null, x: number, y: number, burst: boolean) => {
+    if (current.current || small) return;
+    previousRestoration.current = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    const state = { index, x, y, scroll: scrollY, opener: trigger };
+    current.current = state;
+    history.pushState({ ...history.state, teamOverlay: true }, "", "#team-" + roster[index].slug);
+    if (burst && !reduced) window.dispatchEvent(new CustomEvent("dust:burst", { detail: { x, y } }));
+    stopDecryption.current?.();
+    setOpening(state);
+  }, [roster, small, reduced]);
+
+  const close = useCallback(() => {
+    if (!current.current || closeRequested.current) return;
+    closeRequested.current = true;
+    setClosing(true);
+    if (history.state?.teamOverlay) history.back();
+  }, []);
+
+  const finish = useCallback(() => {
+    if (teamHash(location.hash)) history.replaceState({ ...history.state, teamOverlay: false }, "", pageURL());
+    history.scrollRestoration = previousRestoration.current;
+    current.current = null;
+    closeRequested.current = false;
+    clearTimeout(tapTimer.current);
+    setSelected(-1);
+    setOpening(null);
+    setClosing(false);
+  }, []);
+
+  useEffect(() => {
+    const onBack = () => {
+      if (current.current && !history.state?.teamOverlay) {
+        closeRequested.current = true;
+        setClosing(true);
       }
-      previousLens = observing && t === 1 ? { x, y, gridX: bounds.left, gridY: bounds.top } : undefined;
-      lens.begin(width, height, x, y, observing, fine ? t*t*(3-2*t) : 1, damage);
-      const onScreen = bounds.top < innerHeight && bounds.bottom > 0;
-      let animating = fine && onScreen;
-      boxes.forEach((b, i) => {
-        const y = b.y - offset;
-        if (y + b.height <= 0 || y >= height || (!fine && bounds.top + b.y >= innerHeight)) return;
-        if (damage && (b.right < damage.left || b.left > damage.right || y + b.height < damage.top || y > damage.bottom)) return;
-        let size = 28 + 4 * Math.sin(now * .00065 + i * 2.4);
-        if (!fine) {
-          if (revealed[i] === Infinity) revealed[i] = now + (i % 2) * 130;
-          const t = Math.min(1, Math.max(0, (now - revealed[i]) / 520));
-          size = 1 + 63 * (1-t)**2;
-          animating ||= t < 1;
-        }
-        lens!.cell(i, b.x, y, b.width, b.height, size);
-      });
-      canvas.dataset.entry = t.toFixed(3);
-      if (animating) schedule();
-    }
-    let initialized = false;
-    const intersection = new IntersectionObserver(([item]) => {
-      visible = item.isIntersecting;
-      if (visible && !initialized && getQuality().sections) {
-        initialized = true;
-        void init();
-      }
-      schedule();
-    }, { rootMargin: "50% 0px" });
-    intersection.observe(root);
-    const capability = matchMedia("(hover: hover) and (pointer: fine)");
-    capability.addEventListener("change", schedule);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    function visibility() {
-      if (document.hidden) { frame?.(); frame = undefined; }
-      else schedule();
-    }
-    document.addEventListener("visibilitychange", visibility);
-    async function init() {
-      const { createTeamLens } = await import("@/gl/TeamLens");
-      await Promise.all(images.map(async img => {
-        img.loading = "eager";
-        await img.decode().catch(() => {});
-      }));
-      if (stopped) return;
-      const build = () => {
-        if (stopped || !getQuality().sections) return;
-        lens = createTeamLens(canvas, images);
-        schedule();
-      };
-      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(build);
-      else window.setTimeout(build, 0);
-    }
-    function lost(event: Event) { event.preventDefault(); lens?.dispose(); lens = undefined; previousFrame = ""; }
-    canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", init);
-    return () => {
-      stopped = true;
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      ScrollTrigger.removeEventListener("refresh", measure);
-      cancel.current?.();
-      frame?.();
-      resize.disconnect();
-      intersection.disconnect();
-      capability.removeEventListener("change", schedule);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      document.removeEventListener("visibilitychange", visibility);
-      canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", init);
-      lens?.dispose();
     };
-  }, [members, reduced]);
-  return <section id="team" tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
-    <h2 id="team-heading" className="label">{siteCopy.observers}</h2>
-    <div ref={grid} className={styles.grid}>
-      {members.map(({ name, role, photo }, i) => {
-        const fallback = initialsImage(name);
-        const label = tba(name);
-        return <figure key={i} data-cursor="media" data-cursor-label={siteCopy.resolve} onPointerEnter={event => {
-          if (!name || name.startsWith(TODO) || event.pointerType === "touch" || !canHoverWithMotion()) return;
-          cancel.current?.();
-          cancel.current = scrambleText(event.currentTarget.querySelector("[data-name]")!, name, motionPriority.interaction);
-        }} onPointerLeave={() => cancel.current?.()}>
-          <DustImage photo={photo} fallback={fallback} className={styles.portrait} imageProps={{
-            alt: photo?.alt ?? label, sizes: "(max-width: 47.99rem) 50vw, 20vw",
-          }} />
-          <figcaption><span className={styles.sr}>{label}</span><span data-name data-tba={label === "TBA" || undefined} aria-hidden="true">{label}</span><small>{tba(role)}</small></figcaption>
-        </figure>;
-      })}
-      {!reduced && members.some(({ photo }) => photo) &&
-        <canvas ref={surface} data-team-lens hidden aria-hidden="true" aria-label={siteCopy.teamDisplay} />}
-    </div>
-  </section>;
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+
+  useEffect(() => {
+    if (small || !teamHash(location.hash)) return;
+    const hash = location.hash;
+    const index = hash === "#team" ? 0 : roster.findIndex(entry => "#team-" + entry.slug === hash);
+    if (index < 0) return;
+    function land() {
+      if (current.current || document.documentElement.hasAttribute("data-loading") || document.querySelector(".calibration")) return;
+      observer.disconnect();
+      if (location.hash !== hash) return;
+      const host = section.current!;
+      host.scrollIntoView({ behavior: "instant" });
+      history.replaceState({ ...history.state, teamOverlay: false }, "", pageURL());
+      const box = host.getBoundingClientRect();
+      open(index, null, innerWidth / 2, Math.min(innerHeight / 2, box.top + box.height / 2), false);
+    }
+    const observer = new MutationObserver(land);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-loading"] });
+    observer.observe(document.body, { childList: true });
+    land();
+    return () => observer.disconnect();
+    // Handle inbound links once. The navigation link subsequently scrolls to the wall.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => () => {
+    stopDecryption.current?.();
+    clearTimeout(tapTimer.current);
+  }, []);
+
+  function activate(event: MouseEvent<HTMLElement>, index: number, burst: boolean) {
+    const trigger = event.currentTarget;
+    const box = event.detail === 0 ? trigger.getBoundingClientRect() : undefined;
+    open(index, trigger, box ? box.left + box.width / 2 : event.clientX,
+      box ? box.top + box.height / 2 : event.clientY, burst);
+  }
+
+  function pick(event: MouseEvent<HTMLButtonElement>, index: number) {
+    if (touched.current && event.detail !== 0 && !reduced) {
+      const { currentTarget, clientX, clientY } = event;
+      setSelected(index);
+      clearTimeout(tapTimer.current);
+      tapTimer.current = setTimeout(() => open(index, currentTarget, clientX, clientY, true), 220);
+      return;
+    }
+    activate(event, index, true);
+  }
+
+  function nameReveal(node: HTMLElement, name: string) {
+    stopDecryption.current?.();
+    const caption = node.querySelector<HTMLElement>("[data-team-name]");
+    if (caption && !reduced && name !== "TBA") stopDecryption.current = scrambleText(caption, name, motionPriority.interaction);
+  }
+
+  const columns = Math.max(1, Math.ceil(Math.sqrt(members.length * 1.5)));
+  const wallStyle = {
+    "--columns": columns, "--inline-count": Math.max(1, members.length), "--rows": Math.max(1, Math.ceil(members.length / columns)),
+    "--mobile-rows": Math.max(1, Math.ceil(members.length / 3)),
+  } as CSSProperties;
+
+  return <>
+    <section id="team" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
+      <div className={styles.wallIntro}>
+        <h2 id="team-heading" className="label">{siteCopy.observers}</h2>
+        <p className={`display ${styles.total}`}>{String(members.length).padStart(2, "0")}</p>
+        <p className="label">{siteCopy.teamCount}</p>
+        {!small && <>
+          <PrimaryButton onClick={event => activate(event, 0, false)}>{siteCopy.viewTeam}</PrimaryButton>
+          <p className={`label ${styles.hint}`}><span>{siteCopy.teamHover}</span><span>{siteCopy.teamTap}</span></p>
+        </>}
+      </div>
+      <div ref={wall} className={`${styles.wall} ${small ? styles.inline : ""}`} style={wallStyle} data-team-wall>
+        <div className={styles.contacts} ref={portraits}>
+          {(small ? members : roster.map(entry => entry.member)).map((member, index) => {
+            const name = tba(member.name), role = tba(member.role);
+            const caption = <span className={styles.caption}><span data-team-name>{name}</span><small>{role}</small></span>;
+            return small ? <figure key={index} data-team-item>
+              <TeamPortrait member={member} sizes="16vw" /><figcaption>{caption}</figcaption>
+            </figure> : <button key={roster[index].slug} type="button" className={styles.contact} data-team-item
+              data-team-tapped={selected === index ? "" : undefined} data-team-column-end={(index + 1) % columns === 0 ? "" : undefined}
+              aria-label={`${name}, ${role}`} data-cursor="media" data-cursor-label={siteCopy.resolve}
+              onPointerEnter={event => { if (event.pointerType !== "touch") nameReveal(event.currentTarget, name); }}
+              onPointerDown={event => { touched.current = event.pointerType === "touch"; }}
+              onFocus={event => { if (!touched.current) nameReveal(event.currentTarget, name); }}
+              onClick={event => pick(event, index)}>
+              <TeamPortrait member={member} sizes="(max-width: 47.99rem) 25vw, 13vw" />
+              <span aria-hidden="true">{caption}</span>
+            </button>;
+          })}
+        </div>
+        {!small && !reduced && nearWall && <canvas ref={surface} data-team-lens="wall" aria-hidden="true" hidden />}
+      </div>
+    </section>
+    {opening && <TeamPath roster={roster} opening={opening} closing={closing} close={close} finish={finish} setHash={setHash} />}
+  </>;
 }

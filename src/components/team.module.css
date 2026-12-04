@@ -1,31 +1,183 @@
-.section { padding-block: clamp(2.25rem,6vh,5rem) clamp(4rem,9vh,8rem); border-top: 1px solid var(--hair); }
-.section h2 { font-size: .78rem; margin-bottom: 2rem; }
-.grid { display: grid; position: relative; overflow: clip; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 1.1rem .45rem; }
-.grid img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; filter: grayscale(1) contrast(1.06); }
-.grid figcaption { display: grid; gap: .15rem; padding-top: .55rem; font: .875rem/1.4 var(--font-mono),monospace; overflow-wrap: anywhere; }
-.grid small { color: var(--muted); font-size: .75rem; }
-.grid [data-tba] { color: var(--muted); }
-.grid canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
-@media (min-width: 95rem) { .grid { grid-template-columns: repeat(6,minmax(0,1fr)); } }
-@media (max-width: 47.99rem) { .grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media (prefers-reduced-motion: reduce) { .grid canvas { display: none; } }
+.section {
+  display: grid;
+  grid-template-columns: minmax(13rem, 4fr) minmax(0, 8fr);
+  align-items: center;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  min-height: 100svh;
+  max-height: 120svh;
+  height: 100svh;
+  padding-block: min(6svh, 3rem);
+  border-block-start: 1px solid var(--hair);
+}
+.wallIntro { display: grid; justify-items: start; gap: min(1.6svh, 1rem); }
+.wallIntro h2 { font-size: .78rem; margin: 0; }
+.total { font-size: min(12vw, 26svh, 11rem); line-height: .85; margin: .13em 0 .05em; }
+.wallIntro > button { margin-top: min(1.6svh, 1rem); }
+.hint { color: var(--muted); font-size: .65rem; }
+.hint span + span { display: none; }
+.wall {
+  --tile: calc((86svh - (var(--rows) - 1) * 6px) / var(--rows) * .8);
+  position: relative;
+  isolation: isolate;
+  justify-self: end;
+  width: min(100%, calc(var(--columns) * var(--tile) + (var(--columns) - 1) * 6px));
+}
+.contacts { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 6px; }
+.contact {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--bg-2);
+  text-align: left;
+  color: var(--ink);
+}
+.contact:focus-visible { outline-offset: 1px; }
+.portrait, .initials {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--bg-2);
+}
+.portrait { position: relative; overflow: clip; }
+.portrait img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.06); }
+.initials { display: grid; place-items: center; color: var(--muted); font: 1rem var(--font-mono), monospace; }
+.caption, .node figcaption {
+  display: grid;
+  gap: .16rem;
+  color: var(--ink);
+  font: .78rem/1.25 var(--font-mono), monospace;
+  overflow-wrap: anywhere;
+}
+.caption small, .node figcaption small { color: var(--muted); font-size: .87em; }
+.contact .caption {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  width: max(100%, min(11rem, 48vw));
+  max-width: 12rem;
+  left: 0;
+  top: 100%;
+  pointer-events: none;
+  background: var(--bg);
+  padding: .35rem .45rem;
+  border-inline-start: 1px solid var(--red);
+}
+.contact:last-child .caption, .contact[data-team-column-end] .caption { left: auto; right: 0; }
+.contact:is(:hover, :focus-visible, [data-team-tapped]) .caption { display: grid; }
+.wall > canvas, .pathView > canvas { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.contact > span:last-child { position: absolute; inset: 0; pointer-events: none; }
+.contact[data-team-tapped], .contact:focus-visible { outline: 1px solid var(--ink); }
+.inline { width: 100%; }
+.inline .contacts { grid-template-columns: repeat(var(--inline-count), minmax(0, 1fr)); row-gap: .8rem; }
+.inline figcaption { margin-block-start: .4rem; }
 
-.portrait { position: relative; background: var(--bg-2); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .portrait:hover { cursor: crosshair; }
-  .portrait:hover::after {
-    content: attr(data-label);
-    position: absolute;
-    z-index: 1;
-    left: .4rem;
-    bottom: .4rem;
-    padding: .15rem .35rem;
-    background: var(--bg);
-    border-left: 2px solid var(--red);
-    color: var(--ink);
-    font: .68rem/1.4 var(--font-mono),monospace;
-    letter-spacing: .08em;
-    pointer-events: none;
-  }
+.overlay {
+  position: fixed;
+  z-index: 96;
+  inset: 0;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  --step: 38vw;
+  --portrait: min(22vw, 27dvh, 28rem);
+  --stem: clamp(1.2rem, 3.2dvh, 2.75rem);
+}
+.overlay[data-wipe] { will-change: clip-path; }
+.overlayHeader, .overlayFooter {
+  position: absolute;
+  z-index: 6;
+  left: var(--gutter);
+  right: var(--gutter);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: var(--ink);
+}
+.overlayHeader { top: max(.5rem, env(safe-area-inset-top)); }
+.overlayHeader > span { font-size: .75rem; }
+.counter { font: .8rem/1 var(--font-mono), monospace; font-variant-numeric: tabular-nums; }
+.overlayFooter { bottom: max(.5rem, env(safe-area-inset-bottom)); gap: 1rem; }
+.overlay button {
+  background: var(--bg);
+  color: var(--ink);
+  border: 0;
+  padding: .35rem .45rem;
+  min-height: 44px;
+  font: .75rem/1.1 var(--font-mono), monospace;
+}
+.overlay button:disabled { color: var(--muted); }
+.close, .overlayFooter > button:last-child { justify-self: end; }
+.overlayFooter > button:first-child { justify-self: start; }
+.close { position: relative; white-space: pre; }
+.close:focus-visible { outline: none; }
+.focus { display: none; position: absolute; inset: 0; pointer-events: none; }
+.close:focus-visible .focus { display: block; }
+.focus > span { position: absolute; width: 6px; height: 6px; border: solid var(--ink); border-width: 1px 0 0 1px; }
+.focus > span:nth-child(1) { top: 0; left: 0; }
+.focus > span:nth-child(2) { top: 0; right: 0; transform: rotate(90deg); }
+.focus > span:nth-child(3) { bottom: 0; right: 0; transform: rotate(180deg); }
+.focus > span:nth-child(4) { bottom: 0; left: 0; transform: rotate(270deg); }
+.minimap { display: flex; align-items: center; }
+.minimap button { display: grid; place-items: center; width: clamp(.6rem, 1.5vw, 1.45rem); padding: 0; }
+.minimap button span { width: 1px; height: 7px; background: rgb(237 236 231 / 32%); }
+.minimap button[aria-current] span { width: 4px; height: 10px; background: var(--red); }
+.pathView, .pathRail { position: absolute; inset: 0; overflow: clip; contain: paint; }
+.pathRail { touch-action: pan-y; cursor: grab; user-select: none; }
+.overlay[data-dragging] .pathRail { cursor: grabbing; }
+.track { position: relative; width: calc(100% + var(--intervals) * var(--step)); height: 100%; }
+.nodes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  margin: 0;
+  padding: 0 max(0px, calc((100% - var(--intervals) * var(--step) - var(--step)) / 2));
+}
+.path { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.path line { stroke: rgb(237 236 231 / 18%); stroke-width: 1; }
+.path .drawn { stroke: rgb(237 236 231 / 52%); stroke-dasharray: 1; }
+.head { position: absolute; z-index: 2; top: calc(50% - 3.5px); left: 0; width: 7px; height: 7px; background: var(--red); pointer-events: none; }
+.node { position: relative; flex: 0 0 var(--step); list-style: none; }
+.tick { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; transform: translate(-50%, -50%); border: 1px solid var(--muted); background: var(--bg); }
+.node[data-passed] .tick { background: var(--ink); border-color: var(--ink); }
+.stem { position: absolute; left: 50%; height: var(--stem); width: 1px; background: rgb(237 236 231 / 24%); }
+.node:nth-child(odd) .stem { bottom: 50%; }
+.node:nth-child(even) .stem { top: 50%; }
+.group { position: absolute; top: calc(50% - .5rem); left: calc(50% + .85rem); color: var(--muted); transform: translateY(-50%); font: .66rem/1.2 var(--font-mono), monospace; text-transform: uppercase; }
+.node figure { position: absolute; left: 50%; width: var(--portrait); transform: translateX(-50%); display: flex; flex-direction: column; }
+.node:nth-child(odd) figure { bottom: calc(50% + var(--stem)); }
+.node:nth-child(even) figure { top: calc(50% + var(--stem)); flex-direction: column-reverse; }
+.node figcaption { padding-block: .45rem; }
+
+@media (max-width: 47.99rem) {
+  .section { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: min(2svh, 1rem); padding-block: min(3svh, 1.25rem); }
+  .wallIntro { grid-template-columns: auto 1fr; column-gap: .75rem; align-items: center; }
+  .wallIntro h2 { grid-column: 1 / -1; }
+  .total { font-size: min(17vw, 9svh); }
+  .wallIntro > button { margin: 0; min-height: 0; }
+  .wall { --tile: min(29vw, calc((73svh - (var(--mobile-rows) - 1) * 6px) / var(--mobile-rows) * .8)); width: min(100%, calc(3 * var(--tile) + 12px)); justify-self: center; }
+  .contacts, .inline .contacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .contact[data-team-column-end]:not(:nth-child(3n)):not(:last-child) .caption { left: 0; right: auto; }
+  .contact:nth-child(3n) .caption { left: auto; right: 0; }
+  .inline { width: 100%; }
+  .overlay { --step: 62vw; --portrait: min(44vw, 21dvh); --stem: 1.35rem; }
+  .overlayHeader > span, .overlay button { font-size: .67rem; }
+  .pathRail { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+  .node { scroll-snap-align: center; }
+  .minimap { display: none; }
+  .overlayFooter { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 47.99rem) and (max-height: 28rem) {
+  .section { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: 1fr; }
+  .wallIntro { grid-template-columns: 1fr; }
+  .wall { --tile: min(27vw, calc((87svh - (var(--mobile-rows) - 1) * 6px) / var(--mobile-rows) * .8)); }
+}
+@media (hover: none), (pointer: coarse) {
+  .hint span:first-child { display: none; }
+  .hint span + span { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall > canvas, .pathView > canvas, .hint { display: none; }
+  .overlay[data-wipe] { will-change: opacity; }
 }

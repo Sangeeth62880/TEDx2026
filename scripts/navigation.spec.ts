@@ -66,6 +66,7 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
   expect(firstHudFrame).not.toBe("05 / OBSERVERS");
   await expect(page.locator("[data-hud-section]")).toHaveText("05 / OBSERVERS");
   await expect(page.locator("#team")).toBeFocused();
+  await expect(page.locator("[data-team-overlay]")).toHaveCount(0);
   const arrivalTop = await page.locator("#team").evaluate(node => node.getBoundingClientRect().top);
   expect(arrivalTop).toBeCloseTo(headerHeight + 1, 0);
   if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.team })).toHaveAttribute("aria-current", "location");

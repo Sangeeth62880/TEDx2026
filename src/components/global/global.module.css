@@ -19,7 +19,9 @@
   pointer-events: none;
 }
 
-.crosshair { width: 9px; height: 9px; color: #EDECE7; contain: layout paint style; will-change: transform; }
+.crosshair { width: 9px; height: 9px; color: #EDECE7; contain: layout style; will-change: transform; }
+.cursorHint:empty { display: none; }
+.cursorHint { position: absolute; left: .85rem; top: .8rem; background: var(--bg); padding: .15rem .25rem; font: .65rem/1 var(--font-mono), monospace; }
 .crosshair::before,
 .crosshair::after {
   content: "";

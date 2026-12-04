@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, type MouseEventHandler } from "react";
 import gsap from "gsap";
 import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
+import { cellPath, erodeCells } from "@/lib/erodeCells";
 import { Corners } from "./Cursor";
 import styles from "./global.module.css";
 
@@ -32,7 +33,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
     const surface = shutter.current!;
     const mask = fill.current!;
     const state = { time: 0 };
-    let cells: { path: string; delay: number }[] = [];
+    let cells: ReturnType<typeof erodeCells> = [];
     let hovered = false;
     let shape: gsap.core.Tween | undefined;
     let press: Animation | undefined;
@@ -46,8 +47,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
         mask.style.clipPath = "";
         return;
       }
-      const visible = cells.filter((cell) => cell.delay > state.time).map((cell) => cell.path).join("");
-      mask.style.clipPath = visible ? `path("${visible}")` : "inset(100%)";
+      mask.style.clipPath = cellPath(cells, delay => delay > state.time);
     }
 
     function settle() {
@@ -82,18 +82,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       const height = mask.clientHeight;
       const originX = Math.min(width, Math.max(0, event.clientX - rect.left));
       const originY = Math.min(height, Math.max(0, event.clientY - rect.top));
-      const maxDistance = Math.hypot(Math.max(originX, width - originX), Math.max(originY, height - originY)) || 1;
-      const cellSize = wide ? 24 : 12;
-      const next = [];
-      for (let y = 0; y < height; y += cellSize) {
-        for (let x = 0; x < width; x += cellSize) {
-          const w = Math.min(cellSize, width - x);
-          const h = Math.min(cellSize, height - y);
-          const distance = Math.hypot(x + w / 2 - originX, y + h / 2 - originY);
-          next.push({ path: `M${x} ${y}h${w}v${h}h-${w}Z`, delay: distance / maxDistance * travelTime + Math.random() * 0.08 });
-        }
-      }
-      cells = next;
+      cells = erodeCells(width, height, originX, originY, wide ? 24 : 12, travelTime, .08);
       hovered = true;
       play();
     }

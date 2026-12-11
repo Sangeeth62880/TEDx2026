@@ -201,7 +201,7 @@ export class Experience {
     if (this.heading) {
       this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
       if (this.materials.variant === "field" && this.heroFrame) {
-        this.field = new AttentionField(this.gl, this.heroFrame, this.materials.claimTimedAnomaly);
+        this.field = new AttentionField(this.gl);
       }
     }
     this.canvas.dataset.heroReady = "true";
@@ -384,7 +384,7 @@ export class Experience {
     const rewardChanged = shader.resolveRadius !== resolveRadius;
     shader.resolveRadius = resolveRadius;
     if (rewardChanged) this.canvas.toggleAttribute("data-hunt-resolved", Boolean(resolveRadius));
-    if (!rewardChanged && !this.releaseReward && !this.introActive && !this.materials?.anomalyActive && !this.field?.seamActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!rewardChanged && !this.releaseReward && !this.introActive && !this.materials?.anomalyActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;

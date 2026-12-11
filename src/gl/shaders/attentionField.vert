@@ -7,7 +7,7 @@ layout(location=2) in vec2 aLattice;
 uniform vec4 uFrame, uLattice;
 uniform vec2 uRes, uHead, uObs, uFollow, uPitch;
 uniform vec3 uClear, uRamp[2];
-uniform float uAspect, uObsRadius, uStepTime, uSeamX, uSeamW, uSeamT;
+uniform float uAspect, uObsRadius, uStepTime;
 uniform float uBoot, uOrder, uOpacity, uLenMin, uLenMax, uTransfer;
 out vec2 vPoint;
 flat out vec4 vMark;
@@ -21,14 +21,6 @@ float hash(float n) {
 
 void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
-  if (aSeed < 0.) {
-    vec2 p = uFrame.xy + vec2(uFollow.x * uFrame.z + corner.x * .5, (corner.y * .5 + .5) * uFrame.w);
-    gl_Position = uSeamT > 0. ? vec4(p / uRes * vec2(2., -2.) + vec2(-1., 1.), 0., 1.) : vec4(2., 2., 0., 1.);
-    vPoint = vec2(0.);
-    vArms = vec2(1., 0.);
-    vMark = vec4(uRamp[1], .4);
-    return;
-  }
 
   vec2 aspect = vec2(uAspect, 1.);
   vec2 pa = aGrid * aspect;
@@ -37,10 +29,8 @@ void main() {
   float dHead = length(toHead);
   vec2 toObs = uObs * aspect - pa;
   float wObs = uFollow.y > 0. ? 1. - smoothstep(0., uObsRadius, length(toObs)) : 0.;
-  float jitter = uStepTime < 0. ? 0. : (hash(aSeed + floor(uStepTime * 8.)) - .5)
+  float rotation = uStepTime < 0. ? 0. : (hash(aSeed + floor(uStepTime * 8.)) - .5)
     * mix(.10, 1.1, smoothstep(.2, .9, dHead)) * (1. - wObs);
-  float inSeam = (1. - step(uSeamW * .5, abs(aGrid.x - uSeamX))) * step(.001, uSeamT);
-  float rotation = jitter + 1.570796 * inSeam;
 
   vec2 axis;
   if (wObs > 0. || uOrder > 0.) {
@@ -67,7 +57,7 @@ void main() {
   float transfer = smoothstep(.35, .82, uTransfer);
   vec2 start = uFrame.xy + aGrid * uFrame.zw;
   vec2 target = uLattice.xy + aLattice * uLattice.zw;
-  vec2 center = mix(start, target, transfer * isLattice) + perpendicular * (4. * inSeam);
+  vec2 center = mix(start, target, transfer * isLattice);
   size = mix(size, 4.7, transfer * isLattice);
   float arm = size * smoothstep(.3, 1., uOrder);
   vArms = vec2(size, arm) * .5;

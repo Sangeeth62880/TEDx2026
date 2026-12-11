@@ -245,3 +245,9 @@ Reduced motion shows the venue words at full opacity and keeps the one-second cl
 The Journey cover grows from an archive frame and contracts to that same frame. Contact sheet photos sharpen from one-bit dither as they come into view.
 The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
 Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.
+
+## Shader line endings on Windows
+
+Git checkouts with `core.autocrlf = true` converted `.vert` and `.frag` sources to CRLF, breaking `\n`-matched chunk injection in `HeroShader` (`warp.frag` + `streak.frag`, `dither.frag` + `speckle.frag`) and failing the `Loader` hand-off into `still` fallback.
+Adding `.gitattributes` (`*.vert text eol=lf`, `*.frag text eol=lf`) and re-checking out `src/gl/shaders` preserves LF endings across platforms without altering any protected shader bytes or `scripts/shader.spec.ts` SHA-256 hashes.
+

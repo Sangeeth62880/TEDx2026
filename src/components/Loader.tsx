@@ -13,9 +13,168 @@ const preRoll = .6;
 const handoffAt = 6.2;
 const clamp = gsap.utils.clamp(0, 1);
 const beats = [0, .6, 1.1, 3, 4.2, 4.9, 6.2];
+const TEDX_SPLIT = 45.83;
+const MAX_SLICE_LAYERS = 10;
+const OVERSHOOT_SPAN = .14;
+const OVERSHOOT_PEAK = .22;
+
+type GlitchOptions = {
+  duration: number;
+  sliceCount: number;
+  velocity: number;
+  minHeight: number;
+  maxHeight: number;
+  maxOffset: number;
+  shakeAmplitude: number;
+  squashX: number;
+  squashY: number;
+  flashCount: number;
+  spanStart: number;
+  spanEnd: number;
+  peakAt: number;
+  rogueMultiplier: number;
+};
+
+const GLITCH_TEDX: GlitchOptions = {
+  duration: 420,
+  sliceCount: 0,
+  velocity: 24,
+  minHeight: .03,
+  maxHeight: .2,
+  maxOffset: 0,
+  shakeAmplitude: .06,
+  squashX: .18,
+  squashY: .26,
+  flashCount: 2,
+  spanStart: .08,
+  spanEnd: .92,
+  peakAt: .35,
+  rogueMultiplier: 1,
+};
+
+const GLITCH_FULL: GlitchOptions = {
+  duration: 350,
+  sliceCount: MAX_SLICE_LAYERS,
+  velocity: 26,
+  minHeight: .02,
+  maxHeight: .2,
+  maxOffset: 18,
+  shakeAmplitude: .04,
+  squashX: 0,
+  squashY: 0,
+  flashCount: 1,
+  spanStart: .05,
+  spanEnd: .9,
+  peakAt: .3,
+  rogueMultiplier: 3.5,
+};
+
+type SliceStep = { opacity: string; transform: string; clipPath: string };
+type GlitchSequence = {
+  steps: number;
+  shake: string[];
+  drop: number[];
+  slices: SliceStep[][];
+};
+
+function glitchEnvelope(o: GlitchOptions, t: number): number {
+  if (t < o.spanStart) return 0;
+  const span = o.spanEnd - o.spanStart;
+  if (t > o.spanEnd) {
+    const tail = (t - o.spanEnd) / (span * OVERSHOOT_SPAN);
+    return tail < 1 ? -OVERSHOOT_PEAK * (1 - tail) : 0;
+  }
+  const peak = o.spanStart + span * o.peakAt;
+  return t < peak
+    ? (t - o.spanStart) / (peak - o.spanStart)
+    : (o.spanEnd - t) / (o.spanEnd - peak);
+}
+
+function buildGlitchSequence(o: GlitchOptions, maxX: number, initialSeed: number): GlitchSequence {
+  let seed = initialSeed >>> 0;
+  const nextRand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const jolt = (t: number) => (nextRand() - .5) * 2 * glitchEnvelope(o, t);
+  const band = () => {
+    const heightRatio = nextRand();
+    const h = o.minHeight + heightRatio * (o.maxHeight - o.minHeight);
+    const y = nextRand() * (1 - h);
+    const top = (y * 100).toFixed(2);
+    const bot = ((y + h) * 100).toFixed(2);
+    return {
+      path: `polygon(0% ${top}%, ${maxX}% ${top}%, ${maxX}% ${bot}%, 0% ${bot}%)`,
+      heightRatio,
+    };
+  };
+  const steps = Math.max(1, Math.floor((o.velocity * o.duration) / 1000) + 1);
+  const peakStep = Math.round(steps * (o.spanStart + (o.spanEnd - o.spanStart) * o.peakAt));
+  const rogue = Math.floor(nextRand() * o.sliceCount);
+
+  const shake: string[] = [];
+  const drop: number[] = [];
+  const flashSteps = new Set<number>([peakStep]);
+  if (o.flashCount > 1) flashSteps.add(Math.max(1, peakStep - 2));
+  for (let i = 0; i < steps; i++) {
+    const t = i / steps;
+    const e = glitchEnvelope(o, t);
+    const x = jolt(t) * o.shakeAmplitude * 100;
+    const y = jolt(t) * o.shakeAmplitude * 100;
+    const sx = 1 + jolt(t) * o.squashX;
+    const sy = 1 - jolt(t) * o.squashY;
+    shake.push(
+      o.squashX || o.squashY
+        ? `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`
+        : `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0)`,
+    );
+    drop.push(flashSteps.has(i) ? 0 : o.flashCount > 1 && Math.abs(e) > .45 && nextRand() < .25 ? .25 : 1);
+  }
+
+  const slices: SliceStep[][] = [];
+  for (let index = 0; index < MAX_SLICE_LAYERS; index++) {
+    const threshold = ((index + 1) / (o.sliceCount + 1)) * .9;
+    const push = index === rogue ? o.maxOffset * o.rogueMultiplier : o.maxOffset;
+    const frames: SliceStep[] = [];
+    for (let i = 0; i < steps; i++) {
+      if (index >= o.sliceCount) {
+        frames.push({ opacity: "0", transform: "none", clipPath: "none" });
+        continue;
+      }
+      const t = i / steps;
+      const e = glitchEnvelope(o, t);
+      if (Math.abs(e) < threshold) {
+        const flicker = index === 0 && nextRand() < .035;
+        if (!flicker) {
+          frames.push({ opacity: "0", transform: "none", clipPath: "none" });
+          continue;
+        }
+        const b = band();
+        frames.push({
+          opacity: "1",
+          transform: `translate3d(${((nextRand() - .5) * o.maxOffset * .3).toFixed(2)}%,0,0)`,
+          clipPath: b.path,
+        });
+        continue;
+      }
+      const b = band();
+      const scale = .35 + b.heightRatio * .65;
+      frames.push({
+        opacity: "1",
+        transform: `translate3d(${(jolt(t) * push * scale).toFixed(2)}%,0,0)`,
+        clipPath: b.path,
+      });
+    }
+    slices.push(frames);
+  }
+  return { steps, shake, drop, slices };
+}
 
 export function Loader({ experience, failed }: { experience: Experience | null; failed: boolean }) {
   const root = useRef<HTMLDivElement>(null);
+  const glitch = useRef<HTMLDivElement>(null);
+  const glitchBase = useRef<HTMLSpanElement>(null);
+  const glitchLayers = useRef<(HTMLSpanElement | null)[]>([]);
   const debug = useRef<HTMLDivElement>(null);
   const resolveLogo = useRef<((value: number) => void) | null>(null);
   const skip = useRef<() => void>(null);
@@ -42,7 +201,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     let began: number | undefined;
     let fontsReady = false, logoReady = false;
     void document.fonts.ready.then(() => { fontsReady = true; });
-    void element.querySelector("img")!.decode().catch(() => {}).then(() => { logoReady = true; });
+    void element.querySelector("img")!.decode().catch(() => { }).then(() => { logoReady = true; });
 
     const motion = { gather: 0, figure: 0, opacity: 0, mark: reduced ? 1 : 0, reveal: 0, seek: 0, page: 0 };
     const master = gsap.timeline({ paused: true, defaults: { ease: "none" } });
@@ -52,9 +211,10 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       .to(motion, { mark: 1, duration: .42 }, 2.58)
       .to(motion, { opacity: .85, duration: .42 }, 2.58)
       .to(motion, { mark: 0, duration: .18 }, 4.2)
-      .to(motion, { figure: 1, duration: 2 }, 4.2)
-      .to(motion, { reveal: 1, duration: 1.3 }, 4.9)
-      .to(motion, { page: 1, opacity: 0, duration: .2, ease: "power1.inOut" }, handoffAt);
+      .to(motion, { figure: 1, duration: 1.5 }, 4.2)
+      .to(motion, { reveal: 1, duration: 1.2 }, 4.55)
+      .to(motion, { opacity: 0, duration: .3 }, 5.55)
+      .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, handoffAt);
     // Alternate tails share the paused master. Only the selected range is sampled.
     const stillAt = 7, skipAt = 9;
     master.fromTo(motion, { reveal: 0 }, { reveal: 1, duration: 1.2, ease: "power1.inOut", immediateRender: false }, stillAt);
@@ -68,7 +228,52 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     let cutAt: number | undefined;
     let lastTime = 0;
     let logoValue = -1;
+    let lastGlitchKey = "";
     let pageRevealed = false;
+    const tedxGlitch = buildGlitchSequence(GLITCH_TEDX, TEDX_SPLIT, 1337);
+    const fullGlitch = buildGlitchSequence(GLITCH_FULL, 100, 7331);
+
+    function applyGlitch(t: number, active: boolean, markAlpha: number) {
+      const host = glitch.current!;
+      const base = glitchBase.current!;
+      if (!active) {
+        if (!lastGlitchKey) return;
+        lastGlitchKey = "";
+        element.removeAttribute("data-slice");
+        element.removeAttribute("data-slice-part");
+        host.hidden = true;
+        base.style.transform = "none";
+        base.style.opacity = "1";
+        for (const layer of glitchLayers.current) {
+          if (!layer) continue;
+          layer.style.opacity = "0";
+          layer.style.transform = "none";
+          layer.style.clipPath = "none";
+        }
+        return;
+      }
+      const part = t < 3.0 ? "tedx" : "all";
+      const seq = part === "tedx" ? tedxGlitch : fullGlitch;
+      const start = part === "tedx" ? 2.58 : 3.35;
+      const span = part === "tedx" ? .42 : .35;
+      const phase = Math.min(.9999, Math.max(0, (t - start) / span));
+      const step = Math.min(seq.steps - 1, Math.floor(phase * seq.steps));
+      const key = `${part}:${step}:${part === "tedx" ? markAlpha.toFixed(2) : "1"}`;
+      if (key === lastGlitchKey) return;
+      lastGlitchKey = key;
+      element.setAttribute("data-slice", "");
+      element.setAttribute("data-slice-part", part);
+      host.hidden = false;
+      base.style.transform = seq.shake[step];
+      base.style.opacity = String(seq.drop[step] * (part === "tedx" ? markAlpha : 1));
+      glitchLayers.current.forEach((layer, i) => {
+        if (!layer) return;
+        const frame = seq.slices[i][step];
+        layer.style.opacity = frame.opacity;
+        layer.style.transform = frame.transform;
+        layer.style.clipPath = frame.clipPath;
+      });
+    }
 
     function onKey(event: KeyboardEvent) {
       if (event.key.toLowerCase() === "l" && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey)
@@ -155,11 +360,12 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       if (stage && stage.reveal !== (still ? 1 : reveal)) stage.reveal = still ? 1 : reveal;
       const mark = still ? 1 - reveal : motion.mark;
       if (mark !== logoValue) {
-        resolveLogo.current?.(still ? 1 : mark);
-        element.style.setProperty("--mark", String(still ? mark : 1));
+        resolveLogo.current?.(still || mark > 0 ? 1 : 0);
+        element.style.setProperty("--mark", String(mark));
         logoValue = mark;
       }
-      element.toggleAttribute("data-slice", !still && cutAt === undefined && t >= 3.5 && t < 3.6);
+      const glitching = !still && cutAt === undefined && ((t >= 2.58 && t < 3.0) || (t >= 3.35 && t < 3.7));
+      applyGlitch(t, glitching, mark);
       const pageProgress = still ? reveal : motion.page;
       html.style.setProperty("--entry", String(pageProgress));
       if (stage && stage.entry !== pageProgress) {
@@ -190,8 +396,10 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       const from = { ...motion };
       // Truncate the pending full run and continue from the currently rendered dust.
       master.clear();
-      master.fromTo(motion, from, { mark: 0, opacity: Math.max(.85, from.opacity), seek: 1,
-        duration: .5, ease: "power2.inOut", immediateRender: false }, skipAt)
+      master.fromTo(motion, from, {
+        mark: 0, opacity: Math.max(.85, from.opacity), seek: 1,
+        duration: .5, ease: "power2.inOut", immediateRender: false
+      }, skipAt)
         .to(motion, { reveal: 1, opacity: 0, duration: .4, ease: "power1.inOut" }, skipAt + .5)
         .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, skipAt + .7);
       if (dust) dust.introTime = lastTime;
@@ -237,6 +445,12 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     <div className="calibration-ground" />
     <DustImage className="calibration-logo" controlled={resolveLogo} fallback={artwork.logo.src} fit="contain"
       imageProps={{ alt: artwork.logo.alt, loading: "eager" }} />
+    <div className="calibration-glitch" ref={glitch} hidden aria-hidden="true">
+      <span className="calibration-glitch-base" ref={glitchBase} />
+      {Array.from({ length: MAX_SLICE_LAYERS }, (_, i) => (
+        <span key={i} className="calibration-glitch-layer" ref={el => { glitchLayers.current[i] = el; }} />
+      ))}
+    </div>
     <button className="calibration-skip label" onClick={() => skip.current?.()}>{siteCopy.skip}</button>
     <div className="calibration-debug label" ref={debug} hidden aria-hidden="true" />
   </div>;

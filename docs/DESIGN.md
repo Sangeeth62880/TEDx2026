@@ -266,6 +266,22 @@ Removed the `THEME: ANOMALY` span from the hero eyebrow and the vertical `SUBJEC
 Removed the periodic vertical seam wipe, 1px red leading edge, and `DEVIATION DETECTED` label from `AttentionField` (`AttentionField.ts`, `attentionField.vert`, `Experience.ts`, and `foundation.module.css`).
 The rest of the Attention Field (head orientation, cursor observer focus, stepped jitter, boot rings, and scroll-to-lattice transfer) remains unchanged.
 
+## Two-part logo hold glitch
+
+Replaced the `DustImage` Bayer dither (`2.58s–3.00s`) and single middle-band `data-slice` cut (`app/globals.css` and `Loader.tsx`) with the two-part stepped glitch adapted from the supplied `GlitchWord` reference (`envelope`, `shakeFrames`, `dropFrames`, `sliceFrames`).
+Part 1 (`2.58s–3.00s`) replaces the dither with stepped shift, squash (`scale`), and flash (`opacity` dropouts) on `TEDx` (`0%–45.83%`) while `CUSAT` fades cleanly; Part 2 (`3.35s–3.70s`) applies multi-band slicing and shifting across the entire `TEDx CUSAT` lockup before returning to the unaltered PNG at `3.70s`.
+On logo exit (`t >= 4.2s` or Skip), `Loader.tsx` keeps `DustImage` at `1` and fades `--mark` directly into the flying dust particles.
+
+## Live hero shader before page reveal
+
+Adjusted the loader finale in `Loader.tsx` and `Experience.ts` so dust flight (`4.20s–5.70s`), shader arrival (`4.55s–5.75s`), and dust fade (`5.55s–5.85s`) settle before the `6.20s` page hand-off.
+Once `reveal` reaches `1`, `Experience.ts` clears `shader.arrivalMap` and advances the live `HeroShader` clock (`shader.render`) so the complete, animated figure renders on black before `ANOMALY`, nav, and the Attention Field reveal.
+
+
+
+
+
+
 
 
 

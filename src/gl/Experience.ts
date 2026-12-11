@@ -424,7 +424,7 @@ export class Experience {
     this.clear();
     this.cleared = false;
     if (!this.sizeShader(shader, viewport, quality.heroScale * this.figureScale)) return;
-    shader.arrivalMap = this.introActive ? this.dust?.arrivalMap : undefined;
+    shader.arrivalMap = this.introActive && this.revealAmount < 1 ? this.dust?.arrivalMap : undefined;
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
     shader.compositeUnderlay = Boolean(this.materials);
@@ -443,7 +443,7 @@ export class Experience {
       const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && this.dissolveAmount === 0 && this.clock > origin + 1100;
       if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
       if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
-      else shader.render(this.clock, viewport, this.readInput());
+      else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
     }
     this.previousFrame = now;
     renderStats.calls += passes;

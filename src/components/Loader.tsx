@@ -16,7 +16,6 @@ const beats = [0, .6, 1.1, 3, 4.2, 4.9, 6.2];
 
 export function Loader({ experience, failed }: { experience: Experience | null; failed: boolean }) {
   const root = useRef<HTMLDivElement>(null);
-  const counter = useRef<HTMLOutputElement>(null);
   const debug = useRef<HTMLDivElement>(null);
   const resolveLogo = useRef<((value: number) => void) | null>(null);
   const skip = useRef<() => void>(null);
@@ -68,16 +67,8 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     let leg = "";
     let cutAt: number | undefined;
     let lastTime = 0;
-    let lastCounter = -1;
     let logoValue = -1;
     let pageRevealed = false;
-
-    function showCounter(value: number) {
-      const next = Math.floor(value);
-      if (next === lastCounter) return;
-      lastCounter = next;
-      counter.current!.textContent = String(next).padStart(3, "0");
-    }
 
     function onKey(event: KeyboardEvent) {
       if (event.key.toLowerCase() === "l" && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey)
@@ -182,7 +173,6 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         stage?.beginAttentionField(now);
         if (!still) wakeAt(cutAt === undefined ? began + fullDuration * 1000 / rate : cutAt + 900);
       }
-      showCounter(100 * clamp(still ? t / 1.2 : (t - preRoll) / (3 - preRoll)));
       element.toggleAttribute("data-can-skip", !still && cutAt === undefined && elapsed >= 1.5 && t >= 1.5 && (fullDuration - t) / rate >= .9);
       if (!debug.current!.hidden) {
         const beat = cutAt !== undefined ? siteCopy.skip : still ? siteCopy.loaderSoftFade : siteCopy.loaderBeats[beats.findLastIndex(time => t >= time)];
@@ -247,10 +237,6 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     <div className="calibration-ground" />
     <DustImage className="calibration-logo" controlled={resolveLogo} fallback={artwork.logo.src} fit="contain"
       imageProps={{ alt: artwork.logo.alt, loading: "eager" }} />
-    <div className="calibration-readout label">
-      <span role="status" aria-live="polite">{siteCopy.calibrating}</span>
-      <output ref={counter} aria-hidden="true">000</output>
-    </div>
     <button className="calibration-skip label" onClick={() => skip.current?.()}>{siteCopy.skip}</button>
     <div className="calibration-debug label" ref={debug} hidden aria-hidden="true" />
   </div>;

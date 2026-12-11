@@ -251,3 +251,9 @@ Reduced motion opens and closes the sheet directly, displays sharp photos, and u
 Git checkouts with `core.autocrlf = true` converted `.vert` and `.frag` sources to CRLF, breaking `\n`-matched chunk injection in `HeroShader` (`warp.frag` + `streak.frag`, `dither.frag` + `speckle.frag`) and failing the `Loader` hand-off into `still` fallback.
 Adding `.gitattributes` (`*.vert text eol=lf`, `*.frag text eol=lf`) and re-checking out `src/gl/shaders` preserves LF endings across platforms without altering any protected shader bytes or `scripts/shader.spec.ts` SHA-256 hashes.
 
+## Loader readout removal
+
+Removed the `CALIBRATING` status label and `000`–`100` progress counter from the loader (`Loader.tsx`, `app/layout.tsx`, and `app/globals.css`), leaving only the dust-to-logo-to-figure sequence and `SKIP` control.
+The pre-paint `[data-boot-overlay]` element remains as an opaque `#0E0D0F` flash guard without visible text.
+
+

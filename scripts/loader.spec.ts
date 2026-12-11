@@ -56,7 +56,7 @@ test("the intro survives hydration recovery that clears its DOM guard", async ({
   await expect(page.locator("html")).toHaveAttribute("data-loading", "1");
   await clock(page, 3300);
   await expect(page.locator(".calibration-logo img")).toBeVisible();
-  await expect(loader(page).locator("output")).toHaveText("100");
+  await expect(loader(page).locator(".calibration-readout")).toHaveCount(0);
   await expect(page.locator("#hero")).toBeHidden();
 });
 
@@ -104,7 +104,6 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
     }
     if (ms === 1490) await expect(skip(page)).toBeHidden();
     if (ms === 1500) await expect(skip(page)).toBeVisible();
-    if (ms === 3300) await expect(loader(page).locator("output")).toHaveText("100");
     if (ms === 3500) await expect(loader(page)).toHaveAttribute("data-slice", "");
     if (ms === 3600) await expect(loader(page)).not.toHaveAttribute("data-slice", "");
     frames.set(ms, await page.screenshot({ path: join(dir, `${ms}.png`) }));

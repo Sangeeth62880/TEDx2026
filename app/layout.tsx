@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { artwork, content, siteCopy } from "@/content/content";
+import { artwork, content } from "@/content/content";
 import { body, display, mono } from "@/fonts/site";
 import { HuntCounter } from "@/components/AnomalyMark";
 import { RouteStage } from "@/components/RouteStage";
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const guard = `<style>html{background:#0E0D0F;scrollbar-gutter:stable}
           html[data-loading]{overflow:hidden}
           [data-boot-overlay]{display:none}
-          html[data-loading]:not([data-calibration-running]) [data-boot-overlay]{display:grid;position:fixed;inset:0;z-index:9999;background:#0E0D0F;align-items:end;padding:0 var(--gutter,24px) 2.9rem;color:#aaa8a5}
+          html[data-loading]:not([data-calibration-running]) [data-boot-overlay]{display:block;position:fixed;inset:0;z-index:9999;background:#0E0D0F}
           html[data-loading] main,html[data-loading] header,html[data-loading] [data-hud]{visibility:hidden;opacity:0}
           html[data-loading] [data-reveal]{opacity:0}
           html[data-loading]:not([data-calibration-running]) canvas[data-hero-canvas]{opacity:0}
@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
-        <div data-boot-overlay className="label">{siteCopy.calibrating}</div>
+        <div data-boot-overlay aria-hidden="true" />
         <RouteStage>{children}<PersistentStage className={styles.canvas} /><HuntCounter /></RouteStage>
       </body>
     </html>

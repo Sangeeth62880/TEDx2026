@@ -45,7 +45,6 @@ export default async function Home({
       <div className={styles.page}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
-            <span>{siteCopy.theme} {title}</span>
             <span>{siteCopy.date.toUpperCase()} {tba(event.date)}</span>
             {event.venue !== TODO && <span>{tba(event.venue)}</span>}
           </p>
@@ -53,7 +52,6 @@ export default async function Home({
             <i className={styles.frameCross} /><i className={styles.frameCross} />
             <i className={styles.frameCross} /><i className={styles.frameCross} />
             <div className={styles.ticksTop} /><div className={styles.ticksRight} />
-            <span className={`label ${styles.frameLabel}`}>{siteCopy.subjectFrame}</span>
           </div>
           <div id="hero-plane" className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>

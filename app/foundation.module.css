@@ -121,7 +121,6 @@ body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameI
 .frameCross:nth-of-type(2) { left: 100%; }
 .frameCross:nth-of-type(3) { top: 100%; }
 .frameCross:nth-of-type(4) { top: 100%; left: 100%; }
-.frameLabel { position: absolute; right: 10px; top: clamp(46px, 14%, 110px); writing-mode: vertical-rl; opacity: .24; font-size: 9px; }
 body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 
 .explore {

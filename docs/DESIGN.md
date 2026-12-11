@@ -256,4 +256,10 @@ Adding `.gitattributes` (`*.vert text eol=lf`, `*.frag text eol=lf`) and re-chec
 Removed the `CALIBRATING` status label and `000`–`100` progress counter from the loader (`Loader.tsx`, `app/layout.tsx`, and `app/globals.css`), leaving only the dust-to-logo-to-figure sequence and `SKIP` control.
 The pre-paint `[data-boot-overlay]` element remains as an opaque `#0E0D0F` flash guard without visible text.
 
+## Hero label cleanup
+
+Removed the `THEME: ANOMALY` span from the hero eyebrow and the vertical `SUBJECT 00 / UNRESOLVED` frame label from `app/page.tsx` and `app/foundation.module.css`.
+`DATE January 10, 2027` remains as the top-left eyebrow without a leading separator, and the frame registration crosses and ruler ticks stay intact.
+
+
 

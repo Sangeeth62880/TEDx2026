@@ -250,13 +250,15 @@ export class DustDirector {
     this.finaleProgress = stage === "restore" ? restore : gather;
     if (this.finaleStage !== stage) {
       const figure = this.targets.get("figure")!;
-      this.targets.set("finaleFigure", { ...figure, rect: () => {
-        const r = this.box(this.ticketFrame!);
-        const baseWidth = innerWidth < 768 ? innerWidth * .86 : Math.min(innerWidth * .55, innerHeight * .87);
-        const width = baseWidth * 1.6;
-        const height = width * Math.min(1.15, figure.rect()[3] / figure.rect()[2]);
-        return [0, Math.max(-innerHeight * .58, Math.min(-innerHeight * .035, r.top - innerHeight * .045)), width, height];
-      } });
+      this.targets.set("finaleFigure", {
+        ...figure, rect: () => {
+          const r = this.box(this.ticketFrame!);
+          const baseWidth = innerWidth < 768 ? innerWidth * .86 : Math.min(innerWidth * .55, innerHeight * .87);
+          const width = baseWidth * 1.6;
+          const height = width * Math.min(1.15, figure.rect()[3] / figure.rect()[2]);
+          return [0, Math.max(-innerHeight * .58, Math.min(-innerHeight * .035, r.top - innerHeight * .045)), width, height];
+        }
+      });
       if (!this.targets.has("footerLattice")) this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => {
         const r = this.box(footer);
         return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];

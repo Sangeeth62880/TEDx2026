@@ -8,8 +8,8 @@ import fragment from "./shaders/attentionField.frag";
 
 export const attentionFieldDefaults = {
   clearRadius: .22,
-  observerRadius: .2,
-  opacity: .12,
+  observerRadius: .26,
+  opacity: .13,
   lengthMin: 6,
   lengthMax: 22,
   ramp: [237 / 255, 236 / 255, 231 / 255, 224 / 255, 45 / 255, 45 / 255],
@@ -18,6 +18,8 @@ export const attentionFieldDefaults = {
 // The full High grid exceeded the measured frame budget in Chromium.
 const grids = { HIGH: [80, 45], MID: [64, 36], LOW: [40, 22] } as const;
 const bootDuration = 1200;
+const pulseDuration = 1400;
+const pulseDelay = () => 8500 + Math.random() * 4000;
 type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
 type Grid = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; cols: number; rows: number };
 type Pointer = { x: number; y: number; active: boolean };
@@ -34,10 +36,13 @@ export class AttentionField {
   private readonly grids = new Map<string, Grid>();
   private readonly canvas: HTMLCanvasElement;
   private readonly debug?: HTMLPreElement;
+  private nextPulse = Infinity;
+  private pulse?: { start: number; release: () => void };
 
-  constructor(private readonly gl: WebGL2RenderingContext) {
+  constructor(private readonly gl: WebGL2RenderingContext,
+    private readonly claim?: (now: number, settle: () => void) => (() => void) | undefined) {
     this.canvas = gl.canvas as HTMLCanvasElement;
-    this.pass = compileMaterialPass(gl, vertex, fragment, "uRes uFrame uLattice uHead uObs uClear uRamp[0] uFollow uPitch uAspect uObsRadius uStepTime uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord");
+    this.pass = compileMaterialPass(gl, vertex, fragment, "uRes uFrame uLattice uHead uObs uClear uRamp[0] uFollow uPitch uAspect uObsRadius uStepTime uPulse uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord");
     if (new URLSearchParams(location.search).has("fieldDebug")) {
       this.debug = document.createElement("pre");
       this.debug.dataset.fieldDebug = "";
@@ -83,7 +88,32 @@ export class AttentionField {
     return grid;
   }
 
+  private updatePulse(scene: Scene, enabled: boolean) {
+    const { now } = scene;
+    if (!enabled || !this.claim) {
+      if (this.pulse) this.settlePulse();
+      this.nextPulse = Infinity;
+      return;
+    }
+    if (this.pulse && now - this.pulse.start >= pulseDuration) this.settlePulse();
+    if (this.nextPulse === Infinity) this.nextPulse = now + pulseDelay();
+    if (this.pulse || now < this.nextPulse || scene.overFigure) return;
+    const release = this.claim(now, this.settlePulse);
+    if (!release) return;
+    this.nextPulse = now + pulseDelay();
+    this.pulse = { start: now, release };
+  }
+
+  get pulseActive() { return Boolean(this.pulse); }
+
+  private settlePulse = () => {
+    this.pulse?.release();
+    this.pulse = undefined;
+  };
+
   pause() {
+    this.settlePulse();
+    this.nextPulse = Infinity;
     delete this.canvas.dataset.attentionField;
     if (this.debug) this.debug.hidden = true;
   }
@@ -93,6 +123,9 @@ export class AttentionField {
     if (now < bootAt || scene.entry <= 0 || progress >= .94 || frame.top + frame.height <= 0) { this.pause(); return; }
     const quality = getQuality().name;
     const tier = mobile && quality === "HIGH" ? "MID" : quality;
+    this.updatePulse(scene, !still && !scene.intro && progress === 0 && tier !== "LOW");
+    const pulseStep = this.pulse ? Math.floor(clampUnit((now - this.pulse.start) / pulseDuration) * 12) / 12 : -1;
+    const pulse = pulseStep >= 0 ? .18 + pulseStep * .98 : -1;
     const defaults = attentionFieldDefaults;
     const boot = still ? 1 : Math.floor(clampUnit((now - bootAt) / bootDuration) * 12) / 12;
     const order = clampUnit(progress / .6);
@@ -117,6 +150,7 @@ export class AttentionField {
     gl.uniform2f(u.uPitch, frame.width / grid.cols, frame.height / grid.rows);
     gl.uniform1f(u.uObsRadius, defaults.observerRadius);
     gl.uniform1f(u.uStepTime, tick);
+    gl.uniform1f(u.uPulse, pulse);
     gl.uniform1f(u.uBoot, boot);
     gl.uniform1f(u.uOrder, order);
     gl.uniform1f(u.uOpacity, opacity);

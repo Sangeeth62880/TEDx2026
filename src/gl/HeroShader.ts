@@ -26,6 +26,8 @@ type Target = {
 };
 
 export type PlaneViewport = { x: number; y: number; width: number; height: number };
+export type GlitchSlice = { y0: number; y1: number; shift: number; reveal: number };
+export type GlitchFrame = { slices: readonly GlitchSlice[]; shiftY?: number; seed?: number; dither?: number };
 
 export function loadHeroImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -78,6 +80,7 @@ export class HeroShader {
 
   compositeUnderlay = false;
   beforeComposite?: (portrait: WebGLTexture, viewport: PlaneViewport) => void;
+  glitch?: GlitchFrame;
   reveal = 1;
   dissolve = 0;
   arrivalMap?: WebGLTexture;
@@ -338,14 +341,10 @@ export class HeroShader {
     const resolved = this.resolveRadius >= 1;
     const portrait = resolved ? this.fboA.tex : this.fboB.tex;
     if (!output) this.beforeComposite?.(portrait, viewport);
-    gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
     gl.useProgram(this.progDither);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, portrait);
     gl.uniform1i(this.u(this.progDither, "uTexture"), 0);
-    gl.uniform1f(this.u(this.progDither, "uTime"), this.ditherAccTime);
-    gl.uniform1f(this.u(this.progDither, "uDitherAmount"), resolved ? 0 : this.config.ditherAmount);
-    gl.uniform1f(this.u(this.progDither, "uReveal"), this.reveal);
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
@@ -355,9 +354,43 @@ export class HeroShader {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
-    this.drawQuad();
+    if (this.glitch && !output) {
+      this.drawGlitchSlices(viewport, resolved, this.glitch);
+    } else {
+      gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
+      gl.uniform1f(this.u(this.progDither, "uTime"), this.ditherAccTime);
+      gl.uniform1f(this.u(this.progDither, "uDitherAmount"), resolved ? 0 : this.config.ditherAmount);
+      gl.uniform1f(this.u(this.progDither, "uReveal"), this.reveal);
+      this.drawQuad();
+    }
     if (this.compositeUnderlay) gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  private drawGlitchSlices(viewport: PlaneViewport, resolved: boolean, glitch: GlitchFrame) {
+    const gl = this.gl;
+    if (!glitch.slices.length || this.reveal <= 0) return;
+    const shiftY = Math.round(viewport.height * (glitch.shiftY ?? 0));
+    const seed = glitch.seed ?? 0;
+    const ditherAmount = resolved ? 0 : (glitch.dither ?? this.config.ditherAmount);
+    gl.enable(gl.SCISSOR_TEST);
+    try {
+      for (let i = 0; i < glitch.slices.length; i++) {
+        const slice = glitch.slices[i];
+        if (slice.reveal <= 0) continue;
+        const bot = Math.max(0, viewport.y + Math.floor(slice.y0 * viewport.height));
+        const top = Math.min(gl.drawingBufferHeight, viewport.y + Math.floor(slice.y1 * viewport.height));
+        if (top <= bot) continue;
+        gl.scissor(0, bot, gl.drawingBufferWidth, top - bot);
+        gl.viewport(viewport.x + Math.round(viewport.width * slice.shift), viewport.y + shiftY, viewport.width, viewport.height);
+        gl.uniform1f(this.u(this.progDither, "uTime"), this.ditherAccTime + seed + i * 5.3);
+        gl.uniform1f(this.u(this.progDither, "uDitherAmount"), ditherAmount);
+        gl.uniform1f(this.u(this.progDither, "uReveal"), this.reveal * slice.reveal);
+        this.drawQuad();
+      }
+    } finally {
+      gl.disable(gl.SCISSOR_TEST);
+    }
   }
 
   captureLook(viewport: PlaneViewport, scale: number, now: number, initialNow: number) {

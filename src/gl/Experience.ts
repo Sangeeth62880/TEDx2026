@@ -2,7 +2,7 @@ import { artwork } from "@/content/content";
 import { observer } from "@/lib/observer";
 import { consumeReward, foundAboutAnomaly, rewardPending } from "@/lib/anomalyHunt";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
-import { HeroShader, loadHeroImage, type PlaneViewport } from "./HeroShader";
+import { HeroShader, loadHeroImage, type GlitchFrame, type PlaneViewport } from "./HeroShader";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { nextFrame } from "@/lib/scroll";
@@ -18,6 +18,64 @@ import { AttentionField } from "./AttentionField";
 const idle = { x: 0.5, y: 0.5, hover: 0 };
 const origin = 1000;
 const stillSeconds = 2;
+type RawGlitchStep = {
+  duration: number;
+  shiftY?: number;
+  seed: number;
+  dither?: number;
+  slices: readonly (readonly [number, number, number, number])[];
+};
+type GlitchBurstStep = GlitchFrame & { until: number };
+
+function buildBurst(raw: readonly RawGlitchStep[]): readonly GlitchBurstStep[] {
+  let until = 0;
+  return raw.map(step => {
+    until += step.duration;
+    return {
+      until,
+      shiftY: step.shiftY,
+      seed: step.seed,
+      dither: step.dither,
+      slices: step.slices.map(([y0, y1, shift, reveal]) => ({ y0, y1, shift, reveal })),
+    };
+  });
+}
+
+const figureGlitchBursts: readonly (readonly GlitchBurstStep[])[] = [
+  buildBurst([
+    { duration: 28, shiftY: .007, seed: 13, dither: 1, slices: [[0, .24, .028, .86], [.24, .35, -.078, .48], [.35, .52, .052, .32], [.52, .6, 0, 0], [.6, .78, -.046, .74], [.78, 1, .034, .58]] },
+    { duration: 32, shiftY: -.009, seed: 37, dither: 1, slices: [[0, .19, -.042, .4], [.19, .31, .088, .9], [.31, .48, -.064, .24], [.48, .66, .036, .66], [.66, .73, -.092, .52], [.73, 1, -.022, .36]] },
+    { duration: 48, shiftY: .004, seed: 71, dither: 1, slices: [[0, .34, -.058, .22], [.34, .46, 0, 0], [.46, .68, .072, .54], [.68, 1, -.048, .18]] },
+    { duration: 22, shiftY: -.004, seed: 109, dither: .95, slices: [[0, .43, .008, .92], [.43, .51, -.098, .78], [.51, 1, .014, .88]] },
+    { duration: 30, shiftY: .011, seed: 149, dither: 1, slices: [[0, .26, .046, .28], [.26, .42, -.084, .44], [.42, .62, 0, 0], [.62, .8, .062, .3], [.8, 1, -.038, .2]] },
+    { duration: 92, seed: 181, slices: [] },
+    { duration: 26, shiftY: -.006, seed: 223, dither: 1, slices: [[0, .3, .038, .36], [.3, .52, -.068, .2], [.52, .64, .082, .62], [.64, 1, -.026, .28]] },
+    { duration: 38, shiftY: .003, seed: 263, dither: 1, slices: [[0, .44, 0, 0], [.44, .53, -.074, .42], [.53, 1, 0, 0]] },
+    { duration: 28, shiftY: -.005, seed: 307, dither: 1, slices: [[0, .38, -.032, .78], [.38, .56, .056, .5], [.56, .72, -.024, .86], [.72, 1, .018, .64]] },
+    { duration: 28, shiftY: 0, seed: 349, dither: .92, slices: [[0, .54, .012, .94], [.54, .63, -.044, .68], [.63, 1, -.008, .9]] },
+  ]),
+  buildBurst([
+    { duration: 24, shiftY: -.008, seed: 19, dither: 1, slices: [[0, .29, -.034, .64], [.29, .41, .086, .46], [.41, .57, -.058, .82], [.57, .74, .044, .26], [.74, 1, -.028, .72]] },
+    { duration: 44, shiftY: .005, seed: 53, dither: 1, slices: [[0, .18, .064, .34], [.18, .36, -.048, .18], [.36, .52, 0, 0], [.52, .69, .078, .62], [.69, 1, -.042, .3]] },
+    { duration: 26, shiftY: -.003, seed: 89, dither: 1, slices: [[0, .45, -.016, .88], [.45, .54, .094, .56], [.54, .79, -.036, .42], [.79, 1, .022, .84]] },
+    { duration: 32, shiftY: .01, seed: 127, dither: 1, slices: [[0, .33, .054, .24], [.33, .61, -.072, .38], [.61, 1, .048, .22]] },
+    { duration: 94, seed: 167, slices: [] },
+    { duration: 24, shiftY: -.005, seed: 211, dither: 1, slices: [[0, .28, -.052, .48], [.28, .44, 0, 0], [.44, .62, .068, .32], [.62, 1, -.036, .44]] },
+    { duration: 34, shiftY: .002, seed: 251, dither: 1, slices: [[0, .38, 0, 0], [.38, .58, -.066, .52], [.58, .71, .042, .26], [.71, 1, 0, 0]] },
+    { duration: 30, shiftY: 0, seed: 293, dither: .95, slices: [[0, .42, .024, .82], [.42, .56, -.048, .7], [.56, 1, .016, .9]] },
+  ]),
+  buildBurst([
+    { duration: 24, shiftY: .009, seed: 29, dither: 1, slices: [[0, .22, .042, .74], [.22, .38, -.088, .36], [.38, .49, .068, .88], [.49, .68, -.044, .22], [.68, 1, .032, .58]] },
+    { duration: 28, shiftY: -.007, seed: 67, dither: 1, slices: [[0, .31, -.062, .28], [.31, .46, .048, .62], [.46, .63, 0, 0], [.63, .81, -.076, .42], [.81, 1, .026, .34]] },
+    { duration: 46, shiftY: .004, seed: 103, dither: 1, slices: [[0, .48, -.038, .44], [.48, .56, .096, .76], [.56, 1, -.052, .26]] },
+    { duration: 22, shiftY: -.009, seed: 149, dither: 1, slices: [[0, .36, 0, 0], [.36, .64, .064, .32], [.64, 1, -.044, .18]] },
+    { duration: 88, seed: 193, slices: [] },
+    { duration: 26, shiftY: .005, seed: 239, dither: 1, slices: [[0, .25, -.036, .38], [.25, .49, .072, .58], [.49, .73, -.048, .24], [.73, 1, .022, .46]] },
+    { duration: 32, shiftY: 0, seed: 277, dither: 1, slices: [[0, .4, 0, 0], [.4, .54, .054, .4], [.54, 1, 0, 0]] },
+    { duration: 26, shiftY: -.004, seed: 317, dither: .94, slices: [[0, .52, -.018, .92], [.52, .65, .042, .74], [.65, 1, -.012, .88]] },
+  ]),
+];
+const figureGlitchDelay = () => 9000 + Math.random() * 4500;
 
 type FrameOptions = { time: number; reveal?: number; dissolve?: number };
 
@@ -57,12 +115,51 @@ export class Experience {
   private dissolveAmount = 0;
   private rewardUntil = 0;
   private releaseReward?: () => void;
+  private nextFigureGlitch = Infinity;
+  private figureGlitchCursor = 0;
+  private figureGlitch?: { start: number; burst: number; release: () => void };
 
   private stopReward = () => {
     this.rewardUntil = 0;
     this.releaseReward?.();
     this.releaseReward = undefined;
   };
+
+  private stopFigureGlitch = () => {
+    this.figureGlitch?.release();
+    this.figureGlitch = undefined;
+    if (this.shader) this.shader.glitch = undefined;
+    delete this.canvas.dataset.heroFigureGlitch;
+    delete this.canvas.dataset.heroFigureDropout;
+  };
+
+  private updateFigureGlitch(now: number) {
+    if (!this.materials || this.introActive || this.reduced.matches || this.releaseReward || this.revealAmount < 1 || this.dissolveAmount > 0 || scrollY > 0) {
+      this.stopFigureGlitch();
+      if (this.introActive || this.dissolveAmount > 0 || scrollY > 0) this.nextFigureGlitch = Infinity;
+      return;
+    }
+    const raw = observer.getPointer();
+    const plane = this.box(this.plane);
+    const overFigure = raw.active && raw.type !== "touch" &&
+      raw.x >= plane.left && raw.x <= plane.right && raw.y >= plane.top && raw.y <= plane.bottom;
+    if (overFigure) {
+      this.stopFigureGlitch();
+      return;
+    }
+    if (this.figureGlitch) {
+      const burst = figureGlitchBursts[this.figureGlitch.burst];
+      if (now - this.figureGlitch.start >= burst[burst.length - 1].until) this.stopFigureGlitch();
+    }
+    if (this.nextFigureGlitch === Infinity) this.nextFigureGlitch = now + 5500 + Math.random() * 2500;
+    if (this.figureGlitch || now < this.nextFigureGlitch) return;
+    const release = this.materials.claimTimedAnomaly(now, this.stopFigureGlitch);
+    if (!release) return;
+    const burst = this.figureGlitchCursor % figureGlitchBursts.length;
+    this.figureGlitchCursor = burst + 1 + Math.floor(Math.random() * (figureGlitchBursts.length - 1));
+    this.nextFigureGlitch = now + figureGlitchDelay();
+    this.figureGlitch = { start: now, burst, release };
+  }
 
   private updateReward(now: number) {
     if (!this.heroFrame || this.introActive || this.reduced.matches) {
@@ -201,7 +298,7 @@ export class Experience {
     if (this.heading) {
       this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
       if (this.materials.variant === "field" && this.heroFrame) {
-        this.field = new AttentionField(this.gl);
+        this.field = new AttentionField(this.gl, this.materials.claimTimedAnomaly);
       }
     }
     this.canvas.dataset.heroReady = "true";
@@ -214,6 +311,8 @@ export class Experience {
   };
 
   private unavailable() {
+    this.stopFigureGlitch();
+    this.nextFigureGlitch = Infinity;
     this.field?.destroy();
     this.field = undefined;
     this.materials?.destroy();
@@ -232,6 +331,8 @@ export class Experience {
 
   private onContextLost = (event: Event) => {
     event.preventDefault();
+    this.stopFigureGlitch();
+    this.nextFigureGlitch = Infinity;
     this.gpuFence = null;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
@@ -276,7 +377,7 @@ export class Experience {
   }
 
   private onVisibility = () => {
-    if (document.hidden) { this.stopFrame(); this.dust?.pause(); this.materials?.pause(); this.field?.pause(); }
+    if (document.hidden) { this.stopFrame(); this.stopFigureGlitch(); this.nextFigureGlitch = Infinity; this.dust?.pause(); this.materials?.pause(); this.field?.pause(); }
     else this.requestFrame();
   };
 
@@ -380,11 +481,12 @@ export class Experience {
       this.updateBaseline();
     }
     this.updateReward(now);
+    this.updateFigureGlitch(now);
     const resolveRadius = Number(Boolean(this.releaseReward));
     const rewardChanged = shader.resolveRadius !== resolveRadius;
     shader.resolveRadius = resolveRadius;
     if (rewardChanged) this.canvas.toggleAttribute("data-hunt-resolved", Boolean(resolveRadius));
-    if (!rewardChanged && !this.releaseReward && !this.introActive && !this.materials?.anomalyActive && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!rewardChanged && !this.releaseReward && !this.introActive && !this.materials?.anomalyActive && !this.field?.pulseActive && !this.figureGlitch && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -424,9 +526,26 @@ export class Experience {
     this.clear();
     this.cleared = false;
     if (!this.sizeShader(shader, viewport, quality.heroScale * this.figureScale)) return;
+    let glitchIndex = -1;
+    let glitchStep: GlitchBurstStep | undefined;
+    if (this.figureGlitch) {
+      const burst = figureGlitchBursts[this.figureGlitch.burst];
+      const elapsed = Math.max(0, now - this.figureGlitch.start);
+      glitchIndex = burst.findIndex(step => elapsed < step.until);
+      if (glitchIndex < 0) glitchIndex = burst.length - 1;
+      glitchStep = burst[glitchIndex];
+    }
+    if (glitchIndex >= 0) {
+      this.canvas.dataset.heroFigureGlitch = String(glitchIndex);
+      this.canvas.toggleAttribute("data-hero-figure-dropout", Boolean(glitchStep && glitchStep.slices.length === 0));
+    } else {
+      delete this.canvas.dataset.heroFigureGlitch;
+      delete this.canvas.dataset.heroFigureDropout;
+    }
     shader.arrivalMap = this.introActive && this.revealAmount < 1 ? this.dust?.arrivalMap : undefined;
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
+    shader.glitch = this.reduced.matches || shader.arrivalMap ? undefined : glitchStep;
     shader.compositeUnderlay = Boolean(this.materials);
     this.drawHeroGround(now);
 
@@ -440,7 +559,7 @@ export class Experience {
     if (shader.arrivalMap) {
       this.replay(stillSeconds, viewport, idle);
     } else {
-      const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && this.dissolveAmount === 0 && this.clock > origin + 1100;
+      const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
       if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
       if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
       else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
@@ -519,6 +638,7 @@ export class Experience {
     const viewport = this.measure();
     shader.compositeUnderlay = false;
     shader.beforeComposite = undefined;
+    shader.glitch = undefined;
     shader.resize(viewport.width, viewport.height);
     shader.reveal = reveal;
     shader.dissolve = dissolve;
@@ -537,6 +657,7 @@ export class Experience {
     ScrollTrigger.removeEventListener("refresh", this.measureLayout);
     window.removeEventListener("dust:wake", this.requestFrame);
     this.stopReward();
+    this.stopFigureGlitch();
     window.removeEventListener("pointermove", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);
     document.removeEventListener("visibilitychange", this.onVisibility);

@@ -277,6 +277,17 @@ On logo exit (`t >= 4.2s` or Skip), `Loader.tsx` keeps `DustImage` at `1` and fa
 Adjusted the loader finale in `Loader.tsx` and `Experience.ts` so dust flight (`4.20s–5.70s`), shader arrival (`4.55s–5.75s`), and dust fade (`5.55s–5.85s`) settle before the `6.20s` page hand-off.
 Once `reveal` reaches `1`, `Experience.ts` clears `shader.arrivalMap` and advances the live `HeroShader` clock (`shader.render`) so the complete, animated figure renders on black before `ANOMALY`, nav, and the Attention Field reveal.
 
+## Attention Field observer focus and stepped pulse
+
+Updated `AttentionField.ts`, `attentionField.vert`, and `Experience.ts` with a `0.26` `observerRadius` and a subtle cursor focus lift (`opacity * (1 + 1.15 * wObs)`, `+0.20 * wObs` reflection, `1 + 0.50 * wObs` mark length) plus a subtle, rare 8 fps stepped radial pulse (`uPulse`, `claimTimedAnomaly`).
+Both enhancements are gated by `1 - smoothstep(0, 0.25, uTransfer)` (`progress === 0` hero-only) so resting dominance remains `>= 6` (`figDiff = 0`, `wordDiff = 0`) and scroll transfer into About is completely unaffected.
+
+## Hero figure stepped glitch and dropout
+
+Added an erratic, Observer-Effect-gated figure glitch (`HeroShader.glitch` scissored slice hook + `figureGlitchBursts` in `Experience.ts`): three varied ~370-390 ms burst tables with irregular step holds (22-94 ms), per-band horizontal slice tears (`gl.SCISSOR_TEST`), vertical jitter, stepped `uTime`/`uDitherAmount` static grain, a ~90 ms complete dropout revealing `ANOMALY`, and a brief static re-ignition stutter before snapping back to rest.
+No GLSL shaders were modified and the default `drawComposite` path (`!this.glitch || output`, including `capture()` and `captureLook()`) is unchanged; gated via `HeroMaterials.claimTimedAnomaly`, cancelled on `#hero-plane` hover, and bypassed during intro, reduced motion, and scroll.
+
+
 
 
 

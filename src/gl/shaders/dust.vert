@@ -21,7 +21,7 @@ uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound, 
 out vec4 vColor;
 out vec2 vCross;
 out vec2 vFigureUV;
-out float vFlightMix, vTail;
+out float vFlightMix, vFlightDone, vArrival;
 float easeInOutCubic(float t) {
   return t < .5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)*.5;
 }
@@ -43,15 +43,15 @@ void main(){
     gl_PointSize = (1.15 + .75 * parallax + fract(aSeed) * .32) * uDpr;
     vColor = vec4(.71,.68,.65, alpha * uHeroAmbient);
     vCross = vFigureUV = vec2(0.);
-    vFlightMix = vTail = 0.;
+    vFlightMix = vFlightDone = vArrival = 0.;
     return;
   }
   vec3 start = vec3(aFrom.xy*uFromRect.zw+uFromRect.xy,aFrom.z);
   vec3 end = vec3(aTo.xy*uToRect.zw+uToRect.xy,aTo.z);
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
   if (uFlightTravel > .5 && uBurst < 0.) {
-    float launch = aArrival * .08;
-    float arrival = .35 + .65 * aArrival;
+    float launch = aArrival * .12;
+    float arrival = .60 + .40 * aArrival;
     t = clamp((uFlightProgress - launch) / (arrival - launch), 0., 1.);
   }
   float e = easeInOutCubic(t);
@@ -146,12 +146,13 @@ void main(){
     color = mix(color, mix(vec3(.93,.925,.905), special, aTint), uSkip);
   }
   bool flight = uFlight > .5 && uBurst < 0.;
-  if (flight) size = mix(size, 3.4, smoothstep(.55, .98, max(e, uSkip)));
+  if (flight) size = mix(size, 2.3, smoothstep(.45, .95, max(e, uSkip)));
   if (flight) color = mix(color, vec3(.93,.925,.905), smoothstep(0., .16, max(uFlightProgress, uSkip)));
   vFigureUV = aFigureUV;
-  vTail = step(.987,fract(aSeed));
   float colorProgress = uFlightTravel > .5 ? max(e, uSkip) : uSkip;
-  vFlightMix = flight ? smoothstep(.45, .95, colorProgress) : 0.;
+  vFlightMix = flight ? smoothstep(.20, .80, colorProgress) : 0.;
+  vFlightDone = flight ? colorProgress : 0.;
+  vArrival = aArrival;
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;
   vCross = vec2(shape,rotation);

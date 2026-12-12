@@ -89,7 +89,7 @@ async function installProbe(page: Page) {
     gl.drawArrays = function (mode, first, count) {
       if (mode !== this.POINTS && screen.get(this) && (reveal.get(this) ?? 0) > 0) {
         const start = performance.getEntriesByName("calibration:visible").at(-1)?.startTime;
-        if (start !== undefined && performance.now() - start < 4890) probe.earlyHeroDraws++;
+        if (start !== undefined && performance.now() - start < 4430) probe.earlyHeroDraws++;
       }
       draw.call(this, mode, first, count);
     };
@@ -211,8 +211,8 @@ test("paint-by-paint startup profiles and real timing", async ({ page }) => {
   await writeFile(join(out, "profiles.json"), JSON.stringify(results, null, 2));
   for (const row of results) {
     expect(row.protectedFrames, row.name).toBeGreaterThanOrEqual(40);
-    expect(Math.abs(row.visibleToNav - 6200), row.name).toBeLessThanOrEqual(150);
-    expect(Math.abs(row.visibleToRelease - 6400), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToNav - 5100), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToRelease - 5300), row.name).toBeLessThanOrEqual(150);
     expect(row.pageBeforeHandoff, row.name).toBe(0);
     expect(row.redBeforeDust, row.name).toBe(0);
     expect(row.earlyHeroDraws, row.name).toBe(0);
@@ -357,7 +357,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     await page.goto("/?quality=high");
     measured = await measure(page);
     await page.waitForFunction(() => performance.now() -
-      performance.getEntriesByName("calibration:visible")[0].startTime >= 6650);
+      performance.getEntriesByName("calibration:visible")[0].startTime >= 5550);
     // Nudge only the test stamp to request a final compositor frame after
     // the live art settles. The plane and page are left untouched.
     await page.evaluate(async () => {
@@ -366,7 +366,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     });
     // RAF settles before CDP delivers the final screenshot under load.
     await expect.poll(() => captured.at(-1)?.timestamp ?? 0).toBeGreaterThanOrEqual(
-      measured!.timeOrigin + measured!.visible + 6500,
+      measured!.timeOrigin + measured!.visible + 5400,
     );
   }, "jpeg");
   const m = measured!;
@@ -387,7 +387,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     .flip().resize(width, height, { fit: "fill" }).raw().toBuffer();
   const reference = await sharp(look, { raw: { width, height, channels: 4 } }).removeAlpha().raw().toBuffer();
   const nearest = (at: number) => {
-    const candidates = at >= 6400 ? observed.filter(frame => frame.time >= 6400) : observed;
+    const candidates = at >= 5300 ? observed.filter(frame => frame.time >= 5300) : observed;
     return candidates.reduce((a, b) => Math.abs(b.time - at) < Math.abs(a.time - at) ? b : a);
   };
   const crop = (frame: Frame) => sharp(frame.bytes).extract({ left: x, top: y, width, height }).removeAlpha().raw().toBuffer();
@@ -397,7 +397,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     mask++;
     baseRed += Math.max(0, look[i] - Math.max(look[i + 1], look[i + 2]));
   }
-  for (let time = 4000; time <= 6600; time += 100) {
+  for (let time = 4000; time <= 5500; time += 100) {
     const sampled = nearest(time);
     const frame = await crop(sampled);
     let occupied = 0, red = 0;
@@ -414,24 +414,24 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     plateau = item.coverage > .8 && item.redness < .15 ? plateau + 100 : 0;
     longest = Math.max(longest, plateau);
   }
-  const lastProtectedFrame = observed.findLast(frame => frame.time < 6200)!;
+  const lastProtectedFrame = observed.findLast(frame => frame.time < 5100)!;
   const preHandoff = await crop(lastProtectedFrame);
   const similarity = ssim(preHandoff, reference, width, height);
   const alignment = imageOffset(preHandoff, reference, look, width, height, scale);
   const delta = { x: m.plane.x - m.probe.initial!.x, y: m.plane.y - m.probe.initial!.y };
   await writeFile(join(out, "flight.json"), JSON.stringify({ curve, plateauMs: longest, preHandoffSSIM: similarity, preHandoffPaintMs: lastProtectedFrame.time, alignment, delta, lastPaintMs: observed.at(-1)?.time }, null, 2));
   const cellWidth = 236, cellHeight = 148;
-  const times = [4000, 4200, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 6100, 6500];
+  const times = [4000, 4150, 4250, 4350, 4450, 4550, 4650, 4750, 4850, 4950, 5050, 5400];
   const cells = await Promise.all(times.map(async (time, i) => ({
     input: await sharp(nearest(time).bytes).resize(cellWidth, cellHeight).png().toBuffer(),
     left: i % 4 * cellWidth, top: Math.floor(i / 4) * (cellHeight + 20),
   })));
-  const labels = times.map((time, i) => `<text x="${i % 4 * cellWidth + 6}" y="${Math.floor(i / 4) * (cellHeight + 20) + cellHeight + 15}">${(time / 1000).toFixed(1)}s</text>`).join("");
+  const labels = times.map((time, i) => `<text x="${i % 4 * cellWidth + 6}" y="${Math.floor(i / 4) * (cellHeight + 20) + cellHeight + 15}">${(time / 1000).toFixed(2)}s</text>`).join("");
   await sharp({ create: { width: 4 * cellWidth, height: 3 * (cellHeight + 20), channels: 3, background: "#0e0d0f" } })
     .composite([...cells, { input: Buffer.from(`<svg width="${4 * cellWidth}" height="${3 * (cellHeight + 20)}"><g fill="white" font-family="monospace" font-size="12">${labels}</g></svg>`), left: 0, top: 0 }])
     .png().toFile(join(out, "contact-sheet.png"));
-  const line = (key: "coverage" | "redness") => curve.map(p => `${60 + (p.time - 4000) / 5},${240 - 155 * Math.min(1.2, p[key])}`).join(" ");
-  const ticks = [4000, 4500, 5000, 5500, 6000, 6500].map(t => `<text x="${50 + (t - 4000) / 5}" y="264">${t / 1000}s</text>`).join("");
+  const line = (key: "coverage" | "redness") => curve.map(p => `${60 + (p.time - 4000) / 3},${240 - 155 * Math.min(1.2, p[key])}`).join(" ");
+  const ticks = [4000, 4300, 4600, 4900, 5200, 5500].map(t => `<text x="${50 + (t - 4000) / 3}" y="264">${t / 1000}s</text>`).join("");
   await writeFile(join(out, "flight.svg"), `<svg xmlns="http://www.w3.org/2000/svg" width="630" height="288" viewBox="0 0 630 288">
   <rect width="630" height="288" fill="#0e0d0f"/><g fill="#edede7" font-family="monospace" font-size="12">${ticks}
   <text x="58" y="32">Silhouette coverage</text><text x="249" y="32" fill="#f45b58">Redness relative to settled hero</text>
@@ -439,7 +439,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
   <path d="M60 85V240H580 M60 85H580" fill="none" stroke="#383638"/>
   <polyline points="${line("coverage")}" fill="none" stroke="#edede7" stroke-width="2"/>
   <polyline points="${line("redness")}" fill="none" stroke="#f45b58" stroke-width="2"/></svg>`);
-  expect(observed.at(-1)!.time).toBeGreaterThanOrEqual(6500);
+  expect(observed.at(-1)!.time).toBeGreaterThanOrEqual(5400);
   expect(longest).toBeLessThanOrEqual(300);
   expect(similarity).toBeGreaterThan(.85);
   expect(Math.hypot(alignment.x, alignment.y)).toBeLessThanOrEqual(2);

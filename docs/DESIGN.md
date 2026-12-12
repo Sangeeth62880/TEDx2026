@@ -287,6 +287,13 @@ Both enhancements are gated by `1 - smoothstep(0, 0.25, uTransfer)` (`progress =
 Added an erratic, Observer-Effect-gated figure glitch (`HeroShader.glitch` scissored slice hook + `figureGlitchBursts` in `Experience.ts`): three varied ~370-390 ms burst tables with irregular step holds (22-94 ms), per-band horizontal slice tears (`gl.SCISSOR_TEST`), vertical jitter, stepped `uTime`/`uDitherAmount` static grain, a ~90 ms complete dropout revealing `ANOMALY`, and a brief static re-ignition stutter before snapping back to rest.
 No GLSL shaders were modified and the default `drawComposite` path (`!this.glitch || output`, including `capture()` and `captureLook()`) is unchanged; gated via `HeroMaterials.claimTimedAnomaly`, cancelled on `#hero-plane` hover, and bypassed during intro, reduced motion, and scroll.
 
+## Single-pass dust-to-shader intro finale
+
+Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one continuous single-pass resolve (`4.20s–5.30s`; `0.00s–4.20s`, skip, and reduced-motion untouched):
+- `figureLook.ts` replaces the vertical `1 - v` arrival ramp with an organic radial-jittered distribution (`0.20 * radial + 0.80 * random()`), and `dust.vert`/`dust.frag` blend particles into `uFigureRT` colors early (`smoothstep(.20, .80, e)`) and dissolve each settled particle straight into the live shader (`vFlightDone`, `vArrival`, `uFlightReveal`).
+- `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
+- Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
+
 
 
 

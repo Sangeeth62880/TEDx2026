@@ -8,11 +8,11 @@ import { useReducedMotion } from "@/lib/motion";
 import { lockScroll, nextFrame } from "@/lib/scroll";
 import { DustImage } from "./DustImage";
 
-const fullDuration = 6.4;
+const fullDuration = 5.3;
 const preRoll = .6;
-const handoffAt = 6.2;
+const handoffAt = 5.1;
 const clamp = gsap.utils.clamp(0, 1);
-const beats = [0, .6, 1.1, 3, 4.2, 4.9, 6.2];
+const beats = [0, .6, 1.1, 3, 4.2, 4.65, 5.1];
 const TEDX_SPLIT = 45.83;
 const MAX_SLICE_LAYERS = 10;
 const OVERSHOOT_SPAN = .14;
@@ -210,10 +210,10 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       .to(motion, { opacity: 1, duration: 1.48 }, 1.1)
       .to(motion, { mark: 1, duration: .42 }, 2.58)
       .to(motion, { opacity: .85, duration: .42 }, 2.58)
-      .to(motion, { mark: 0, duration: .18 }, 4.2)
-      .to(motion, { figure: 1, duration: 1.5 }, 4.2)
-      .to(motion, { reveal: 1, duration: 1.2 }, 4.55)
-      .to(motion, { opacity: 0, duration: .3 }, 5.55)
+      .to(motion, { mark: 0, duration: .12 }, 4.2)
+      .to(motion, { figure: 1, duration: .78 }, 4.2)
+      .to(motion, { reveal: 1, duration: .55 }, 4.42)
+      .to(motion, { opacity: 0, duration: .24 }, 4.78)
       .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, handoffAt);
     // Alternate tails share the paused master. Only the selected range is sampled.
     const stillAt = 7, skipAt = 9;

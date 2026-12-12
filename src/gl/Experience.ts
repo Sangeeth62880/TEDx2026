@@ -200,6 +200,14 @@ export class Experience {
   private logo?: HTMLImageElement;
   settleIntroClock() {
     this.clock = origin + stillSeconds * 1000;
+    if (this.shader) {
+      const viewport = this.measure();
+      this.shader.resetClock();
+      const ticks = Math.round(stillSeconds * 60);
+      for (let tick = 0; tick < ticks; tick++) {
+        this.shader.render(origin + tick * 1000 / 60, viewport, idle, false);
+      }
+    }
   }
   introActive = false;
   baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
@@ -542,10 +550,10 @@ export class Experience {
       delete this.canvas.dataset.heroFigureGlitch;
       delete this.canvas.dataset.heroFigureDropout;
     }
-    shader.arrivalMap = this.introActive && this.revealAmount < 1 ? this.dust?.arrivalMap : undefined;
+    shader.arrivalMap = undefined;
     shader.reveal = this.revealAmount;
     shader.dissolve = this.dissolveAmount;
-    shader.glitch = this.reduced.matches || shader.arrivalMap ? undefined : glitchStep;
+    shader.glitch = this.reduced.matches || this.introActive ? undefined : glitchStep;
     shader.compositeUnderlay = Boolean(this.materials);
     this.drawHeroGround(now);
 
@@ -556,14 +564,10 @@ export class Experience {
     }
 
     let passes = 3;
-    if (shader.arrivalMap) {
-      this.replay(stillSeconds, viewport, idle);
-    } else {
-      const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
-      if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
-      if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
-      else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
-    }
+    const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
+    if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
+    if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
+    else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
     this.previousFrame = now;
     renderStats.calls += passes;
     renderStats.triangles += passes * 2;

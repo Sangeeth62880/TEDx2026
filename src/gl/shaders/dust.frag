@@ -3,7 +3,7 @@ precision highp float;
 in vec4 vColor;
 in vec2 vCross;
 in vec2 vFigureUV;
-in float vFlightMix, vTail;
+in float vFlightMix, vFlightDone, vArrival;
 uniform sampler2D uFigureRT, uArrivalMap;
 uniform float uFlight, uFlightReveal;
 out vec4 fragColor;
@@ -19,8 +19,9 @@ void main(){
   if (uFlight > .5 && vFlightMix > 0.) {
     vec4 look = texture(uFigureRT, vFigureUV);
     color = mix(color, look.rgb, vFlightMix);
-    float arrival = texture(uArrivalMap, vFigureUV).r;
-    alpha *= max(vTail * (1. - look.a) * .45, 1. - smoothstep(arrival + .04, arrival + .16, uFlightReveal));
+    float settled = smoothstep(.78, 1., vFlightDone);
+    float dissolve = smoothstep(vArrival * .42, vArrival * .42 + .52, uFlightReveal);
+    alpha *= 1. - settled * dissolve;
   }
   fragColor = vec4(color*alpha,alpha);
 }

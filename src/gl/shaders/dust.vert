@@ -17,7 +17,7 @@ uniform float uRestore, uBorder, uRise, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uAmbient, uThin, uDeparture, uObserver;
-uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound, uArchiveExit;
+uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uArchiveExit;
 out vec4 vColor;
 out vec2 vCross;
 out vec2 vFigureUV;
@@ -104,7 +104,7 @@ void main(){
     color = mix(vec3(.93,.925,.905),odd ? special : vec3(.69,.67,.64),shape);
     float point = mix(3.8,4.5,fract(aSeed));
     size = mix(size, mix(point,7.25*(odd ? 1.6 : 1.),shape),smoothstep(.08,.75,shape+uCollapse));
-    alpha *= mix(.78,odd ? mix(.82,1.,uFound) : .72,shape);
+    alpha *= mix(.78,odd ? .82 : .72,shape);
   }
   if(uBurst >= 0.) {
     float angle = aSeed*17.;
@@ -113,8 +113,7 @@ void main(){
   if (uRestore > .5 && uBurst < 0.) {
     float scroll = min(1., uT / 1.51);
     bool mark = gl_VertexID < 120;
-    bool odd = gl_VertexID == 64;
-    if (odd) pos.xy += vec2(9.) * e;
+    bool odd = false;
     pos.y -= sin(3.14159265 * e) * (100. + fract(aSeed) * 120.);
     shape = mark ? smoothstep(.45, .97, e) : 0.;
     color = mix(color, odd ? special : vec3(.61,.59,.57), shape);

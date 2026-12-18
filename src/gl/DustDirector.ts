@@ -43,7 +43,6 @@ export class DustDirector {
   introTime?: number;
   gravity = 0;
   drift = 0;
-  found = false;
   private marks = 0;
   private anomaly = -1;
   private mobileGrid?: boolean;
@@ -461,7 +460,6 @@ export class DustDirector {
     this.scalar("uDrift", baseline ? this.drift : 0);
     this.scalar("uMarks", this.marks);
     this.scalar("uAnomaly", this.anomaly);
-    this.scalar("uFound", Number(this.found));
     this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
     this.scalar("uAmp", this.amplitude);
     this.scalar("uLogo", this.logoColor);

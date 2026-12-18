@@ -11,7 +11,6 @@ import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import type { createJourneySmear } from "@/gl/JourneySmear";
 import { TextLink } from "./global/Links";
-import { AnomalyMark } from "./AnomalyMark";
 import { ArchivePhoto, ContactSheet, Noise } from "./ArchiveMedia";
 import styles from "./journey.module.css";
 
@@ -233,9 +232,8 @@ export function Journey() {
     </div></div>
     <div className={styles.transport}>
       <div id="ruler-dock" className={styles.dock}>
-        {years.map((year,i) => <div key={year} className={styles.tick} data-offset-tick={i === 2 || undefined} style={{left:i/last*100+"%", "--tick-width": 100/last+"%"} as CSSProperties}>
-          <span>{year}</span>{i<last && <i />}
-          {i === 2 && <AnomalyMark mark="journey" label={siteCopy.rulerAnomaly} className={styles.rulerCross} labelClass={styles.rulerFound} />}</div>)}
+        {years.map((year,i) => <div key={year} className={styles.tick} style={{left:i/last*100+"%", "--tick-width": 100/last+"%"} as CSSProperties}>
+          <span>{year}</span>{i<last && <i />}</div>)}
         <div className={styles.head} ref={head}><output ref={output}>{years[0]}:00</output></div>
       </div>
     </div>

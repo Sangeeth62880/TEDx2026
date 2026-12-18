@@ -294,12 +294,7 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 - `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
 - Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
 
+## Hidden anomalies hunt removed
 
-
-
-
-
-
-
-
-
+The owner asked for the hunt to be removed completely. The three displaced crosses (About lattice, Journey ruler tick, footer lattice), the `ANOMALIES n/3` HUD counter, the localStorage state and the three-second hero resolve reward are deleted (`AnomalyMark.tsx`, `anomalyHunt.ts`, `Experience.updateReward`, and the footer dust's red vertex 64).
+`HeroShader.resolveRadius` stays at its default `0`, so the protected shader output is unchanged. The footer and 404 lattices keep their plain "+" marks.

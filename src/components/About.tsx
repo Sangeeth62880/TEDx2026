@@ -1,7 +1,6 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { AnomalyMark } from "./AnomalyMark";
 import { content, siteCopy } from "@/content/content";
 import { anomalyCell, lattice, latticeGrid } from "@/gl/targets";
 import { Journey } from "./Journey";
@@ -44,9 +43,6 @@ export function About() {
         style={{ ...anomalyPosition(false), ...anomalyPosition(true) }}>
         <StaticLattice mobile={false} />
         <StaticLattice mobile />
-        <div className={styles.anomalyTarget}>
-          <AnomalyMark mark="about" label={siteCopy.baselineAnomaly} labelClass={styles.anomalyLabel} />
-        </div>
       </div>
       <ul className={`label ${styles.facts}`}>
         {siteCopy.aboutFacts.map(fact => <li key={fact}>{fact}</li>)}

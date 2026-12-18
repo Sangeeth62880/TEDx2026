@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { artwork, content, siteCopy, tba, type EventStatus } from "@/content/content";
 import { prefersReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { resolveTicketStatus, hasTicketUrl } from "@/lib/finale";
-import { anomalyCell } from "@/gl/targets";
-import { AnomalyMark } from "./AnomalyMark";
 import { DustImage } from "./DustImage";
 import { LatticeMark } from "./LatticeMark";
 import styles from "./finale.module.css";
@@ -34,11 +32,6 @@ function KochiTime() {
 const { navigation, footer: labels } = siteCopy;
 const navigationKeys = ["about", "speakers", "journey", "team", "merch", "tickets"] as const;
 const columns = 24, rows = 5;
-const cross = anomalyCell(columns, rows);
-const crossPosition = {
-  "--cross-x": `calc(${(cross.col + .5) / columns * 100}% + ${cross.offset}px)`,
-  "--cross-y": `calc(${(cross.row + .5) / rows * 100}% + ${cross.offset}px)`,
-} as CSSProperties;
 
 export function SiteFooter({ home = false, index = "07", status = resolveTicketStatus(content.event) }: { home?: boolean; index?: string; status?: EventStatus }) {
   const { contact, event, footer: archiveFooter } = content;
@@ -123,9 +116,8 @@ export function SiteFooter({ home = false, index = "07", status = resolveTicketS
       <div className={styles.ticketEcho} data-footer-ticket-status={status}>
         <PrimaryButton slim href={bookingOpen ? event.ticketUrl : tickets} newTab={bookingOpen} clientRoute={!home && !bookingOpen} disabled={status === "soldout"} onClick={book}>{bookingLabel}</PrimaryButton>
       </div>
-      <div className={styles.footerField} id="footer-lattice" style={crossPosition}>
-        <LatticeMark cols={columns} rows={rows} missing />
-        <AnomalyMark mark="footer" label={labels.anomaly} className={styles.footerCross} labelClass={styles.footerFound} />
+      <div className={styles.footerField} id="footer-lattice">
+        <LatticeMark cols={columns} rows={rows} />
       </div>
       <div className={`label ${styles.footerRow}`}>
         <KochiTime />

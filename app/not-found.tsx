@@ -6,7 +6,7 @@ import styles from "./not-found.module.css";
 export default function NotFound() {
   return <main className={styles.missing}>
     <h1 className="display">{siteCopy.anomalyDetected}</h1>
-    <div className={styles.lattice}><LatticeMark cols={18} rows={8} missing /></div>
+    <div className={styles.lattice}><LatticeMark cols={18} rows={8} /></div>
     <TextLink href="/">{siteCopy.returnHome}</TextLink>
   </main>;
 }

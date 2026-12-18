@@ -894,6 +894,7 @@ export const siteCopy = {
   },
   baseline: "02 - BASELINE",
   baselineName: "BASELINE",
+  baselineField: "Decorative grid with a red X anomaly.",
   interludeLive: "LIVE",
   interludeArchived: "ARCHIVED",
   archive: "03 — ARCHIVE",

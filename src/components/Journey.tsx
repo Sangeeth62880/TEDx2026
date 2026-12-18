@@ -7,6 +7,7 @@ import { content, siteCopy, tba, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
+import { ANOMALY_X } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import type { createJourneySmear } from "@/gl/JourneySmear";
@@ -183,7 +184,21 @@ export function Journey() {
         trigger.current = null;
       };
     });
+    // The About X's dust collapses into the first node: one scale pulse with a brief red glow.
+    const node = root.querySelector<HTMLElement>("[data-journey-node]");
+    let pulse: gsap.core.Timeline | undefined;
+    const arrive = () => {
+      if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const { scale, ms } = ANOMALY_X.pulse;
+      pulse?.kill();
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(node, { clearProps: "transform,textShadow" }); } })
+        .to(node, { scale, textShadow: "0 0 28px rgba(224, 45, 45, .35)", duration: ms / 2000, ease: "power2.out", transformOrigin: "0% 60%" })
+        .to(node, { scale: 1, textShadow: "0 0 0px rgba(224, 45, 45, 0)", duration: ms / 2000, ease: "power2.in" });
+    };
+    window.addEventListener("journey:node-pulse", arrive);
     return () => {
+      window.removeEventListener("journey:node-pulse", arrive);
+      pulse?.kill();
       disposed = true;
       if (pending !== undefined) {
         if (idle) cancelIdleCallback(pending);
@@ -209,7 +224,7 @@ export function Journey() {
         const name = final ? content.event.title : edition?.name ?? siteCopy.gap;
         return <article key={year} className={styles.frame} data-frame={year} data-gap={(!edition && !final) || undefined}
           data-cursor="media" data-cursor-label={siteCopy.view}>
-          <div className={styles.year}>{year}</div>
+          <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
           <div className={styles.images} data-archive-terminal={final || undefined}>
             {!edition || final ? <Noise active={active===i} final={final} /> :
               edition.photos.length ? <ArchivePhoto photo={edition.photos[0]} /> :

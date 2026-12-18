@@ -8,7 +8,8 @@ import { nextFrame } from "@/lib/scroll";
 import { getQuality, renderStats } from "@/lib/performance";
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
-import { baselineCollapse, clampUnit } from "@/lib/baseline";
+import { clampUnit } from "@/lib/baseline";
+import { anomalyX } from "@/lib/anomalyX";
 import { finaleProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
@@ -180,7 +181,7 @@ export class Experience {
     }
   }
   introActive = false;
-  baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
+  baseline?: { subjects: HTMLElement; archive: HTMLElement };
 
   finale?: { head: HTMLElement; tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
 
@@ -201,19 +202,16 @@ export class Experience {
       this.dust.leaveFinale();
       this.canvas.removeAttribute("data-footer-field");
     }
-    const { section, field, dock, subjects, archive } = this.baseline;
-    const collapse = baselineCollapse(this.box(section));
-    const dockTop = collapse > 0 && this.box(subjects).top > 0 ? dock.getBoundingClientRect().top : -60;
-    this.dust.configureBaseline(field, dock);
+    const { subjects, archive } = this.baseline;
+    const { build, exit: handover } = anomalyX.progress();
     const exit = subjectsTransition(this.box(subjects).top);
-    this.canvas.toggleAttribute("data-dust-transition",
-      (this.dissolveAmount > 0 && this.dissolveAmount < 1) || (collapse > 0 && collapse < 1) || (exit > 0 && exit < 1));
+    const aboutDust = (build > 0 && build < 1) || (handover > 0 && handover < 1);
+    this.canvas.toggleAttribute("data-dust-transition", aboutDust || (exit > 0 && exit < 1));
     if (exit > 0 && !this.reduced.matches) {
       this.dust.scrollArchive(subjects.hasAttribute("data-transition-interrupted") ? 1 : exit, archive);
       return;
     }
-    this.dust.scrollBaseline(this.dissolveAmount, collapse, clampUnit((dockTop + 60) / 60));
-
+    this.dust.scrollBaseline(build, handover);
   }
 
   async start(intro = false, withDust = intro) {
@@ -572,7 +570,7 @@ export class Experience {
       this.field.draw({
         now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
         intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
-        lattice: this.box(this.baseline.field), head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
+        lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
         overFigure, portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }

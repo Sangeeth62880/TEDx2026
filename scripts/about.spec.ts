@@ -2,58 +2,96 @@ import { enterExperience } from "./intro";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { siteCopy } from "../src/content/content";
+import sharp from "sharp";
+import { content, siteCopy } from "../src/content/content";
 
 const output = process.env.TEDX_ABOUT_DIR ?? "test-results/about";
 
-async function go(page: Page, y: number) {
+async function go(page: Page, y: number, wait = 350) {
   await page.evaluate(y => window.scrollTo(0, y), y);
+  await page.waitForTimeout(wait);
   await page.evaluate(async () => {
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
   });
 }
 
-test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async ({ page }, info) => {
+/** Red-dominant pixels inside the About panel: the X. */
+async function redPixels(page: Page) {
+  const box = (await page.locator("#baseline-field").boundingBox())!;
+  const view = page.viewportSize()!;
+  const y = Math.max(0, box.y), bottom = Math.min(view.height, box.y + box.height);
+  if (bottom - y < 2) return 0;
+  const shot = await page.screenshot({ clip: { x: box.x, y, width: box.width, height: bottom - y } });
+  const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
+  let red = 0;
+  for (let i = 0; i < data.length; i += info.channels) if (data[i] > 150 && data[i + 1] < 90 && data[i + 2] < 90) red++;
+  return red;
+}
+
+test("About keeps real text, a decorative canvas and one red x", async ({ page }) => {
+  await page.goto("/");
+  await enterExperience(page);
+  const statement = page.locator("#about [data-about-text]");
+  await expect(statement).toHaveText(content.about.statement);
+  await expect(page.locator("#about h2")).toHaveText(siteCopy.baseline);
+  for (const fact of siteCopy.aboutFacts) await expect(page.locator("#about").getByText(fact, { exact: true })).toBeAttached();
+  const marked = statement.locator("span[class*=markX]");
+  await expect(marked).toHaveCount(1);
+  await expect(marked).toHaveText("x");
+  await expect(marked).toHaveCSS("color", "rgb(224, 45, 45)");
+  await expect(page.locator("#baseline-field canvas")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#baseline-field").getByText(siteCopy.baselineField)).toBeAttached();
+  await expect(page.locator("[data-hunt], [data-hunt-count]")).toHaveCount(0);
+});
+
+test("dust builds the X, hands it to Journey and reverses cleanly", async ({ page }, info) => {
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("/");
   await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
-  const hudLabel = page.locator("[data-hud-section] span").last();
-  await hudLabel.evaluate(node => {
-    const samples: string[] = [];
-    new MutationObserver(() => {
-      const value = node.textContent ?? "";
-      samples.push(value);
-      node.dataset.samples = JSON.stringify(samples);
-    }).observe(node, { childList: true });
-  });
-  const hero = await page.locator("#hero").boundingBox();
-  const about = await page.locator("#about").boundingBox();
   const height = page.viewportSize()!.height;
-  for (const percent of [0, 25, 50, 75, 100]) {
-    await go(page, hero!.y + hero!.height * percent / 100);
-    await page.screenshot({ path: join(dir, `t1-${percent}.png`) });
-  }
-  await go(page, about!.y);
-  await expect(page.locator("[data-hud-section]")).toHaveText(/02 \/ BASELINE/);
-  const words = page.locator("#about [data-word]");
-  await expect(words.last()).toHaveCSS("opacity", "1");
-  for (const percent of [0, 50, 100]) {
-    await go(page, about!.y + about!.height - height * (.68 - .54 * percent / 100));
-    await page.screenshot({ path: join(dir, `t2-${percent}.png`) });
-    if (percent === 50) {
-      const alphas = await words.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).opacity));
-      expect(new Set(alphas).size).toBeGreaterThan(1);
-      expect(alphas.every(alpha => ["0", "0.25", "0.5", "0.75", "1"].includes(alpha))).toBe(true);
-    }
-  }
-  await expect(words.last()).toHaveCSS("opacity", "0");
-  const samples = JSON.parse(await hudLabel.getAttribute("data-samples") ?? "[]") as string[];
-  expect(samples.some(text => text.length === 8 && text !== siteCopy.baselineName)).toBe(true);
-  await writeFile(join(dir, "hud.json"), JSON.stringify(samples, null, 2) + "\n");
-  await expect(page.locator("body > canvas[data-hero-ready]")).toHaveCount(1);
-  await go(page, about!.y);
-  await expect(words.last()).toHaveCSS("opacity", "1");
+  const top = (selector: string) => page.locator(selector).evaluate(node => node.getBoundingClientRect().top + scrollY);
+  const about = await top("#about"), journey = await top("#journey");
+
+  await go(page, about - height * .55);
+  const building = await redPixels(page);
+  await go(page, about, 900);
+  const built = await redPixels(page);
+  await page.screenshot({ path: join(dir, "x-built.png") });
+  // At rest the overlay is idle: no dust transition and the X is complete.
+  await expect(page.locator("canvas[data-hero-ready]")).not.toHaveAttribute("data-dust-transition");
+  expect(built).toBeGreaterThan(building);
+  expect(built).toBeGreaterThan(150);
+
+  await go(page, journey - height * .5);
+  await expect(page.locator("canvas[data-hero-ready]")).toHaveAttribute("data-dust-transition");
+  await go(page, journey - height * .3, 900);
+  expect(await redPixels(page)).toBeLessThan(built / 4);
+
+  // Back up: the X reassembles from the node and the overlay goes idle again.
+  await go(page, about, 900);
+  expect(Math.abs(await redPixels(page) - built)).toBeLessThan(built * .25);
+  await expect(page.locator("canvas[data-hero-ready]")).not.toHaveAttribute("data-dust-transition");
+  await go(page, 0, 900);
+  await go(page, about, 900);
+  expect(Math.abs(await redPixels(page) - built)).toBeLessThan(built * .25);
+  await writeFile(join(dir, "x-pixels.json"), JSON.stringify({ building, built }, null, 2) + "\n");
+  expect(errors).toEqual([]);
+});
+
+test("reduced motion shows the static grid and X with readable text", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".calibration")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator("#baseline-field").scrollIntoViewIfNeeded();
+  await expect(page.locator("#about [data-about-text]")).toHaveCSS("opacity", "1");
+  // The static draw follows the debounced relayout, so poll rather than sample once.
+  await expect.poll(() => redPixels(page), { timeout: 3000 }).toBeGreaterThan(150);
+  await page.screenshot({ path: join(output, info.project.name, "reduced-about.png") });
 });

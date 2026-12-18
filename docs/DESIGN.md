@@ -298,3 +298,14 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 
 The owner asked for the hunt to be removed completely. The three displaced crosses (About lattice, Journey ruler tick, footer lattice), the `ANOMALIES n/3` HUD counter, the localStorage state and the three-second hero resolve reward are deleted (`AnomalyMark.tsx`, `anomalyHunt.ts`, `Experience.updateReward`, and the footer dust's red vertex 64).
 `HeroShader.resolveRadius` stays at its default `0`, so the protected shader output is unchanged. The footer and 404 lattices keep their plain "+" marks.
+
+## About: Anomaly X field
+
+The plus-grid panel is now a 2D-canvas "Anomaly X" field (`AnomalyXField.ts`, every value in `ANOMALY_X` in `src/lib/anomalyX.ts`). The grid is 32×18 on desktop, kept at 32 columns so it lines up with the Attention Field, 26×16 on tablet and 16×16 on mobile. The X is an analytic two-bar mask whose cells draw red "×". The field runs on `gsap.ticker` only while it is near the viewport. Its glitch uses the shared `claimAnomaly` lock with a 6–8 s gap, not the 3–5 s in the brief, because of the 6 s rule.
+Scroll is scrubbed and reversible:
+- The hero dust builds the X, three particles per cell along a noise-bent Bézier, turning red in the last 20%.
+- The X unravels from its bottom-right arm into the "2019" Journey node, which pulses once.
+- `dust.vert` gains `aEnd` and the baseline-branch uniforms. The hero shader is untouched (`shader.spec` sources unchanged).
+- The desktop hold is a CSS sticky wrapper (`--about-hold: 60vh`), not a ScrollTrigger pin, so the dust targets stay analytic.
+The archive photo layer exists behind `SHOW_ARCHIVE_IN_X` and is off by default. Glyphs shrink to 60% of a cell on dense tiers. Reduced motion shows a static X with 300 ms fades.
+Evidence: `docs/critiques/about-x/{before,after,checks}`, `scripts/about.spec.ts` (12/12 across 1440 and 390), and 60 fps for build, idle, warm exit and reverse at 1440 with DPR 2 (`?perf`, production build).

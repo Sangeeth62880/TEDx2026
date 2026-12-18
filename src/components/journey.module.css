@@ -23,6 +23,7 @@
   font: 450 clamp(4rem,min(10.8vw,18vh),14rem)/1 var(--font-mono),monospace;
   letter-spacing: -.09em; margin: -.05em 0 .1em;
 }
+.node { display: inline-block; }
 .images { display: flex; min-height: 0; border: 1px solid var(--hair); }
 .photo,.noise { display: block; position: relative; min-width: 0; flex: 1; background: #151317; }
 .images > * + * { margin-left: 4px; }

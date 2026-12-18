@@ -75,9 +75,6 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       instance.dissolve = dissolve.current.value;
       instance.onUnavailable = () => { if (!disposed) setFailed(true); };
       if (!debug) instance.baseline = {
-        section: document.getElementById("about")!,
-        field: document.getElementById("baseline-field")!,
-        dock: document.getElementById("ruler-dock")!,
         subjects: document.getElementById("speakers")!,
         archive: document.getElementById("journey")!,
       };

@@ -53,6 +53,6 @@ export function About() {
       </ul>
     </section>
     <Journey />
-    <Hud firstSection={{ index: "01", name: siteCopy.subject }} />
+    <Hud />
   </>;
 }

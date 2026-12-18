@@ -29,11 +29,3 @@ export function AnomalyMark({ mark, label, className = "", labelClass = "" }: {
     {announced && <span role="status" className={`label ${labelClass}`}>{siteCopy.anomalyFound}</span>}
   </>;
 }
-
-export function HuntCounter() {
-  const discoveries = useDiscoveries();
-  const count = Object.values(anomalyMarks).filter(bit => discoveries & bit).length;
-  return count > 0 && <p className={`label ${styles.hudFound}`} data-hunt-count="" role="status">
-    {count === 3 ? siteCopy.allAnomaliesFound : `${siteCopy.anomalies} ${count}/3`}
-  </p>;
-}

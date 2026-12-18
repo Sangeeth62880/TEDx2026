@@ -130,7 +130,7 @@ test("Five round trips dispose route resources and preserve history and scrollin
     }
     if (i === 0) await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     else if (i === 4) await page.evaluate(() => history.back());
-    else await page.getByRole("link", { name: siteCopy.merchLive }).click();
+    else await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     await expect(page.getByRole("heading", { name: siteCopy.merchTitle, level: 1 })).toBeVisible();
     await waitIdle(page);
     await expectNoFigure(page);
@@ -223,7 +223,7 @@ test("Route dust frames register before and after the route commits @shots", asy
   await page.waitForTimeout(450);
   await page.clock.install();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 120)));
-  const chip = page.getByRole("link", { name: siteCopy.merchLive });
+  const chip = page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true });
   await chip.evaluate(node => {
     const box = node.getBoundingClientRect();
     node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, button: 0,

@@ -44,8 +44,5 @@ export function scrambleText(node: HTMLElement, text: string, priority: number, 
     else if (start === undefined) advance();
   });
   visibility.observe(node);
-  // The fixed HUD is already in view when anchor arrival fires. Publish its
-  // first frame synchronously so the arrival readout includes the scramble.
-  if (node.closest("[data-hud]") && !document.querySelector(".calibration")) advance();
   return settle;
 }

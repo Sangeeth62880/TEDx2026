@@ -79,7 +79,6 @@ body:has(canvas[data-footer-field]) .footerCross > span { visibility: hidden; }
   .footerRow > a, .copyright { justify-self: end; }
   .licence { justify-self: start; }
   .footerCross { width: 44px; height: 44px; }
-  body:has([data-hunt-count]) .footer { padding-block-end: max(3.6rem, calc(env(safe-area-inset-bottom) + 2.5rem)); }
 }
 @media (prefers-reduced-motion: reduce) {
   body:has(canvas[data-hero-ready]) .stillFigure { display: block; }

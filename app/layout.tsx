@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { artwork, content } from "@/content/content";
 import { body, display, mono } from "@/fonts/site";
-import { HuntCounter } from "@/components/AnomalyMark";
 import { RouteStage } from "@/components/RouteStage";
 import { PersistentStage } from "@/components/HeroCanvas";
 import styles from "./foundation.module.css";
@@ -38,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
         <div data-boot-overlay aria-hidden="true" />
-        <RouteStage>{children}<PersistentStage className={styles.canvas} /><HuntCounter /></RouteStage>
+        <RouteStage>{children}<PersistentStage className={styles.canvas} /></RouteStage>
       </body>
     </html>
   );

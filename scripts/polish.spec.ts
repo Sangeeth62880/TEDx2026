@@ -49,7 +49,6 @@ test("reduced motion keeps a static hero, live loader status and keyboard access
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator("[data-hero-painted]")).toHaveCount(1);
   await expect(page.locator("[data-dust-count], [data-cursor-dust]")).toHaveCount(0);
-  await expect(page.locator("[data-hud-frame]")).toContainText("0000");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: siteCopy.navigation.skip })).toBeFocused();

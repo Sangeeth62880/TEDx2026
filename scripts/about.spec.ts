@@ -21,15 +21,6 @@ test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async
   await page.goto("/");
   await enterExperience(page);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
-  const hudLabel = page.locator("[data-hud-section] span").last();
-  await hudLabel.evaluate(node => {
-    const samples: string[] = [];
-    new MutationObserver(() => {
-      const value = node.textContent ?? "";
-      samples.push(value);
-      node.dataset.samples = JSON.stringify(samples);
-    }).observe(node, { childList: true });
-  });
   const hero = await page.locator("#hero").boundingBox();
   const about = await page.locator("#about").boundingBox();
   const height = page.viewportSize()!.height;
@@ -38,7 +29,6 @@ test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async
     await page.screenshot({ path: join(dir, `t1-${percent}.png`) });
   }
   await go(page, about!.y);
-  await expect(page.locator("[data-hud-section]")).toHaveText(/02 \/ BASELINE/);
   const words = page.locator("#about [data-word]");
   await expect(words.last()).toHaveCSS("opacity", "1");
   for (const percent of [0, 50, 100]) {
@@ -51,9 +41,6 @@ test("T1 and T2 retain the shared canvas from figure to lattice to ruler", async
     }
   }
   await expect(words.last()).toHaveCSS("opacity", "0");
-  const samples = JSON.parse(await hudLabel.getAttribute("data-samples") ?? "[]") as string[];
-  expect(samples.some(text => text.length === 8 && text !== siteCopy.baselineName)).toBe(true);
-  await writeFile(join(dir, "hud.json"), JSON.stringify(samples, null, 2) + "\n");
   await expect(page.locator("body > canvas[data-hero-ready]")).toHaveCount(1);
   await go(page, about!.y);
   await expect(words.last()).toHaveCSS("opacity", "1");
@@ -107,7 +94,6 @@ test("observer steadies nearby crosses and discovers the displaced mark", async 
   }
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("status").filter({ hasText: siteCopy.anomalyFound })).toHaveCount(1);
-  await expect(page.getByText(`${siteCopy.anomalies} 1/3`)).toBeVisible();
   await page.screenshot({ path: join(dir, "anomaly-found.png") });
   await page.mouse.move(5, 5);
   await expect(button).toHaveAttribute("aria-pressed", "true");

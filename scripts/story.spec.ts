@@ -11,8 +11,8 @@ test("hunt persists across navigation and resolves the hero once", async ({ page
   await enterExperience(page);
   const canvas = page.locator("[data-hero-ready]");
   await expect(canvas).toBeAttached();
-  const counter = page.locator("[data-hunt-count]");
-  await expect(counter).toHaveCount(0);
+  const found = page.locator("[data-hunt][aria-pressed=true]");
+  await expect(found).toHaveCount(0);
   await page.screenshot({ path: `${out}/hero-default.png` });
   const mobile = info.project.name === "390";
 
@@ -21,7 +21,7 @@ test("hunt persists across navigation and resolves the hero once", async ({ page
   if (mobile) await about.tap();
   else await about.hover();
   await expect(about).toHaveAttribute("aria-pressed", "true");
-  await expect(counter).toHaveText("ANOMALIES 1/3");
+  await expect(found).toHaveCount(1);
 
   const ruler = page.locator('[data-hunt="journey"]');
   await ruler.scrollIntoViewIfNeeded();
@@ -31,13 +31,13 @@ test("hunt persists across navigation and resolves the hero once", async ({ page
   await expect(ruler.locator("b")).toHaveCSS("opacity", "1");
   await page.screenshot({ path: `${out}/ruler-focus.png` });
   await page.keyboard.press("Enter");
-  await expect(counter).toHaveText("ANOMALIES 2/3");
+  await expect(found).toHaveCount(2);
 
   const footer = page.locator('[data-hunt="footer"]');
   await footer.scrollIntoViewIfNeeded();
   await footer.focus();
   await page.keyboard.press("Space");
-  await expect(counter).toHaveText(siteCopy.allAnomaliesFound);
+  await expect(found).toHaveCount(3);
   await expect(canvas).not.toHaveAttribute("data-hunt-resolved");
   await page.screenshot({ path: `${out}/footer-found.png` });
 
@@ -52,7 +52,6 @@ test("hunt persists across navigation and resolves the hero once", async ({ page
 
   await page.reload();
   await enterExperience(page);
-  await expect(counter).toHaveText(siteCopy.allAnomaliesFound);
   await expect(page.locator("[data-hunt][aria-pressed=true]")).toHaveCount(3);
   await expect(page.locator("[data-hunt-resolved]")).toHaveCount(0);
   await expect(page.getByText(siteCopy.anomalyFound, { exact: true })).toHaveCount(0);

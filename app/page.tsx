@@ -7,8 +7,7 @@ import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
-import { RouteLink } from "@/components/RouteStage";
-import { Corners, Cursor } from "@/components/global/Cursor";
+import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, TODO, tba, type EventStatus } from "@/content/content";
 import styles from "./foundation.module.css";
@@ -38,9 +37,6 @@ export default async function Home({
   return <>
     <SiteHeader />
     <Cursor />
-    <RouteLink href="/merch" className={`label ${styles.merchChip}`} data-cursor="link" data-reveal>
-      <span aria-hidden="true"><Corners /></span>{siteCopy.merchLive}
-    </RouteLink>
     <main>
       <div className={styles.page}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>

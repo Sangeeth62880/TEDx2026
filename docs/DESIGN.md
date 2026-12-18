@@ -303,3 +303,10 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 
 
 
+
+### HUD and merch chip removed
+
+- Deleted the fixed HUD section readout (`01 / SUBJECT 00`, plus the scrolling section names) and the `FRAME 0000` counter site-wide, together with their ScrollTrigger, observer, scramble and frame-tick logic. The Hud keeps only the right-edge progress track.
+- Deleted the `ANOMALIES n/3` hunt counter (`HuntCounter`/`HomeHuntCounter`). The three anomaly marks, their "found" status and the hero resolve reward are unchanged.
+- Deleted the `MERCH LIVE` chip and its corner brackets. Merch is still reached through the navbar `05 MERCH` link.
+- Hero boxes (title, plane, explore link, date) measure identically before and after at 1440, 768 and 390 (`docs/critiques/hud-cleanup/`).

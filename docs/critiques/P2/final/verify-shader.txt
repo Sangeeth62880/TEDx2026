@@ -1,0 +1,35 @@
+
+> tedxcusat@0.1.0 verify:shader
+> playwright test shader.spec.ts --project=1440 --workers=1
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:77511) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:77513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [1440] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged (18ms)
+{
+  coveragePercent: 31.737109375,
+  comparisons: {
+    t0: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t1: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t2: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t4: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-left': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-middle': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-right': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 }
+  },
+  liveAnimationPercent: 18.871484375,
+  pointerLeftRoiPercent: 16.683049581252703,
+  pointerRightRoiPercent: 23.764400581921127,
+  dissolveDropPercent: 68.10589929474318,
+  revealZeroTransparent: true
+}
+  ✓  2 [1440] › scripts/shader.spec.ts:161:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks (4.5s)
+  ✓  3 [1440] › scripts/shader.spec.ts:242:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it (2.8s)
+  ✓  4 [1440] › scripts/shader.spec.ts:289:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame (875ms)
+
+  4 passed (10.3s)

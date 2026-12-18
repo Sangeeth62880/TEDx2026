@@ -1,0 +1,14 @@
+Production verification used next build, next start, and Chromium with ANGLE SwiftShader.
+
+npm run verify
+  72 passed, 65 skipped, 1 timed out.
+  The route resource audit used a five-second first-paint deadline in this run.
+  The revised audit waits for route readiness and the Team atlas before sampling.
+
+Production rerun with the revised audit
+  PASS 1440 Five round trips dispose route resources and preserve history and scrolling.
+  PASS 1440 Route dust frames register before and after the route commits.
+  PASS  390 Route dust frames register before and after the route commits.
+
+Direct load and refresh, the product dialog, navigation, reduced motion, the
+unchanged hero shader sources, and the updated history test passed in the full suite.

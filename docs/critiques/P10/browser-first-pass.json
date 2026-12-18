@@ -1,0 +1,78 @@
+[
+  {
+    "name": "firefox-static-shader",
+    "engine": "firefox",
+    "version": "159.0",
+    "renderErrors": [],
+    "webgl2": true,
+    "painted": true,
+    "fallback": false,
+    "floatColorBuffer": false,
+    "highp": 23,
+    "dust": false,
+    "result": "pass"
+  },
+  {
+    "name": "webkit-static-shader",
+    "engine": "webkit",
+    "browserOpened": true,
+    "result": "failed",
+    "reason": "browser.newPage: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /Users/sangeethps/Library/Caches/ms-playwright/webkit-2388/pw_run.sh --inspector-pipe --headless --no-startup-window\n<launched> pid=6740\n[pid=6740][err] /Users/sangeethps/Library/Caches/ms-playwright/webkit-2388/pw_run.sh: line 7:  6747 Segmentation fault: 11  DYLD_FRAMEWORK_PATH=\"$DYLIB_PATH\" DYLD_LIBRARY_PATH=\"$DYLIB_PATH\" \"$PLAYWRIGHT\" \"$@\""
+  },
+  {
+    "name": "chromium-static-shader",
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "renderErrors": [],
+    "webgl2": true,
+    "painted": true,
+    "fallback": false,
+    "floatColorBuffer": false,
+    "highp": 23,
+    "dust": false,
+    "result": "pass"
+  },
+  {
+    "name": "no-js-320",
+    "engine": "chromium",
+    "browserOpened": true,
+    "result": "failed",
+    "reason": "Expected values to be strictly equal:\n\n355 !== 320\n"
+  },
+  {
+    "name": "no-js-2560",
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "renderErrors": [],
+    "width": 2560,
+    "layoutWidth": 2560,
+    "fallback": true,
+    "image": true,
+    "calibration": "none",
+    "result": "pass"
+  },
+  {
+    "name": "webgl-disabled",
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "renderErrors": [],
+    "ready": false,
+    "dust": false,
+    "fallback": true,
+    "grain": true,
+    "result": "pass"
+  },
+  {
+    "name": "contrast-and-semantics",
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "renderErrors": [],
+    "passes": 26,
+    "incomplete": [
+      "color-contrast",
+      "link-in-text-block"
+    ],
+    "violations": [],
+    "result": "pass"
+  }
+]

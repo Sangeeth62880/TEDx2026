@@ -1,0 +1,74 @@
+[
+  {
+    "label": "1440 response contains no raw TODO",
+    "ok": true
+  },
+  {
+    "label": "1440 hero shows DATE TBA",
+    "ok": true
+  },
+  {
+    "label": "1440 2024 gallery has four photos",
+    "ok": true
+  },
+  {
+    "label": "1440 2024 contact sheet has six speakers",
+    "ok": true
+  },
+  {
+    "label": "1440 ANOMALY has a separate TBA frame",
+    "ok": true
+  },
+  {
+    "label": "1440 lineup is redacted",
+    "ok": true
+  },
+  {
+    "label": "1440 atlas includes the 28 real portraits",
+    "ok": true
+  },
+  {
+    "label": "1440 viewport has no horizontal overflow",
+    "ok": true
+  },
+  {
+    "label": "1440 served local photos without HTTP errors",
+    "ok": true
+  },
+  {
+    "label": "390 response contains no raw TODO",
+    "ok": true
+  },
+  {
+    "label": "390 hero shows DATE TBA",
+    "ok": true
+  },
+  {
+    "label": "390 2024 gallery has four photos",
+    "ok": true
+  },
+  {
+    "label": "390 2024 contact sheet has six speakers",
+    "ok": true
+  },
+  {
+    "label": "390 ANOMALY has a separate TBA frame",
+    "ok": true
+  },
+  {
+    "label": "390 lineup is redacted",
+    "ok": true
+  },
+  {
+    "label": "390 atlas includes the 28 real portraits",
+    "ok": true
+  },
+  {
+    "label": "390 viewport has no horizontal overflow",
+    "ok": true
+  },
+  {
+    "label": "390 served local photos without HTTP errors",
+    "ok": true
+  }
+]

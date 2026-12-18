@@ -1,0 +1,317 @@
+.page {
+  min-block-size: 100svh;
+  padding: var(--masthead-height) var(--gutter) var(--gutter);
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+}
+
+.subject {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-block-size: 31rem;
+  border: 1px solid var(--hair);
+}
+
+.eyebrow {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  padding: var(--space-5) var(--space-6);
+  color: var(--muted);
+}
+
+.eyebrow span:first-child { color: var(--ink); }
+.eyebrow span + span::before {
+  content: "•";
+  padding-inline: var(--space-3);
+}
+
+.plane {
+  position: absolute;
+  pointer-events: none;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  inline-size: 55%;
+  block-size: 88%;
+}
+
+.fallback { position: absolute; inset: 0; overflow: hidden; }
+.fallback > div { height: 100%; }
+.fallback img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
+.fallback::after {
+  content: ""; position: absolute; inset: 0; opacity: .20;
+  background-image: url("/hero-2026/grain.png");
+}
+body:has(canvas[data-hero-painted]) .fallback,
+body:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"])) .fallback { visibility: hidden; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.canvas[hidden] { display: none; }
+
+.debug { min-block-size: 100svh; }
+
+.registration {
+  padding: 0 var(--space-6) var(--space-6);
+}
+
+.title {
+  inline-size: max-content;
+  --title-room: calc(100vw - 2 * (var(--gutter) + var(--space-6)) - 2px);
+  font-size: min(var(--type-hero), 15.65vw, calc(var(--title-room) / 5.65));
+  white-space: nowrap;
+}
+
+.glyph { position: relative; display: inline-block; }
+body:has(canvas[data-hero-lettering]) .title { color: transparent; }
+.title::selection, .glyph::selection { color: transparent; background: rgb(224 45 45 / .28); }
+body:not(:has(canvas[data-hero-lettering])) .glyph::selection { color: var(--ink); }
+
+.frameInstruments, .subject::after { position: absolute; inset: -1px; pointer-events: none; z-index: 3; }
+body:has(canvas[data-hero-background]) .subject { border-color: transparent; }
+body:has(canvas[data-hero-background]) .subject::after { content: ""; border: 1px solid var(--hair); }
+.subject [data-field-seam-label] {
+  position: absolute;
+  z-index: 3;
+  top: 68px;
+  left: clamp(9px, calc(var(--field-lead) + 7px), calc(100% - 145px));
+  color: var(--ink);
+  font-size: 10px;
+  opacity: .5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.subject [data-field-seam-label][data-field-from-right] {
+  left: clamp(9px, calc(var(--field-lead) - 143px), calc(100% - 145px));
+}
+.frameInstruments { display: none; color: var(--ink); }
+body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameInstruments { display: block; }
+.ticksTop, .ticksRight { position: absolute; opacity: .08; }
+.ticksTop {
+  inset: 0 0 auto;
+  height: 7px;
+  background:
+    repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 200px),
+    repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 40px) top / 100% 4px no-repeat;
+}
+.ticksRight {
+  inset: 0 0 0 auto;
+  width: 7px;
+  background:
+    repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 200px),
+    repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 40px) right / 4px 100% no-repeat;
+}
+.frameCross { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%); opacity: .35; }
+.frameCross::before, .frameCross::after { content: ""; position: absolute; background: currentColor; }
+.frameCross::before { inset: 4px 0; }
+.frameCross::after { inset: 0 4px; }
+.frameCross:nth-of-type(2) { left: 100%; }
+.frameCross:nth-of-type(3) { top: 100%; }
+.frameCross:nth-of-type(4) { top: 100%; left: 100%; }
+.frameLabel { position: absolute; right: 10px; top: clamp(46px, 14%, 110px); writing-mode: vertical-rl; opacity: .24; font-size: 9px; }
+body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
+
+.explore {
+  inline-size: fit-content;
+  position: relative;
+  z-index: 3;
+  margin-block-start: var(--space-2);
+}
+
+.continuation {
+  position: relative;
+  z-index: 3;
+  padding-inline: var(--gutter);
+}
+
+.about, .anchor {
+  border-block-start: 1px solid var(--hair);
+  padding-block: var(--space-12);
+}
+
+.about {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0,1fr));
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1.5rem, 4vw, 4.5rem) 1rem;
+  align-items: center;
+  padding-block-end: max(5rem, 9vh);
+}
+.about h2 { grid-column: 1 / -1; align-self: start; }
+.statement {
+  grid-column: 1 / 9;
+  grid-row: 2;
+  max-width: 21ch;
+  font-size: clamp(2rem, 3.87vw, 4.9rem);
+  line-height: 1.105;
+  text-wrap: pretty;
+}
+.baselineField {
+  grid-column: 8 / -1;
+  grid-row: 2;
+  align-self: center;
+  justify-self: stretch;
+  position: relative;
+  height: clamp(14rem, 28vw, 30rem);
+  margin-inline-start: clamp(1rem, 2vw, 2rem);
+  border-block: 1px solid var(--hair);
+}
+.anomalyTarget {
+  position: absolute;
+  left: var(--cross-x);
+  top: var(--cross-y);
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 0;
+}
+.anomalyTarget button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--red);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.anomalyTarget button > span { visibility: hidden; }
+.anomalyLabel {
+  position: absolute;
+  inset: 13px 0 auto auto;
+  pointer-events: none;
+  color: var(--ink);
+  background: var(--bg);
+  white-space: nowrap;
+  padding: .3rem .45rem;
+  font-size: .6875rem;
+  border-inline-start: 1px solid var(--red);
+}
+.facts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 1rem clamp(1.5rem, 3vw, 4rem);
+  justify-content: space-between;
+  margin: 0;
+  padding: .95rem 0 0;
+  list-style: none;
+  text-transform: none;
+  border-block-start: 1px solid var(--hair);
+  color: var(--muted);
+  font-size: .6875rem;
+}
+.staticDesktop, .staticMobile { display: none; }
+.staticDesktop, .staticMobile {
+  position: absolute; inset: 0; width: 100%; height: 100%; color: var(--muted); opacity: .6; pointer-events: none;
+}
+@media (max-width: 47.99rem) {
+  .about { grid-template-rows: auto auto 1fr auto; gap: 1.75rem 0; padding-block: 2.75rem 4rem; }
+  .statement { grid-column: 1 / -1; font-size: clamp(1.625rem, 7.05vw, 3.2rem); max-width: 24ch; }
+  .baselineField { grid-column: 1 / -1; grid-row: 3; margin-inline-start: 0; height: clamp(10.5rem, 47vw, 14rem); }
+  .facts { flex-wrap: wrap; justify-content: flex-start; row-gap: .55rem; }
+  .anomalyTarget { left: var(--cross-x-mobile); top: var(--cross-y-mobile); }
+  .anomalyTarget button { width: 44px; height: 44px; }
+  .anomalyLabel { inset: 16px 0 auto auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anomalyTarget button > span { visibility: visible; }
+  .staticDesktop { display: block; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 47.99rem) {
+  .staticDesktop { display: none; }
+  .staticMobile { display: block; }
+}
+body:not(:has(canvas[data-hero-ready])) .anomalyTarget button > span { visibility: visible; }
+@media (min-width: 48rem) {
+  body:not(:has(canvas[data-hero-ready])) .staticDesktop { display: block; }
+}
+@media (max-width: 47.99rem) {
+  body:not(:has(canvas[data-hero-ready])) .staticMobile { display: block; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .subject[data-erosion] { overflow: clip; }
+  body:not(:has(canvas[data-hero-lettering])) .subject[data-erosion] .title {
+    opacity: clamp(0,calc(1.24 - var(--erosion) * 1.7),1);
+  }
+}
+
+.anchor {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 18svh;
+}
+
+@media (max-width: 47.99rem) {
+  .page { padding-block-end: var(--space-5); }
+  .subject { min-block-size: 26rem; }
+  .eyebrow { font-size: .625rem; padding: var(--space-4); }
+  .eyebrow span + span::before { padding-inline: var(--space-2); }
+  .plane { inset-inline-end: 4%; inline-size: 92%; block-size: 55%; }
+  .registration { padding: 0 var(--space-3) var(--space-4); }
+  .title {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-end: 51%;
+    --title-room: calc(100vw - 2 * (var(--gutter) + var(--space-3)) - 2px);
+    font-size: min(14.75vw, calc(var(--title-room) / 5.65));
+  }
+  .explore { margin-block-start: var(--space-3); }
+}
+
+body:has(:global(.calibration)) .page .eyebrow,
+body:has(:global(.calibration)) .page .title,
+body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
+@media (scripting: none) {
+  :global(html):has(:global(.calibration)) { overflow: auto; }
+  :global(.calibration) { display: none; }
+  body:has(:global(.calibration)) .page { --entry: 1; }
+}
+
+.merchChip {
+  position: fixed;
+  z-index: 12;
+  right: var(--gutter);
+  bottom: max(2.65rem, env(safe-area-inset-bottom));
+  padding: .55rem .72rem;
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: .7rem;
+}
+.merchChip > span { position: absolute; inset: 0; pointer-events: none; color: var(--muted); }
+.merchChip:is(:hover, :focus-visible) > span { color: var(--red); }
+@media (max-width: 47.99rem) {
+  .merchChip { bottom: max(1.15rem, env(safe-area-inset-bottom)); }
+}
+.merchChip > span > span { position: absolute; width: 5px; height: 5px; border: solid currentColor; border-width: 0; }
+.merchChip > span > span:nth-child(1) { inset: 0 auto auto 0; border-width: 1px 0 0 1px; }
+.merchChip > span > span:nth-child(2) { inset: 0 0 auto auto; border-width: 1px 1px 0 0; }
+.merchChip > span > span:nth-child(3) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
+.merchChip > span > span:nth-child(4) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
+:global(html[data-loading]) .merchChip { visibility: hidden; pointer-events: none; }
+
+.canvas[data-merch-dust] { z-index: 3; }
+.canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
+:global(html[data-footer-visible]) .merchChip { visibility: hidden; }
+
+.anomalyTarget button[aria-pressed="true"] > span { visibility: visible; }

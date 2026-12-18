@@ -1,0 +1,58 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { AnomalyMark } from "./AnomalyMark";
+import { content, siteCopy } from "@/content/content";
+import { anomalyCell, lattice, latticeGrid } from "@/gl/targets";
+import { Journey } from "./Journey";
+import { Hud } from "./global/Hud";
+import { WordScrub } from "./global/TextEffects";
+import styles from "../../app/foundation.module.css";
+
+function anomalyPosition(mobile: boolean) {
+  const { cols, rows } = latticeGrid(mobile);
+  const { col, row, offset } = anomalyCell(cols, rows);
+  return {
+    [mobile ? "--cross-x-mobile" : "--cross-x"]: `calc(${(col + .5) / cols * 100}% + ${offset}px)`,
+    [mobile ? "--cross-y-mobile" : "--cross-y"]: `calc(${(row + .5) / rows * 100}% + ${offset}px)`,
+  } as CSSProperties;
+}
+
+function StaticLattice({ mobile }: { mobile: boolean }) {
+  const { cols, rows } = latticeGrid(mobile);
+  const { col, row } = anomalyCell(cols, rows);
+  const width = mobile ? 350 : 500;
+  const height = mobile ? 220 : 315;
+  const points = lattice(cols, rows, { width, height }, "centers");
+  let path = "";
+  for (let i = 0; i < points.length / 3; i++) {
+    if (i === row * cols + col) continue;
+    const x = points[i * 3] + width / 2, y = points[i * 3 + 1] + height / 2;
+    path += `M${x - 2.5},${y}h5M${x},${y - 2.5}v5`;
+  }
+  return <svg aria-hidden="true" className={mobile ? styles.staticMobile : styles.staticDesktop} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+    <path d={path} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" />
+  </svg>;
+}
+
+export function About() {
+  return <>
+    <section id="about" className={styles.about} tabIndex={-1} aria-labelledby="about-heading" data-hud-index="02" data-hud-name={siteCopy.baselineName} data-hud-reveal>
+      <h2 id="about-heading" className="label">{siteCopy.baseline}</h2>
+      <WordScrub className={`display ${styles.statement}`} text={content.about.statement} steppedExit />
+      <div id="baseline-field" className={styles.baselineField}
+        style={{ ...anomalyPosition(false), ...anomalyPosition(true) }}>
+        <StaticLattice mobile={false} />
+        <StaticLattice mobile />
+        <div className={styles.anomalyTarget}>
+          <AnomalyMark mark="about" label={siteCopy.baselineAnomaly} labelClass={styles.anomalyLabel} />
+        </div>
+      </div>
+      <ul className={`label ${styles.facts}`}>
+        {siteCopy.aboutFacts.map(fact => <li key={fact}>{fact}</li>)}
+      </ul>
+    </section>
+    <Journey />
+    <Hud firstSection={{ index: "01", name: siteCopy.subject }} />
+  </>;
+}

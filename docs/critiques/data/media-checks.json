@@ -1,0 +1,19 @@
+{
+  "originals": 55,
+  "renditions": 330,
+  "previews": 55,
+  "widths": [
+    640,
+    1280,
+    2000
+  ],
+  "formats": [
+    "avif",
+    "webp"
+  ],
+  "builtHtml": [
+    "_global-error.html",
+    "_not-found.html",
+    "index.html"
+  ]
+}

@@ -1,0 +1,178 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { prefersReducedMotion, settleAnomaly } from "./motion";
+import { connectPerformance, renderStats } from "./performance";
+import { connectObserver } from "./observer";
+
+gsap.registerPlugin(ScrollTrigger);
+
+let queued = new Set<(now: number) => void>();
+let running = new Set<(now: number) => void>();
+function flushFrames() {
+  const batch = running;
+  running = queued;
+  queued = batch;
+  const now = performance.now();
+  running.forEach(callback => callback(now));
+  running.clear();
+}
+
+export function nextFrame(callback: (now: number) => void) {
+  queued.add(callback);
+  return () => { queued.delete(callback); running.delete(callback); };
+}
+
+const idle = { y: 0, progress: 0, velocity: 0 };
+let snapshot = idle;
+let scrollLocks = 0;
+let previousOverflow = "";
+let lenis: Lenis | undefined;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+function setScroll(y: number, progress: number, velocity: number) {
+  const next = Math.abs(velocity) < 0.1 ? 0 : velocity;
+  if (y === snapshot.y && progress === snapshot.progress && next === snapshot.velocity) return;
+  snapshot = { y, progress, velocity: next };
+  listeners.forEach((listener) => listener());
+}
+
+export const getScrollSnapshot = () => snapshot;
+
+export function useScrollVelocity() {
+  return useSyncExternalStore(subscribe, () => snapshot.velocity, () => 0);
+}
+
+export function connectGlobalMotion() {
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reportTriggers = (event: Event) => {
+    const report = (event as CustomEvent<(triggers: { id: string; pin: boolean }[]) => void>).detail;
+    if (typeof report === "function") report(ScrollTrigger.getAll().map(({ trigger, pin }) => ({ id: trigger?.id ?? "", pin: Boolean(pin) })));
+  };
+  const perfDebug = new URLSearchParams(location.search).has("perf");
+  if (perfDebug) window.addEventListener("perf:scroll-triggers", reportTriggers);
+  const pointer = connectObserver();
+  const perf = connectPerformance();
+  gsap.ticker.lagSmoothing(0);
+  ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: "resize" });
+  let disposed = false;
+  const critical = document.querySelectorAll<HTMLImageElement>('#hero picture img, [data-site-header] img');
+  void Promise.all([document.fonts.ready, ...Array.from(critical, image => image.decode().catch(() => {}))])
+    .then(() => { if (!disposed) ScrollTrigger.refresh(); });
+  let reduced = preference.matches;
+  const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
+  lenis = scroller;
+  if (scrollLocks) scroller.stop();
+
+  let lastY = scroller.scroll;
+  const unlisten = scroller.on("scroll", () => ScrollTrigger.update());
+  const resize = () => scroller.resize();
+  ScrollTrigger.addEventListener("refreshInit", resize);
+
+  const frame = (time: number, deltaMs: number) => {
+    perf.frame(time * 1000, deltaMs);
+    renderStats.calls = renderStats.triangles = renderStats.particles = 0;
+    scroller.raf(time * 1000);
+    pointer.update(deltaMs);
+    const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
+    const dt = Math.max(deltaMs, 1);
+    const raw = (y - lastY) * 1000 / dt;
+    const alpha = 1 - Math.exp(-dt / 90);
+    const speed = reduced ? 0 : snapshot.velocity + (raw - snapshot.velocity) * alpha;
+    lastY = y;
+    const progress = scroller.limit > 0 ? gsap.utils.clamp(0, 1, y / scroller.limit) : 0;
+    setScroll(y, progress, speed);
+  };
+
+  function changePreference() {
+    reduced = preference.matches;
+    if (reduced) {
+      scroller.scrollTo(scroller.actualScroll, { immediate: true, force: true });
+      settleAnomaly();
+    }
+    scroller.options.smoothWheel = !reduced;
+  }
+
+  function visibility() { if (document.hidden) gsap.ticker.sleep(); else gsap.ticker.wake(); }
+  preference.addEventListener("change", changePreference);
+  document.addEventListener("visibilitychange", visibility);
+  gsap.ticker.add(frame, false, true);
+  gsap.ticker.add(flushFrames);
+
+  return () => {
+    disposed = true;
+    if (perfDebug) window.removeEventListener("perf:scroll-triggers", reportTriggers);
+    perf.destroy();
+    gsap.ticker.remove(frame);
+    gsap.ticker.remove(flushFrames);
+    ScrollTrigger.removeEventListener("refreshInit", resize);
+    preference.removeEventListener("change", changePreference);
+    document.removeEventListener("visibilitychange", visibility);
+    unlisten();
+    scroller.destroy();
+    pointer.destroy();
+    settleAnomaly();
+    if (lenis === scroller) lenis = undefined;
+    setScroll(0, 0, 0);
+  };
+}
+
+export function navigationEase(t: number) {
+  if (t <= 0 || t >= 1) return t;
+  // Solve x on the cubic Bézier before reading its y coordinate.
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 16; i++) {
+    const u = (lo + hi) / 2, v = 1 - u;
+    const x = 3 * v * v * u * .76 + 3 * v * u * u * .24 + u ** 3;
+    if (x < t) lo = u; else hi = u;
+  }
+  const u = (lo + hi) / 2;
+  return u * u * (3 - 2 * u);
+}
+
+export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
+  const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
+  if (!lenis || prefersReducedMotion()) {
+    if (motion?.toTop) window.scrollTo({ top: 0, behavior: "instant" });
+    else element.scrollIntoView({ behavior: "instant" });
+    arrive();
+    return;
+  }
+  lenis.scrollTo(motion?.toTop ? 0 : element, {
+    ...(motion ?? { duration: 1.4, easing: navigationEase }),
+    onComplete: arrive,
+  });
+}
+
+export function lockScroll() {
+  const root = document.documentElement;
+  if (scrollLocks++ === 0) {
+    previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    lenis?.stop();
+  }
+  let locked = true;
+  return () => {
+    if (!locked) return;
+    locked = false;
+    if (--scrollLocks === 0) {
+      root.style.overflow = previousOverflow;
+      lenis?.start();
+    }
+  };
+}
+
+export function resetRouteScroll(section?: HTMLElement) {
+  lenis?.resize();
+  if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
+  else window.scrollTo({ top: 0, behavior: "instant" });
+  ScrollTrigger.refresh();
+}

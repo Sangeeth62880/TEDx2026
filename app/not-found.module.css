@@ -1,0 +1,4 @@
+.missing { min-height: 100svh; display: grid; align-content: center; padding: var(--gutter); }
+.missing h1 { font-size: clamp(2.5rem,10vw,12rem); line-height: .9; }
+.lattice { height: clamp(10rem,38vh,28rem); margin-block: 2rem 1rem; border-block: 1px solid var(--hair); color: var(--muted); }
+.lattice svg { display: block; width: 100%; height: 100%; }

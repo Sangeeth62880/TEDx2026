@@ -1,0 +1,553 @@
+.section {
+  position: relative;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: clamp(3rem, 7vh, 5.5rem) var(--gutter) 0;
+  background: #000000;
+  color: #ffffff;
+  border-top: 1px solid var(--hair);
+  overflow-x: clip;
+  --voices-display: "Orbitron", var(--font-unbounded), var(--font-display), sans-serif;
+  --voices-clash: "Clash Display", var(--font-body), sans-serif;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 56%, rgba(235, 0, 40, 0.2) 0%, rgba(183, 28, 28, 0.08) 42%, transparent 74%);
+}
+
+.watermarkLayer {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.watermarkStrip {
+  display: flex;
+  white-space: nowrap;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-top: clamp(1.5rem, 3.2vh, 2.75rem);
+  font-family: var(--voices-display);
+  font-weight: 900;
+  font-size: clamp(3rem, 8.8vw, 8rem);
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.05);
+}
+
+.inner {
+  position: relative;
+  z-index: 2;
+  max-width: 78rem;
+  margin-inline: auto;
+}
+
+.headingWrap {
+  display: flex;
+  justify-content: center;
+  padding-top: clamp(1.25rem, 3vh, 2.5rem);
+  margin-bottom: clamp(1.75rem, 4vh, 3rem);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--voices-display);
+  font-weight: 600;
+  font-size: clamp(2.1rem, 4.4vw, 3.75rem);
+  line-height: 1.05;
+  white-space: nowrap;
+  text-align: center;
+  color: #ffffff;
+  will-change: transform, clip-path;
+}
+
+.headingAccent {
+  color: #eb0028;
+}
+
+.subHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.subTitles {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.subjectsTag {
+  font-size: 0.6875rem;
+  color: var(--muted);
+}
+
+.subHeading {
+  margin: 0;
+  font-family: var(--voices-clash);
+  font-weight: 600;
+  font-size: clamp(0.875rem, 1.3vw, 1.125rem);
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.arrowButton {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #eb0028;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arrowButton svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.arrowButton:hover {
+  background: #b71c1c;
+  transform: scale(1.1);
+}
+
+.arrowButton[data-direction="next"]:hover svg {
+  transform: translateX(2px);
+}
+
+.arrowButton[data-direction="prev"]:hover svg {
+  transform: translateX(-2px);
+}
+
+.arrowButton:active {
+  transform: scale(0.98);
+}
+
+.arrowButton:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.carouselStage {
+  position: relative;
+  height: 31.25rem;
+  margin-top: clamp(1rem, 2.5vh, 1.75rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.stageList {
+  position: relative;
+  width: 100%;
+  height: 25.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cardSlot {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 15rem;
+  height: 24.375rem;
+  transform:
+    translate3d(
+      calc(-50% + var(--offset, 0) * 238px),
+      calc(-50% + var(--abs, 0) * var(--abs, 0) * 18px),
+      0
+    )
+    rotate(calc(var(--offset, 0) * 4.5deg))
+    scale(calc(1 - var(--abs, 0) * 0.055));
+  opacity: var(--slot-opacity, 1);
+  filter: brightness(var(--slot-brightness, 1));
+  will-change: transform, opacity;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardSlot:not([data-offstage="true"]):hover {
+    opacity: 1 !important;
+    filter: brightness(1.06) !important;
+    z-index: 150 !important;
+  }
+
+  .cardSlot:not([data-offstage="true"]):hover .card {
+    transform: translate3d(0, -14px, 0) scale(1.035);
+  }
+}
+
+.cardSlot[data-offstage="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  perspective: 1000px;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cardTilt {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+.card:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.cardInner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card.flipped .cardInner {
+  transform: rotateY(180deg);
+}
+
+.cardFront,
+.cardBack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #050505;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.72);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.cardBack {
+  transform: rotateY(180deg);
+  padding: 1.35rem 1.05rem 1.1rem;
+  align-items: stretch;
+}
+
+.cardTopBar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: #e62b1e;
+  z-index: 2;
+}
+
+.photoBox {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #0d0d0f;
+  overflow: hidden;
+}
+
+.photoBox picture,
+.photoBox img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.photoScrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 38%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.92) 0%, transparent 100%);
+}
+
+.infoBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0.95rem 1rem;
+  background: #050505;
+  flex-shrink: 0;
+}
+
+.accentDash {
+  display: block;
+  width: 1.75rem;
+  height: 2px;
+  background: #e62b1e;
+  margin-left: auto;
+  margin-bottom: 0.5rem;
+}
+
+.speakerName {
+  display: block;
+  font-family: var(--voices-clash);
+  font-weight: 500;
+  font-size: 1.125rem;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  color: #e62b1e;
+  margin-bottom: 0.25rem;
+}
+
+.speakerRole {
+  display: block;
+  font-family: var(--voices-clash);
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  opacity: 0.8;
+}
+
+.backHeader {
+  display: flex;
+  flex-direction: column;
+}
+
+.backTitle {
+  display: block;
+  font-family: var(--voices-clash);
+  font-weight: 500;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  color: #e62b1e;
+  text-align: center;
+  margin-top: 0.35rem;
+  margin-bottom: 0.85rem;
+}
+
+.backRule {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: 0.9rem;
+  flex-shrink: 0;
+}
+
+.backBio {
+  display: block;
+  font-family: var(--voices-clash);
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1.625;
+  letter-spacing: 0.04em;
+  color: #99a1af;
+  text-align: center;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.backBio::-webkit-scrollbar {
+  display: none;
+}
+
+.dots {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.dot {
+  width: 1rem;
+  height: 0.375rem;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.dot:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.dotActive,
+.dotActive:hover {
+  width: 2rem;
+  background: #e62b1e;
+}
+
+.marqueeWrap {
+  position: relative;
+  z-index: 2;
+  margin: clamp(1.5rem, 3.5vh, 2.5rem) calc(-1 * var(--gutter)) 0;
+  padding-block: 1.15rem clamp(2.5rem, 5.5vh, 4rem);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  user-select: none;
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  font-family: var(--voices-clash);
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: #ffffff;
+  animation: speakers-marquee 26s linear infinite;
+}
+
+.marqueeGroup {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.marqueePhrase {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.marqueeRed,
+.marqueeSep {
+  color: #eb0028;
+}
+
+.marqueeRed {
+  font-weight: 700;
+}
+
+.marqueeX {
+  color: #eb0028;
+  font-weight: 700;
+  font-size: 0.8em;
+  position: relative;
+  top: -0.3em;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes speakers-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (min-width: 40rem) {
+  .arrowButton {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .marqueeTrack {
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .carouselStage {
+    height: 27.5rem;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .carouselStage:active {
+    cursor: grabbing;
+  }
+
+  .stageList {
+    height: 25rem;
+  }
+
+  .cardSlot {
+    top: 50%;
+    width: 15rem;
+    height: 25rem;
+    transform:
+      translate3d(calc(-50% + var(--offset, 0) * 265px), -50%, 0)
+      rotate(calc(var(--offset, 0) * 3deg))
+      scale(calc(1 - min(var(--abs, 0), 1) * 0.08));
+    opacity: calc(max(0, 1 - var(--abs, 0) * 1.15));
+    filter: none;
+    pointer-events: none;
+  }
+
+  .cardSlot[data-active="true"] {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardInner,
+  .arrowButton,
+  .arrowButton svg,
+  .dot {
+    transition-duration: 0s;
+  }
+
+  .cardTilt {
+    transform: none;
+  }
+
+  .marqueeTrack {
+    animation: none;
+  }
+}

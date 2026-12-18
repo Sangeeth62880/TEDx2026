@@ -1,0 +1,45 @@
+{
+  "coveragePercent": 31.737109375,
+  "comparisons": {
+    "t0": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "t1": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "t2": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "t4": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "pointer-left": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "pointer-middle": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    },
+    "pointer-right": {
+      "ssim": 1,
+      "changedPixels": 0,
+      "maxChannelDelta": 0
+    }
+  },
+  "liveAnimationPercent": 18.814453125,
+  "pointerLeftRoiPercent": 16.683049581252703,
+  "pointerRightRoiPercent": 23.764400581921127,
+  "dissolveDropPercent": 68.10589929474318,
+  "revealZeroTransparent": true
+}

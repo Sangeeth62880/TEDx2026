@@ -1,0 +1,48 @@
+
+> tedxcusat@0.1.0 verify
+> npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots --workers=1 --project=390 --grep observer steadies
+
+
+> tedxcusat@0.1.0 build
+> next build
+
+⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 221ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 410ms
+  Running TypeScript ...
+  Finished TypeScript in 5.2s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/6) ...
+  Generating static pages using 7 workers (1/6)
+  Generating static pages using 7 workers (2/6)
+  Generating static pages using 7 workers (4/6)
+✓ Generating static pages using 7 workers (6/6) in 600ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /lab/global
+├ ○ /lab/tokens
+└ ○ /lab/type
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:90575) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:90577) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [390] › scripts/about.spec.ts:61:1 › observer steadies nearby crosses and discovers the displaced mark (3.8s)
+
+  1 passed (7.7s)

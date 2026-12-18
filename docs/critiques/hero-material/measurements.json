@@ -1,0 +1,918 @@
+{
+  "desktop": {
+    "before": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 4  long tasks 3\n0 particles  DPR 1.00\n3 draws  6 triangles  MID\noverlay 0.007 ms/frame",
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 5  long tasks 3\n0 particles  DPR 1.00\n3 draws  6 triangles  MID\noverlay 0.007 ms/frame",
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 5  long tasks 3\n0 particles  DPR 1.00\n3 draws  6 triangles  MID\noverlay 0.006 ms/frame",
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 5  long tasks 3\n0 particles  DPR 1.00\n3 draws  6 triangles  MID\noverlay 0.006 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgb(237, 236, 231)",
+      "selection": "AAAAAAAANNNNNNNNOOOOOOOOMMMMMMMMAAAAAAAALLLLLLLLYYYYYYYY",
+      "font": "display",
+      "variation": true,
+      "dpr": 1,
+      "canvas": 1440
+    },
+    "after": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 10  long tasks 3\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.010 ms/frame",
+        "p50 17.0 ms  p95 23.0 ms\n>20 ms / 5s 13  long tasks 3\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.010 ms/frame",
+        "p50 17.0 ms  p95 23.0 ms\n>20 ms / 5s 13  long tasks 3\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.009 ms/frame",
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 11  long tasks 3\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.009 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440,
+      "events": [
+        [
+          16776,
+          "slice"
+        ],
+        [
+          16992.200000047684,
+          null
+        ],
+        [
+          23041.800000190735,
+          "shedding"
+        ],
+        [
+          25611.10000014305,
+          null
+        ],
+        [
+          31792,
+          "slice"
+        ],
+        [
+          31925.200000047684,
+          null
+        ],
+        [
+          40003.40000009537,
+          "scan"
+        ],
+        [
+          41195,
+          null
+        ]
+      ]
+    },
+    "firstPass": [
+      "p50 17.0 ms  p95 19.0 ms\n>20 ms / 5s 10  long tasks 3\n600 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.009 ms/frame",
+      "p50 17.0 ms  p95 22.0 ms\n>20 ms / 5s 11  long tasks 3\n600 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.010 ms/frame",
+      "p50 17.0 ms  p95 22.0 ms\n>20 ms / 5s 13  long tasks 3\n600 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.009 ms/frame",
+      "p50 17.0 ms  p95 21.0 ms\n>20 ms / 5s 13  long tasks 3\n600 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.008 ms/frame"
+    ]
+  },
+  "mobile": {
+    "before": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 17.0 ms\n>20 ms / 5s 1  long tasks 1\n0 particles  DPR 0.75\n0 draws  0 triangles  MID\noverlay 0.008 ms/frame"
+      ],
+      "heading": {
+        "x": 33,
+        "y": 386.859375,
+        "width": 315.953125,
+        "height": 51.609375
+      },
+      "plane": {
+        "x": 34.9375,
+        "y": 408.3125,
+        "width": 320.15625,
+        "height": 414.6875
+      },
+      "letters": [
+        {
+          "x": 33,
+          "y": 386.859375,
+          "width": 45.59375,
+          "height": 51.609375
+        },
+        {
+          "x": 78.59375,
+          "y": 386.859375,
+          "width": 48.96875,
+          "height": 51.609375
+        },
+        {
+          "x": 127.5625,
+          "y": 386.859375,
+          "width": 43.671875,
+          "height": 51.609375
+        },
+        {
+          "x": 171.234375,
+          "y": 386.859375,
+          "width": 56.625,
+          "height": 51.609375
+        },
+        {
+          "x": 227.859375,
+          "y": 386.859375,
+          "width": 45.59375,
+          "height": 51.609375
+        },
+        {
+          "x": 273.453125,
+          "y": 386.859375,
+          "width": 31.625,
+          "height": 51.609375
+        },
+        {
+          "x": 305.078125,
+          "y": 386.859375,
+          "width": 43.875,
+          "height": 51.609375
+        }
+      ],
+      "color": "rgb(237, 236, 231)",
+      "selection": "AAAAAAAANNNNNNNNOOOOOOOOMMMMMMMMAAAAAAAALLLLLLLLYYYYYYYY",
+      "font": "display",
+      "variation": true,
+      "dpr": 1,
+      "canvas": 292
+    },
+    "after": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 17.0 ms\n>20 ms / 5s 1  long tasks 1\n504 particles  DPR 1.00\n4 draws  6 triangles  MID\noverlay 0.010 ms/frame"
+      ],
+      "heading": {
+        "x": 33,
+        "y": 386.859375,
+        "width": 315.953125,
+        "height": 51.609375
+      },
+      "plane": {
+        "x": 34.9375,
+        "y": 408.3125,
+        "width": 320.15625,
+        "height": 414.6875
+      },
+      "letters": [
+        {
+          "x": 33,
+          "y": 386.859375,
+          "width": 45.59375,
+          "height": 51.609375
+        },
+        {
+          "x": 78.59375,
+          "y": 386.859375,
+          "width": 48.96875,
+          "height": 51.609375
+        },
+        {
+          "x": 127.5625,
+          "y": 386.859375,
+          "width": 43.671875,
+          "height": 51.609375
+        },
+        {
+          "x": 171.234375,
+          "y": 386.859375,
+          "width": 56.625,
+          "height": 51.609375
+        },
+        {
+          "x": 227.859375,
+          "y": 386.859375,
+          "width": 45.59375,
+          "height": 51.609375
+        },
+        {
+          "x": 273.453125,
+          "y": 386.859375,
+          "width": 31.625,
+          "height": 51.609375
+        },
+        {
+          "x": 305.078125,
+          "y": 386.859375,
+          "width": 43.875,
+          "height": 51.609375
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 390
+    }
+  },
+  "dpr2": {
+    "before": {
+      "errors": [],
+      "samples": [
+        "p50 18.0 ms  p95 242.0 ms\n>20 ms / 5s 13  long tasks 0\n0 particles  DPR 2.00\n0 draws  0 triangles  HIGH\noverlay 0.011 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgb(237, 236, 231)",
+      "selection": "AAAAAAAANNNNNNNNOOOOOOOOMMMMMMMMAAAAAAAALLLLLLLLYYYYYYYY",
+      "font": "display",
+      "variation": true,
+      "dpr": 2,
+      "canvas": 2880
+    },
+    "after": {
+      "errors": [],
+      "samples": [
+        "p50 22.0 ms  p95 2629.0 ms\n>20 ms / 5s 8  long tasks 4\n0 particles  DPR 2.00\n0 draws  0 triangles  HIGH\noverlay 0.029 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 2,
+      "canvas": 2880
+    }
+  },
+  "variants": {
+    "after-b": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 21.0 ms\n>20 ms / 5s 14  long tasks 3\n0 particles  DPR 1.00\n5 draws  10 triangles  MID\noverlay 0.018 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440
+    },
+    "after-off": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 10  long tasks 2\n0 particles  DPR 1.00\n5 draws  10 triangles  MID\noverlay 0.006 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440
+    },
+    "after-near": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 9  long tasks 3\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.009 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440
+    },
+    "after-far": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 8  long tasks 2\n504 particles  DPR 1.00\n6 draws  10 triangles  MID\noverlay 0.006 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 560.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": 173.40625,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 560.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 560.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 560.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 560.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 560.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 560.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440
+    },
+    "after-t1": {
+      "errors": [],
+      "samples": [
+        "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 11  long tasks 2\n30504 particles  DPR 1.00\n7 draws  10 triangles  MID\noverlay 0.010 ms/frame"
+      ],
+      "heading": {
+        "x": 73,
+        "y": 290.40625,
+        "width": 1241.640625,
+        "height": 202.8125
+      },
+      "plane": {
+        "x": 652.90625,
+        "y": -96.59375,
+        "width": 738.09375,
+        "height": 677.59375
+      },
+      "letters": [
+        {
+          "x": 73,
+          "y": 290.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 252.171875,
+          "y": 290.40625,
+          "width": 192.453125,
+          "height": 202.8125
+        },
+        {
+          "x": 444.625,
+          "y": 290.40625,
+          "width": 171.59375,
+          "height": 202.8125
+        },
+        {
+          "x": 616.21875,
+          "y": 290.40625,
+          "width": 222.546875,
+          "height": 202.8125
+        },
+        {
+          "x": 838.765625,
+          "y": 290.40625,
+          "width": 179.171875,
+          "height": 202.8125
+        },
+        {
+          "x": 1017.9375,
+          "y": 290.40625,
+          "width": 124.28125,
+          "height": 202.8125
+        },
+        {
+          "x": 1142.21875,
+          "y": 290.40625,
+          "width": 172.421875,
+          "height": 202.8125
+        }
+      ],
+      "color": "rgba(0, 0, 0, 0)",
+      "selection": "ANOMALY",
+      "font": "display",
+      "variation": true,
+      "face": [
+        [
+          "\"wdth\" 112",
+          "loaded"
+        ]
+      ],
+      "dpr": 1,
+      "canvas": 1440
+    }
+  },
+  "scheduledEvents": [
+    {
+      "kind": "slice",
+      "startMs": 16776,
+      "gapMs": null
+    },
+    {
+      "kind": "shedding",
+      "startMs": 23042,
+      "gapMs": 6266
+    },
+    {
+      "kind": "slice",
+      "startMs": 31792,
+      "gapMs": 8750
+    },
+    {
+      "kind": "scan",
+      "startMs": 40003,
+      "gapMs": 8211
+    }
+  ],
+  "visibleInkAtDpr2": [
+    {
+      "letter": "A",
+      "before": 56656,
+      "after": 53622,
+      "intersectionOverUnion": 0.9464
+    },
+    {
+      "letter": "N",
+      "before": 78252,
+      "after": 74009,
+      "intersectionOverUnion": 0.9457
+    },
+    {
+      "letter": "O",
+      "before": 60603,
+      "after": 57830,
+      "intersectionOverUnion": 0.9535
+    },
+    {
+      "letter": "M",
+      "before": 94473,
+      "after": 89123,
+      "intersectionOverUnion": 0.9429
+    },
+    {
+      "letter": "A",
+      "before": 16561,
+      "after": 15920,
+      "intersectionOverUnion": 0.9607
+    },
+    {
+      "letter": "L",
+      "before": 2548,
+      "after": 2442,
+      "intersectionOverUnion": 0.9576
+    },
+    {
+      "letter": "Y",
+      "before": 43843,
+      "after": 41598,
+      "intersectionOverUnion": 0.9483
+    }
+  ]
+}

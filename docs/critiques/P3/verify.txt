@@ -1,0 +1,130 @@
+
+> tedxcusat@0.1.0 verify
+> npm run build && tsc --noEmit && TEDX_PLAYWRIGHT_SERVER=production playwright test --grep-invert @shots
+
+
+> tedxcusat@0.1.0 build
+> next build
+
+⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.ts took 198ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 624ms
+  Running TypeScript ...
+  Finished TypeScript in 6.0s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/6) ...
+  Generating static pages using 7 workers (1/6)
+  Generating static pages using 7 workers (2/6)
+  Generating static pages using 7 workers (4/6)
+✓ Generating static pages using 7 workers (6/6) in 699ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /lab/global
+├ ○ /lab/tokens
+└ ○ /lab/type
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[WebServer] ⚠ You are running Next.js on an Apple Silicon Mac with Rosetta 2 translation, which may cause degraded performance. You may have accidentally installed an x86-64 version of Node.js.
+[WebServer] (node:87389) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 51 tests using 2 workers
+
+(node:87394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87393) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [1440] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (2.0s)
+  ✓   2 [1440] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst (3.8s)
+  ✓   3 [1440] › scripts/foundation.spec.ts:21:1 › type lab renders 24 combinations with supported width controls (3.7s)
+  ✓   5 [1440] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing (831ms)
+  ✓   6 [1440] › scripts/foundation.spec.ts:92:1 › event content is limited to the approved copy and TODO values (12ms)
+  ✓   7 [1440] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged (39ms)
+  ✓   4 [1440] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds (8.2s)
+  ✓   9 [1440] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (2.3s)
+  ✓  10 [1440] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger (3.8s)
+  ✓  11 [1440] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text (1.4s)
+  -  12 [1440] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label
+{
+  coveragePercent: 31.737109375,
+  comparisons: {
+    t0: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t1: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t2: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    t4: { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-left': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-middle': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 },
+    'pointer-right': { ssim: 1, changedPixels: 0, maxChannelDelta: 0 }
+  },
+  liveAnimationPercent: 18.59765625,
+  pointerLeftRoiPercent: 16.683049581252703,
+  pointerRightRoiPercent: 23.764400581921127,
+  dissolveDropPercent: 68.10589929474318,
+  revealZeroTransparent: true
+}
+  ✓   8 [1440] › scripts/shader.spec.ts:161:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks (13.1s)
+(node:87441) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  13 [1440] › scripts/shader.spec.ts:242:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it (8.1s)
+  ✓  15 [1440] › scripts/shader.spec.ts:289:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame (3.2s)
+(node:87468) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  16 [1920] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (2.5s)
+  ✓  14 [1440] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off (18.9s)
+  ✓  17 [1920] › scripts/foundation.spec.ts:21:1 › type lab renders 24 combinations with supported width controls (5.5s)
+  ✓  19 [1920] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing (651ms)
+  ✓  20 [1920] › scripts/foundation.spec.ts:92:1 › event content is limited to the approved copy and TODO values (16ms)
+  ✓  21 [1920] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst (2.4s)
+  ✓  22 [1920] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds (9.9s)
+  ✓  18 [1440] › scripts/loader.spec.ts:62:1 › Act 0 real-time budget and revisit (13.3s)
+  ✓  23 [1920] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (2.0s)
+  ✓  24 [1440] › scripts/loader.spec.ts:92:1 › reduced motion fades for 600ms without drawing dust (2.2s)
+  ✓  25 [1920] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger (1.9s)
+(node:87539) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  26 [1920] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text (687ms)
+  -  27 [1920] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label
+  -  28 [1920] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged
+  -  29 [1920] › scripts/shader.spec.ts:161:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks
+  -  30 [1920] › scripts/shader.spec.ts:242:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it
+  -  31 [1920] › scripts/shader.spec.ts:289:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame
+(node:87547) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:87548) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  33 [390] › scripts/foundation.spec.ts:4:1 › home serves the hero and its metadata with three local font preloads (2.0s)
+  ✓  34 [390] › scripts/foundation.spec.ts:21:1 › type lab renders 24 combinations with supported width controls (3.9s)
+  ✓  35 [390] › scripts/foundation.spec.ts:81:1 › token lab renders the palette, type scale and spacing (432ms)
+  ✓  36 [390] › scripts/foundation.spec.ts:92:1 › event content is limited to the approved copy and TODO values (8ms)
+  -  37 [390] › scripts/global.spec.ts:67:1 › primary erodes from both entry sides, reverses and dispatches one press burst
+  -  38 [390] › scripts/global.spec.ts:128:1 › link slices, nav scrambles and cursor locks the link and media bounds
+  ✓  39 [390] › scripts/global.spec.ts:204:1 › scroll tracks HUD frames and enters each text effect once (2.0s)
+  -  40 [390] › scripts/global.spec.ts:281:1 › Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigger
+  -  41 [390] › scripts/global.spec.ts:307:1 › keyboard focus is visible, and reduced motion retains static controls and text
+  ✓  42 [390] › scripts/global.spec.ts:336:1 › touch holds the last tap and shows only the mobile section label (873ms)
+  -  43 [390] › scripts/shader.spec.ts:155:3 › P2 hero shader › reference assets and shader sources are unchanged
+  -  44 [390] › scripts/shader.spec.ts:161:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks
+  -  45 [390] › scripts/shader.spec.ts:242:3 › P2 hero shader › ScrollTrigger scrubs the actual shader uniform and reduced motion holds it
+  -  46 [390] › scripts/shader.spec.ts:289:3 › P2 hero shader › the shared canvas occludes the last letters above the hero frame
+(node:87586) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  47 [390] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off (11.8s)
+  ✓  32 [1920] › scripts/loader.spec.ts:13:1 › Act 0 logo mask, figure formation and hand-off (30.4s)
+  ✓  48 [390] › scripts/loader.spec.ts:62:1 › Act 0 real-time budget and revisit (10.8s)
+  ✓  50 [390] › scripts/loader.spec.ts:92:1 › reduced motion fades for 600ms without drawing dust (1.3s)
+  ✓  49 [1920] › scripts/loader.spec.ts:62:1 › Act 0 real-time budget and revisit (12.6s)
+  ✓  51 [1920] › scripts/loader.spec.ts:92:1 › reduced motion fades for 600ms without drawing dust (1.7s)
+
+  14 skipped
+  37 passed (1.9m)

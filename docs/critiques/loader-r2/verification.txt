@@ -1,0 +1,34 @@
+npm run verify
+  ✓   17 [1440] › scripts/loader.spec.ts:37:1 › deterministic logo, figure and hero hand-off frames (10.3s)
+  ✓   19 [1440] › scripts/loader.spec.ts:125:1 › late critical assets extend black without shortening the master (3.0s)
+  ✓   20 [1440] › scripts/loader.spec.ts:150:1 › Skip settles before unlocking (2.4s)
+  ✓   25 [1440] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (2.5s)
+  ✓   22 [1440] › scripts/loader.spec.ts:171:1 › review modes hold and slow the master clock and L shows the active beat (5.2s)
+  ✓   28 [1440] › scripts/loader.spec.ts:190:1 › reduced motion fades for 1.2 seconds without drawing dust (1.7s)
+  ✓   38 [1440] › scripts/loader-r2.spec.ts:215:1 › client navigation never replays and real history restores safely (26.9s)
+  ✓   41 [1440] › scripts/loader-r2.spec.ts:302:1 › screencast flight coverage, colour and alignment (12.5s)
+  ✓   58 [1920] › scripts/loader.spec.ts:125:1 › late critical assets extend black without shortening the master (2.8s)
+  ✓   59 [1920] › scripts/loader.spec.ts:150:1 › Skip settles before unlocking (3.8s)
+  ✓   60 [1920] › scripts/loader.spec.ts:171:1 › review modes hold and slow the master clock and L shows the active beat (5.9s)
+  ✓   61 [1920] › scripts/loader.spec.ts:190:1 › reduced motion fades for 1.2 seconds without drawing dust (4.3s)
+  ✓   65 [1920] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (3.1s)
+  ✓   95 [390] › scripts/loader.spec.ts:37:1 › deterministic logo, figure and hero hand-off frames (3.7s)
+  ✓   96 [390] › scripts/loader.spec.ts:125:1 › late critical assets extend black without shortening the master (1.5s)
+  ✓   97 [390] › scripts/loader.spec.ts:150:1 › Skip settles before unlocking (1.4s)
+  ✓   98 [390] › scripts/loader.spec.ts:171:1 › review modes hold and slow the master clock and L shows the active beat (2.1s)
+  ✓  100 [390] › scripts/loader.spec.ts:190:1 › reduced motion fades for 1.2 seconds without drawing dust (977ms)
+  ✓  103 [390] › scripts/polish.spec.ts:41:1 › reduced motion keeps a static hero, live loader status and keyboard access (2.2s)
+  54 skipped
+  63 passed (3.3m)
+
+TEDX_LOADER_PROFILES=1 TEDX_PLAYWRIGHT_SERVER=production npx playwright test loader-r2.spec.ts --grep 'startup profiles' --project=1440 --workers=1
+  ✓  1 [1440] › scripts/loader-r2.spec.ts:153:1 › paint-by-paint startup profiles and real timing (1.0m)
+  1 passed (1.1m)
+
+TEDX_PLAYWRIGHT_SERVER=production npx playwright test loader-r2.spec.ts --grep 'screencast flight' --project=1440 --workers=1
+  ✓  1 [1440] › scripts/loader-r2.spec.ts:302:1 › screencast flight coverage, colour and alignment (17.6s)
+  1 passed (21.6s)
+
+Canonical shader.spec.ts golden comparison, Chromium against the existing local Next development server
+  ✓  1 [1440] › scripts/shader.spec.ts:166:3 › P2 hero shader › golden frames, animation, pointer and compositing hooks (6.8s)
+  1 passed (8.3s)

@@ -1,0 +1,5 @@
+p50 17.0 ms  p95 56.0 ms
+>20 ms / 5s 31  long tasks 3
+300 particles  DPR 1.00
+5 draws  4614 triangles  MID
+overlay 0.019 ms/frame

@@ -1,0 +1,26 @@
+{
+  "0": {
+    "requested": 0,
+    "stage": "before activation"
+  },
+  "150": {
+    "requested": 153,
+    "screenshotReturned": 1788,
+    "settled": true
+  },
+  "300": {
+    "requested": 302,
+    "screenshotReturned": 1256,
+    "settled": true
+  },
+  "500": {
+    "requested": 501,
+    "screenshotReturned": 1430,
+    "settled": true
+  },
+  "700": {
+    "requested": 703,
+    "screenshotReturned": 1499,
+    "settled": true
+  }
+}

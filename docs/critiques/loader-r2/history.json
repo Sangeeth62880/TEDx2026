@@ -1,0 +1,19 @@
+{
+  "persisted": false,
+  "frames": 110,
+  "pageBeforeHandoff": 0,
+  "cacheMisses": [
+    [
+      {
+        "type": "Circumstantial",
+        "reason": "BrowsingInstanceNotSwapped"
+      },
+      {
+        "type": "Circumstantial",
+        "reason": "BackForwardCacheDisabledForDelegate"
+      }
+    ]
+  ],
+  "redBeforeDust": 0,
+  "titleWhites": 0
+}

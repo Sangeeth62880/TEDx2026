@@ -1,0 +1,146 @@
+{
+  "initialHome": {
+    "triggers": 10,
+    "canvases": 18,
+    "webgl": {
+      "Texture": 12,
+      "Buffer": 12,
+      "Framebuffer": 2,
+      "Program": 9,
+      "VertexArray": 4,
+      "Renderbuffer": 0
+    }
+  },
+  "samples": [
+    {
+      "home": {
+        "triggers": 10,
+        "canvases": 18,
+        "webgl": {
+          "Texture": 10,
+          "Buffer": 12,
+          "Framebuffer": 2,
+          "Program": 9,
+          "VertexArray": 4,
+          "Renderbuffer": 0
+        }
+      },
+      "merch": {
+        "triggers": 2,
+        "canvases": 8,
+        "webgl": {
+          "Texture": 0,
+          "Buffer": 0,
+          "Framebuffer": 0,
+          "Program": 0,
+          "VertexArray": 0,
+          "Renderbuffer": 0
+        }
+      }
+    },
+    {
+      "home": {
+        "triggers": 10,
+        "canvases": 18,
+        "webgl": {
+          "Texture": 10,
+          "Buffer": 12,
+          "Framebuffer": 2,
+          "Program": 9,
+          "VertexArray": 4,
+          "Renderbuffer": 0
+        }
+      },
+      "merch": {
+        "triggers": 2,
+        "canvases": 8,
+        "webgl": {
+          "Texture": 0,
+          "Buffer": 0,
+          "Framebuffer": 0,
+          "Program": 0,
+          "VertexArray": 0,
+          "Renderbuffer": 0
+        }
+      }
+    },
+    {
+      "home": {
+        "triggers": 10,
+        "canvases": 18,
+        "webgl": {
+          "Texture": 10,
+          "Buffer": 12,
+          "Framebuffer": 2,
+          "Program": 9,
+          "VertexArray": 4,
+          "Renderbuffer": 0
+        }
+      },
+      "merch": {
+        "triggers": 2,
+        "canvases": 8,
+        "webgl": {
+          "Texture": 0,
+          "Buffer": 0,
+          "Framebuffer": 0,
+          "Program": 0,
+          "VertexArray": 0,
+          "Renderbuffer": 0
+        }
+      }
+    },
+    {
+      "home": {
+        "triggers": 10,
+        "canvases": 18,
+        "webgl": {
+          "Texture": 10,
+          "Buffer": 12,
+          "Framebuffer": 2,
+          "Program": 9,
+          "VertexArray": 4,
+          "Renderbuffer": 0
+        }
+      },
+      "merch": {
+        "triggers": 2,
+        "canvases": 8,
+        "webgl": {
+          "Texture": 0,
+          "Buffer": 0,
+          "Framebuffer": 0,
+          "Program": 0,
+          "VertexArray": 0,
+          "Renderbuffer": 0
+        }
+      }
+    },
+    {
+      "home": {
+        "triggers": 10,
+        "canvases": 18,
+        "webgl": {
+          "Texture": 10,
+          "Buffer": 12,
+          "Framebuffer": 2,
+          "Program": 9,
+          "VertexArray": 4,
+          "Renderbuffer": 0
+        }
+      },
+      "merch": {
+        "triggers": 2,
+        "canvases": 8,
+        "webgl": {
+          "Texture": 0,
+          "Buffer": 0,
+          "Framebuffer": 0,
+          "Program": 0,
+          "VertexArray": 0,
+          "Renderbuffer": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+Headline at viewport 1050: {
+  shiftStartedMs: 7459.700000047684,
+  holdMs: 121.70000004768372,
+  cursorClearance: 296.6875,
+  bands: 3
+}
+Hidden-tab draw calls after 300 ms: 0 and drawing resumed on visibility
+DPR at a device scale of 3: { desktop: 2, mobile: 1.5, layoutWidthAt320: 320 }

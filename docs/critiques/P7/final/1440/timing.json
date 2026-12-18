@@ -1,0 +1,12 @@
+{
+  "count": 40,
+  "atlas": [
+    4096,
+    3200,
+    40
+  ],
+  "frames": 120,
+  "focusMeanError": 1.543701171875,
+  "averageFps": 60,
+  "medianMs": 16.69999999999891
+}

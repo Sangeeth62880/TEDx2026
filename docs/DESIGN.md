@@ -1,0 +1,247 @@
+# ANOMALY design decisions
+
+## P0 — Foundations
+
+[PLAN.md](PLAN.md) defines the visual system and phase order. This phase establishes the App Router, the content schema, the typography and the verification tools. The home route is a static registration frame for the approved subject. P1 establishes the observer store. P2 mounts the persistent canvas and ports the reference shader.
+
+### Typography
+
+**Anybody + Host Grotesk + Geist Mono.** The [type lab captures](critiques/P0/final/) compare every display, body and mono pairing using the event title, About statement, date placeholder and Tickets label.
+
+| Role and face | ANOMALY fit | Legibility | Character | Performance | Latin WOFF2 | Observation |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **Display · Anybody** | 5 | 5 | 5 | 4 | 56,860 B | Broad straight strokes and an open O survive the width change. The heavy A and M hold their shape where the portrait crosses the title. |
+| Display · Bricolage Grotesque | 4 | 5 | 5 | 2 | 78,172 B | The strongest mixed-case character. The uppercase specimen stayed compact within its width range. |
+| Display · Unbounded | 4 | 4 | 4 | 4 | 50,892 B | Its broad, rounded capitals produce a solid line. At the common test size the Y reached the frame. |
+| Display · Syne | 4 | 3 | 5 | 5 | 34,560 B | The extended O and M have a distinct silhouette. The mobile fit needs a smaller point size, and the supplied font varies width only as part of its weight design. |
+| **Body · Host Grotesk** | 5 | 5 | 4 | 5 | 20,196 B | The open counters in the actual About copy stay clear at 16px. The calm sentence texture gives the headline room. |
+| Body · Instrument Sans | 4 | 5 | 4 | 4 | 29,904 B | A clear paragraph with a more compact word rhythm in the lab. |
+| Body · Geist | 4 | 5 | 3 | 4 | 29,288 B | Clear letterforms and an even paragraph texture, similar in tone to the mono specimen. |
+| **Mono · Geist Mono** | 5 | 5 | 4 | 5 | 23,108 B | The date and subject labels stay crisp at 14px, with enough space around the zeros and punctuation. |
+| Mono · JetBrains Mono | 4 | 5 | 4 | 3 | 40,480 B | The taller forms read well but put more visual weight on the small labels. |
+
+Scores are relative within each role on a 1–5 scale. Performance scores use the measured Latin file size. Visual scores come from the browser captures. Syne and Unbounded retain their original glyph proportions at a lower specimen size so the complete word fits within the ruler. Anybody starts at width 112 and tests width 124. Bricolage tests 88 to 100. Unbounded and Syne expose a weight axis and have a disabled width control.
+
+The three production faces total **100,164 bytes** as compressed Latin WOFF2 files. The root layout loads them through `next/font/local` with preload enabled. The other six faces are local to the unlinked lab and declare `preload: false`. Each Google Fonts Latin subset is vendored with its matching SIL Open Font License 1.1 notice. The width toggle transitions only on demand. Reduced-motion mode sets the target width immediately.
+
+- Anybody v13, 100–900 weight and 50–150 width. [Latin WOFF2](https://fonts.gstatic.com/s/anybody/v13/VuJxdNvK2Ib2ppdWSKHdOaNkaRs.woff2) · [OFL 1.1](../src/fonts/anybody-OFL.txt)
+- Host Grotesk v5, 300–800 weight. [Latin WOFF2](https://fonts.gstatic.com/s/hostgrotesk/v5/co3BmWBnlCJ3U42vbbfdwMjZpFjmw07Arg.woff2) · [OFL 1.1](../src/fonts/host-grotesk-OFL.txt)
+- Geist Mono v6, 100–900 weight. [Latin WOFF2](https://fonts.gstatic.com/s/geistmono/v6/or3nQ6H-1_WfwkMZI_qYFrcdmhHkjko.woff2) · [OFL 1.1](../src/fonts/geist-mono-OFL.txt)
+
+### Colour, grid and assets
+
+The CSS palette uses the eight values in PLAN §3. The 12-column frame has 48px desktop and 20px mobile gutters. The ticket specimen uses black label ink on the prescribed red fill for 4.58:1 contrast against the 4.5:1 threshold for 12px text.
+
+The repository contains the approved 2326 × 1290 alpha WebP and a 660 × 160 transparent PNG lockup. The PNG is the logo asset available in the checkout and its Git history. The P0 frame uses it as supplied. The asset metadata lives with the approved copy.
+
+The existing shader and its driver are pinned to reference commit `60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0` for the P2 port. [Reference shader](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/src/shader/HeroShader.js) · [Reference driver](https://github.com/HafizHussain24/Tedx/blob/60d1eb95ad3d1622d3bcea734c31fe4a1b9aa6e0/src/main.js)
+
+The archive splits the supplied edition labels at their first colon where one is present. Booking status remains `TODO:` until an organiser supplies one of `soon`, `open` or `soldout`. The date, venue, ticket URL, edition photos and social links use the same placeholder. Speakers, team and merch use empty typed collections until there are confirmed records.
+
+### Local checks
+
+- `npm run dev` starts the site. The internal labs are at `/lab/type` and `/lab/tokens`.
+- `npm run verify` builds, type-checks and exercises the production server in Playwright.
+- `npm run shots` captures 1440×900, 1920×1080 and 390×844. It saves the matrix at 1440px. Set `TEDX_SHOTS_DIR` to an evidence directory.
+- `npm run frames -- http://localhost:3000/lab/type --count 6 --interval 100 --out test-results/type-frames` saves timestamped PNGs. The interval is in milliseconds. Both Playwright commands use the same Chromium SwiftShader flags.
+
+[Phase critique and acceptance evidence](critiques/P0.md)
+
+## P1 — Global motion
+
+The reusable `GlobalMotion` layer is mounted in the unlinked `/lab/global` route for this phase. The lab uses a calibration target and test controls from `src/content/content.ts`. The existing home page continues as the P0 registration frame.
+
+**Clock and inputs.** One Lenis instance drives native page scroll. Its RAF runs on the GSAP ticker, and each Lenis scroll event updates ScrollTrigger against the same window scroller. `useScrollVelocity()` returns signed pixels per second with 90 ms exponential smoothing. The observer lerps viewport coordinates by 0.18 each frame and exposes normalized top-left UVs and velocity in pixels per second. Touch keeps the last tap position and lets its velocity decay. Coarse-pointer scrolling stays native. Reduced motion uses instant anchor movement. [Lenis ScrollTrigger integration](https://github.com/darkroomengineering/lenis#gsap-scrolltrigger)
+
+**Pointer and HUD.** The crosshair is 9px with difference blending. Four independently translated corners track the target bounds and settle with `expo.out` in 0.35 s. The media label sits above the frame, clear of the coordinate readout. A single 2D canvas reuses 40 dust particles and clears after the last 600 ms lifetime. The HUD uses the section crossing the viewport centre. Its even-numbered counter and edge tick sample scroll at 12 Hz, with only the section label shown at narrow widths.
+
+**Controls and text.** The primary uses a CSS clip path with crisp 12px rectangular cells. A distance field assigns each cell’s drop time within 250 ms and has up to 80 ms of jitter. Two registered copies of the label keep the dark text inside remaining red cells and the red text inside cleared cells. The button surface moves by up to 10px inside a fixed hitbox. The 80 ms press dispatches `dust:burst` for the future DustDirector. TextLink’s eight segments keep fixed layout tracks throughout the shift. NavLink, Decrypt and the HUD share a scrambler, with a stable accessible label for interactive controls. SliceReveal and WrongLetter use one-shot scroll triggers. WordScrub holds its scroll-derived opacity between updates.
+
+One shared motion slot arbitrates transient anomalies. Direct controls take precedence over reveals, scroll scrubs and HUD text. A displaced effect settles immediately. Cursor geometry remains an input cue and the dust clears while a transient anomaly is active. Reduced motion turns the cursor and dust off, holds the frame counter, and keeps text fully readable. Controls retain their focus affordances.
+
+[Phase critique and verification evidence](critiques/P1.md)
+
+## P2 — Reference hero
+
+The persistent canvas uses raw WebGL 2 to match the reference dependency. The two vertices, three fragment sources, portrait and depth map match the pinned reference bytes. The port keeps the reference's full-resolution portrait pass, .75-scale warp pass, dither pass, cover UVs, subject tuning and timing. The viewport-relative raw position comes from the shared observer, and the driver applies the original .08 and .03 lerps. Touch uses the store's last tap with idle hover strength. [Reference audit](critiques/P2/audit.md)
+
+The original final pass writes opaque black. The compositing wrapper calls that pass for colour and uses warped coverage, raised to the brightest output component where necessary, for premultiplied alpha. The area outside the warped silhouette clears to transparent. Under the shader-only route the page colour is `#0E0D0F`. The contact sheet composites the exact same integrated output over reference black for a same-backdrop comparison. Original diffuse, glow, warp and dither colours match pixel for pixel with the default hooks at the captured reference ticks. [Default comparison](critiques/P2/contact-sheet.png) · [Pixel metrics](critiques/P2/final/metrics.json)
+
+The reference's timed opacity and exposure remain intact. `uReveal` defaults to 1 and thresholds the existing `randFibo` noise for the next phase's loader hand-off. `uDissolve` defaults to 0 and applies the same noise to a bottom-up mask. ScrollTrigger scrubs from the hero's top crossing the viewport top to its bottom crossing the same line. Reduced motion holds a settled 2-second frame and turns off the scroll erosion and headline shift. The canvas pauses its clock in hidden tabs and holds its last draw while a transient DOM anomaly owns the motion slot. [Partial reveal](critiques/P2/final/reveal-045.png) · [Scroll exit](critiques/P2/final/scroll-exit-045.png)
+
+Desktop registers the plane in the right 55% of the frame, anchored at the bottom. Mobile centres it and raises the headline to the portrait's upper rim. The rendering surface sits above the headline and below the eyebrow, navigation and speaker link, with a DPR cap of 2 on desktop and 1.5 on mobile. The About statement and Speakers and Tickets destinations provide the real scroll and link targets for this phase. Pending event details and lineup copy use the content store's TODO value. Next's automatic edits to the tracked project instructions are disabled. [Desktop](critiques/P2/final/home-1440.jpg) · [Mobile](critiques/P2/final/home-390.jpg) · [Phase critique](critiques/P2.md)
+
+## P3 — Calibration and persistent dust
+
+`Experience` owns the frame clock, context and clear. `DustDirector` renders premultiplied points after the hero on the same framebuffer. It takes fixed particle buffers and updates only transition uniforms on each frame. Targets have independent viewport transforms. The figure sampler uses the P2 depth-map silhouette and the portrait’s 1.25× cover registration, with luminance weighting and a distance-to-edge arrival order. A 60-frame timing sample selects a 40,000-point desktop or 14,000-point mobile budget, with the surplus faded out before settling at 8,000 on slower runs.
+
+The checkout supplies a transparent PNG of the TEDxCUSAT lockup. The loader samples its alpha mask for formation and holds the source bitmap at its native aspect ratio on black. The single 100 ms slice acts on surrounding dust outside the logo’s clear space. The first-visit timeline is 4.2 seconds after asset readiness. The same beats play in 1.2 seconds on repeat visits. Reduced motion bypasses the dust director and fades from the original logo to a settled hero over 600 ms. Skip releases scroll immediately. The progress readout counts the local font faces and the logo, portrait and depth assets as they load. [TEDx organiser guide](https://www.ted.com/tedx/organizer-guide/design-and-promote-event)
+
+The hand-off starts after the figure’s final particle arrivals. The P2 shader sources, configuration and reveal hook are used as supplied. The introductory hero clock begins at the settled reference time so its own cold-start exposure does not compete with the dust reveal. The nav and four headline bands enter over the same interval. [Phase critique and verification](critiques/P3.md)
+
+## P4 — About, T1 and T2
+
+The 12-column About section places the supplied statement in the left eight columns and registers the lattice to a separate area on the right. At narrow widths the text, 16 × 10 lattice, and facts sit on consecutive rows. The desktop field is 32 × 18. The one red cross uses a 9 px offset on both axes and a 1.6× point size. Its marker and semantic button share the same cell calculation. The HUD scrambles to BASELINE on section entry and retains the discovery counter after hover, tap, or keyboard activation.
+
+T1 shares the original shader’s bottom-up `uDissolve` scroll progress. Dust delays are derived from each particle’s source height and the existing erosion threshold. A falling arc links the source positions to the field. Near the end, excess particles fade as one representative per cell settles and turns into the cross glyph. The hero headline exits left in three strips. The same canvas draws the lattice, with the observer holding nearby marks still and a noise displacement capped at 6 px elsewhere.
+
+T2 collapses the lattice rows toward the ruler’s baseline before spreading the columns and extending the tick marks. WordScrub resolves the supplied text on entry and applies a four-step stagger on exit. The Journey landing area provides the ruler dock for P5. At reduced motion, static vector marks and a static ruler accompany fully opaque text. [Phase critique and verification](critiques/P4.md)
+
+## P5 — Journey
+
+Journey uses a four-viewport desktop ScrollTrigger scrub. The upper strip moves one frame width per archive year. The full-range ruler below keeps every year on screen, with three subdivisions per year and a timecode that advances in 24 steps. The ruler's dock also receives the existing lattice-to-ruler dust target. The scroll track ends with the 2026 frame registered at the strip's leading edge. On narrow screens the strip becomes a vertical document list and the playhead marks the reading line. Reduced motion uses the list, static tiles and sharp photography.
+
+Dead years come from gaps in the edition records. The current dead frame can animate its Bayer noise at 6 fps. Crossing one on the pinned track holds the displayed position for 300 ms while native scroll continues and the director emits 20 points at the corresponding tick. The 2026 frame uses the current event title and pending date, with the Tickets link pointing to the site's Tickets section. The underlying edition record supplies its contact sheet.
+
+The hero warp's hash, Perlin noise and eight-octave FBM field moved into `src/gl/shaders/streak.frag`. The hero reassembles the original byte sequence before compiling. Journey runs the same field at three octaves and samples five vertical offsets for bright streaks. It caps the drawing surface at 720px wide and reveals the underlying image when the velocity settles. The [hero contact sheet](critiques/P5/hero/contact-sheet.png) and [pixel comparison](critiques/P5/hero/metrics.json) show zero changed pixels at all seven sampled reference positions and times.
+
+A native modal dialog supplies the top-layer contact sheet. The opener triggers the director burst and the dialog clips into view. Image canvases quantize each photo down to 32px cells and resolve as the image approaches viewport centre. The dialog locks page scroll, traps focus and restores it to the opener on close. The date and archive photographs still use the content store's pending values. The smear capture uses an isolated Playwright calibration image.
+
+[Phase critique and verification evidence](critiques/P5.md)
+
+## P6 — Speakers and T3
+
+The archive exit and subject wipe share one viewport-relative scroll progress. Each archive frame narrows to two percent width on a stagger, with five cut bands and a downward offset. DustDirector releases points from the corresponding archive aperture into its existing scatter target. The ruler fades with the frame, and the redaction bars wipe in along straight index rules. An interaction can settle the scroll transition through the shared motion slot.
+
+The live index renders six redacted slots when the lineup is empty. For a supplied lineup, announced and hidden rows retain their lineup order. Redactions use varied block widths and a 600 ms mono scramble before returning to the blocks. Names fit their available grid column and mobile stacks the index, name and affiliation. The viewport overlay uses a native dialog, page scroll locking, focus restoration and subject hashes. The hash also supports direct links and allows the next subject to replace the current one without adding a history entry for every step.
+
+The preview holds a 4:5 portrait in a floating plane with .12 pointer interpolation. A WebGL 2 fragment shader uses ordered 1-bit 8×8 Bayer dithering and a 450 ms speckled horizontal threshold. Its source is shared with the hero through `speckle.frag`; reassembly preserves the original hero shader bytes. A regular image provides the opacity fallback and the reduced-motion still. Touch opens the portrait in the dialog and skips the floating preview. The six gray mock portraits are development-only, and the production test checks the compiled server and client assets for fixture content.
+
+[Phase critique and verification](critiques/P6.md)
+
+When the real roster is empty, development shows the six labeled mock speakers by default. The explicit `?speakers=mock` preview still works, and `?speakers=redacted` opens the development empty state for review. The production build continues to use the real roster.
+
+## P7 · Team and T4
+
+The last redaction bar breaks into square gaps as the contact sheet enters. The Team section uses five columns on desktop, six on wide screens and two below 768px. Names and roles remain in figure captions. The atlas crops each portrait to the same 4:5 aperture as its DOM image. Missing portraits use the member’s initials on the section’s secondary background.
+
+One viewport-sized WebGL surface follows the visible rows. The shader samples coarse blocks on entry and slowly varies their size at rest. Inside the moving lens the sample size reaches one atlas texel. Registered sampling grids keep the outer ring from bending straight edges. Once T4 is complete, moving the lens only redraws its previous and current footprint. Touch reveals persist for the visit. Reduced motion uses the grayscale images directly.
+
+The development query accepts team=12, team=24 or team=40. The fixture repeats the existing portrait for optical comparisons. Production takes all members from the content roster. [Screenshots and measurements](critiques/P7.md)
+
+The development homepage shows 12 fixture members and six sample roles while the Team roster is empty. The `?team=live` override previews the public roster in development. The numbered fixture names and repeated source portrait distinguish the preview from editorial content.
+
+## P8 · Store, Tickets and Footer
+
+The Store uses the existing merchandise content, with an optional merch URL for the full-width link. The incoming scanline drives the section clip over 900 ms and carries a 120 ms band of grayscale grain. Alternate product images use five horizontal cuts. The fixed merch chip appears when a real URL is supplied.
+
+Tickets extends the existing PrimaryButton with a full-width plate and 24 px erosion cells. The shared dust context gathers the existing figure samples from the corners at 1.6× the finale base scale. A separate 3,000-point pass traces the CTA rectangle during hover. Scroll position drives the figure’s upward arc into the footer lattice. Reduced motion uses the portrait and lattice statically.
+
+The footer holds the public email, supplied social destinations, a live Asia/Kolkata clock, the licence line and a return to the top. The mobile index uses a native modal dialog with a dust backdrop. The 404 reuses the lattice with one missing cross.
+
+Production derives titles, URLs and ticket status from content. Missing values retain TODO placeholders. The open preview is inert when a ticket URL is unavailable. [Capture review and verification](critiques/P8.md)
+
+## P9 · Navigation and frame
+
+The masthead is a fixed banner with a reserved row in the hero layout. The logo sits in its own stationary slot. The control rail moves in three increments on scroll direction changes, with a 12 px reversal threshold and a 32 px top zone. The frame retracts immediately when the hero title crosses the header boundary. Focus restores the header and the skip link goes directly to the hero.
+
+A ScrollTrigger reader tracks the section at 44% of the viewport. The desktop links share one 4 px marker, and the mobile index uses the same active section. The existing Tickets control uses the shared anchor handler. Lenis leaves room for the masthead and uses the site transition curve over 1.4 seconds. Completion cues the HUD to scramble the destination label. Reduced motion uses an immediate anchor jump and static state changes.
+
+The masthead and HUD continue to use the existing artwork and display tokens. [Navigation captures and acceptance](critiques/P9.md)
+
+## P10 · Release polish
+
+Touch-first entry shows the prerendered hero, title and navigation immediately. The first touch, scroll or navigation key schedules the same WebGL renderer and then crossfades the still artwork into it. Fine-pointer entry keeps the full calibration sequence, and reduced motion still uses the held shader frame. This keeps shader compilation out of a touch user’s initial reading path. The fallback uses the established portrait with a small raster grain tile and a smaller mobile source.
+
+The shared renderer samples active dust frames in two-second windows. At more than 20 ms per frame it lowers the point count by 25%, with a short fade at the cutoff. Hidden and inactive windows do not affect the sample. The hero’s target textures remain RGBA8, the drawing buffer is capped at 3072 px per axis, and the lens can build its atlas on a detached HTML canvas when OffscreenCanvas is unavailable. The reference shader sources and their default frame math are preserved.
+
+The simulated Store sweep holds the Tickets gather until the wipe finishes. T3 starts from the terminal archive plate. Public purchase, social and photo data continue to come only from the content file. Production prerenders the homepage and omits the laboratory routes and preview data. [QA report](QA-report.md)
+
+## Scroll and cursor performance
+
+Lenis, the persistent hero canvas and the section renderers share the GSAP clock. The crosshair uses raw pointer coordinates and a solid outlined mark, while shader input retains its existing momentum.
+The HIGH tier preserves the hero plane and shader math. MID and LOW lower rendering resolution and dust counts, and section canvases yield to their DOM fallbacks. The GPU fence limits overlapping submissions.
+The overlay and production traces report frame timing, section stalls and cursor position. The 1440 and 390 captures document the visual comparison, including the required TBA placeholders. [Before](perf/before.md) · [After](perf/after.md)
+
+## Source-backed archive
+
+Journey derives its historic year slots from the verified editions and appends the ANOMALY frame with TBA. Genesis uses the linked ticket vendor’s date, venue and edition text.
+Verified speaker records appear in their edition’s contact sheet. Unattributed portraits and photos stay in the source-backed archive awaiting confirmation.
+The Team and Store use the official roster and product images. The shared DustImage component resolves local responsive images using dither and a dust-speckle mask, with a static reduced-motion branch.
+Historic contact and venue copy comes from the old footer. The ANOMALY hero uses the theme and DATE TBA, with its venue omitted pending confirmation. [Data report](DATA-REPORT.md)
+
+## Cinematic calibration
+
+Run the same fixed GSAP beats at both reference widths. Preload the portrait and depth textures, hold on black for late critical assets, and use a 2.8-second clock only after a completed run.
+Use DustImage for the sampled lockup's resolve and dispersal. Hold the original mark around one 100 ms band shift and carry the particles into the existing hero shader's speckle reveal. Prime its rendering passes while the hero is hidden to avoid a first-draw stall during the hand-off.
+On Skip, redirect the current particle positions to the figure over 0.5 seconds before revealing the shader. Release native scrolling and Lenis from the same guarded cleanup.
+See the measurements and frame review in [the loader critique](critiques/loader.md).
+
+## Calibration round two
+
+The server emits the pre-paint guard and its own status. Critical assets and the display font finish behind it, then every full document load starts the same 6.4-second GSAP timeline at zero.
+The only added hero hooks are an offscreen destination for the existing composite pass, `uArrivalMap`, and `uRevealMode`. Mode 0 selects the original global speckle reveal and remains the live default.
+The loader samples the existing shader at a fixed two-second frame with neutral parallax and hover disabled. Its particles carry those RGBA-derived colours and transfer to the same frame through the blurred R8 arrival map before live motion resumes.
+The guard releases with the nav and title at 6.2 seconds. Returning through the App Router bypasses the loader. The default output matched the earlier resting frame pixel for pixel. [Before](critiques/P2/golden/t2.png) · [After](critiques/loader-r2/hero-after.png) · [Loader round two](critiques/loader-r2.md)
+
+## Calibration hydration recovery
+
+Chrome's extension-driven hydration recovery could replace the page root and discard the loader's entry attribute.
+The blocking bootstrap now records the document load independently of the DOM. The home stage restores the guard before paint while that entry is pending.
+The hero and timeline retain their existing code paths. [Diagnosis and regression evidence](critiques/loader-hydration.md)
+
+## Hero atmosphere and lettering
+
+Variant A is the default. Its sparse depth field gives the near-black area scale at 1440 and 390, while B reads flatter and off isolates the grain and vignette. [A](critiques/hero-material/rest.webp) · [B](critiques/hero-material/background-b.webp) · [Off](critiques/hero-material/background-off.webp)
+The root canvas draws the ground, dust, and native-DPR Anybody mask before the portrait composite. The approved figure programs and placement stay in use, and the DOM heading supplies the original layout and selectable text. [Before](critiques/hero-material/before.webp) · [After](critiques/hero-material/rest.webp)
+Slice shift keeps its 120 ms hold. It alternates with scan and shedding slots under the shared anomaly lock, with at least six seconds between starts. The lower letter contours seed the scroll into the About lattice.
+The first pass exceeded the frame budget at p95. The final pass packs coverage and edge depth into one texture read, uses 504 ambient points below High, and reuses the settled touch portrait passes. [Measurements and critique](critiques/hero-material.md)
+
+## Attention Field
+
+The field uses one instanced draw after the ground and before the lettering and portrait. The existing glyph and warped portrait masks protect their translucent pixels. Calm retains the existing ground treatment and 300 ambient particles, while off retains grain and vignette.
+The defaults are 0.22 head clearance, 0.20 observer radius, 0.06 seam width, 0.12 opacity, and nominal 6–22 px strokes with a gap between neighboring marks. The ramp samples off-white #EDECE7 and red #E02D2D at low reflectance. `?bg=field&fieldDebug` exposes the uniforms.
+The loader starts twelve boot steps at nav drop. Jitter updates at 8 fps. The 1.2 s seam moves in twelve steps and waits for the shared anomaly lock, the six-second interval, and a clear figure.
+High uses the 80×45 performance fallback after the 96×54 test. Mid is 64×36 and is the mobile starting tier. Low is 40×22 with the seam disabled. T1 registers representative marks to the actual About cells, which handles the non-integer tier ratios. [Captures and measurements](critiques/hero-field.md)
+
+## Team contact sheet and optional path
+
+- The contact sheet occupies one viewport of page flow. It holds the full roster in source-role groups and mounts its grayscale lens only when Team approaches the viewport.
+- The opt-in path owns its travel, history entry, focus trap, and disposable WebGL atlas. Its square wipe shares the PrimaryButton cell calculation. Touch briefly resolves the selected tile before opening the native snap rail.
+- The cursor uses cached portrait bounds throughout both views. The wall holds its last frame under the wipe, then resumes when the overlay releases the exact saved scroll and restores focus.
+- The HUD observes Team’s viewport crossing. The site’s Team navigation link directly scrolls to the wall, while inbound Team hashes can open the overlay.
+
+## Continuous Team path
+
+- The Team overlay now uses one native horizontal scroll position on desktop and mobile. The wheel routes vertical deltas directly into horizontal travel.
+- Touch and trackpad gestures retain native scrolling. Mouse drag releases at the current position, and resizing preserves the fractional position along the path.
+- The path, counter, and lens follow the rail without moving it. Explicit navigation controls can still move to a member.
+
+## Merch route
+
+The home sequence now carries dust from the Team path-head into Tickets and uses HUD indices 06 for RESOLVE and 07 for RESTORED.
+Merch presents the sourced Genesis Tee and Hoodie with a single ambient 200-point field, an offset specimen grid and a shared footer.
+The root route director retains its canvas through both route changes. Home WebGL resources are released on exit, and visible destination images decode before the dust clears.
+Reduced motion uses a 200 ms browser cross-dissolve with a canvas opacity fallback. The original hero shaders and assets retain their existing settings.
+
+## Footer redesign
+
+The shared footer places the full-width mark above four information columns, a slim booking echo, the restored lattice and a compact utility row.
+The old footer serves the official 1815 × 440 lockup as PNG. The footer SVG embeds those source bytes losslessly and DustDirector samples that same file edge-first on the root canvas.
+The Genesis footer supplies the historic contact and venue details. The official Linktree supplies email, the current LinkedIn company profile supplies its destination, and the TEDx Rules supply the licence sentence.
+The footer takes over the bottom frame while visible. Reduced motion and unavailable WebGL leave the intact mark visible.
+
+## Compact footer signature
+
+The official mark sits above the footer columns at 120–144 px, with a short gap before the first rule.
+The logo assembly and pointer treatment are removed. A static mark fits the footer’s quieter role.
+The ticket echo, restored lattice, utility row and dust-up return still use their existing treatments.
+The home lattice reaches its settled grid within the shorter footer’s available scroll distance.
+
+## Hidden anomalies hunt
+
+The three displaced crosses connect Baseline, the archive ruler, and the restored footer. The third discovery cues a three-second clean portrait on the next hero visit.
+The HUD subscribes to one stored bitmask. The resolve selects the existing portrait pass before the smear and grain, with no new textures or draw calls. Seven default frames matched the reference pixel for pixel. [Before](critiques/P2/golden/t2.png) · [After](critiques/story/hero-default-t2.png) · [Measurements](critiques/story.md)
+Reduced motion retains discovery, brackets, highlights, and the counter while the hero remains static.
+
+## Venue and date interlude
+
+One viewport between Team and Tickets gives the date and venue space to resolve. January 10 means the upcoming January 10, 2027. The section waits for a confirmed current venue.
+When both fields are present, WordScrub reuses the shared scroll clock and a single timeout steps the countdown. The window for LIVE is the event’s calendar day in Kochi while hours are unspecified. [Measurements](critiques/story.md)
+Reduced motion shows the venue words at full opacity and keeps the one-second clock.
+
+## Dust across routes and images
+
+The Journey cover grows from an archive frame and contracts to that same frame. Contact sheet photos sharpen from one-bit dither as they come into view.
+The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
+Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.

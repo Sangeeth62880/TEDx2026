@@ -1,0 +1,42 @@
+[
+  {
+    "frame": "cover-0",
+    "elapsed": 0
+  },
+  {
+    "frame": "cover-150",
+    "elapsed": 160
+  },
+  {
+    "frame": "cover-300",
+    "elapsed": 320
+  },
+  {
+    "frame": "cover-450",
+    "elapsed": 464
+  },
+  {
+    "frame": "cover-600",
+    "elapsed": 600
+  },
+  {
+    "frame": "reveal-0",
+    "elapsed": 0
+  },
+  {
+    "frame": "reveal-150",
+    "elapsed": 144
+  },
+  {
+    "frame": "reveal-300",
+    "elapsed": 288
+  },
+  {
+    "frame": "reveal-450",
+    "elapsed": 448
+  },
+  {
+    "frame": "reveal-600",
+    "elapsed": 592
+  }
+]

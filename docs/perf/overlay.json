@@ -1,0 +1,9 @@
+{
+  "maximumCallbacks": 1,
+  "toggled": true,
+  "forced": {
+    "high": "p50 17.0 ms  p95 71.0 ms\n>20 ms / 5s 7  long tasks 1\n0 particles  DPR 1.00\n3 draws  6 triangles  HIGH\noverlay 0.006 ms/frame",
+    "mid": "p50 17.0 ms  p95 97.0 ms\n>20 ms / 5s 3  long tasks 1\n0 particles  DPR 1.00\n3 draws  6 triangles  MID\noverlay 0.005 ms/frame",
+    "low": "p50 17.0 ms  p95 198.0 ms\n>20 ms / 5s 4  long tasks 1\n0 particles  DPR 0.65\n3 draws  6 triangles  LOW\noverlay 0.007 ms/frame"
+  }
+}

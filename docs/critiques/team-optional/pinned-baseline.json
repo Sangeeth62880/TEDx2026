@@ -1,0 +1,20 @@
+[
+  {
+    "teamLayoutReads": 0,
+    "samples": 362,
+    "p95": 16.799999999999272,
+    "overlay": "p50 17.0 ms  p95 27.0 ms\n>20 ms / 5s 22  long tasks 6\n0 particles  DPR 1.00\n3 draws  6 triangles  HIGH\noverlay 0.009 ms/frame"
+  },
+  {
+    "teamLayoutReads": 0,
+    "samples": 391,
+    "p95": 16.700000000004366,
+    "overlay": "p50 17.0 ms  p95 18.0 ms\n>20 ms / 5s 2  long tasks 6\n0 particles  DPR 1.00\n3 draws  6 triangles  HIGH\noverlay 0.009 ms/frame"
+  },
+  {
+    "teamLayoutReads": 0,
+    "samples": 391,
+    "p95": 16.799999999995634,
+    "overlay": "p50 17.0 ms  p95 17.0 ms\n>20 ms / 5s 1  long tasks 6\n0 particles  DPR 1.00\n3 draws  6 triangles  HIGH\noverlay 0.008 ms/frame"
+  }
+]

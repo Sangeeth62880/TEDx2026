@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { artwork, content, siteCopy, tba } from "@/content/content";
 import { prefersReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { anomalyCell } from "@/gl/targets";
-import { AnomalyMark } from "./AnomalyMark";
 import { DustImage } from "./DustImage";
 import { LatticeMark } from "./LatticeMark";
 import styles from "./finale.module.css";
@@ -33,11 +31,6 @@ function KochiTime() {
 const { navigation, footer: labels } = siteCopy;
 const navigationKeys = ["about", "speakers", "journey", "team", "merch", "tickets"] as const;
 const columns = 24, rows = 5;
-const cross = anomalyCell(columns, rows);
-const crossPosition = {
-  "--cross-x": `calc(${(cross.col + .5) / columns * 100}% + ${cross.offset}px)`,
-  "--cross-y": `calc(${(cross.row + .5) / rows * 100}% + ${cross.offset}px)`,
-} as CSSProperties;
 
 export function SiteFooter({ home = false, tickets = false, index = "07" }: { home?: boolean; tickets?: boolean; index?: string }) {
   const { contact, footer: archiveFooter } = content;
@@ -109,9 +102,8 @@ export function SiteFooter({ home = false, tickets = false, index = "07" }: { ho
       {!tickets && !home && <div className={styles.ticketEcho} data-footer-ticket-status>
         <PrimaryButton slim href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton>
       </div>}
-      <div className={styles.footerField} id="footer-lattice" style={crossPosition}>
-        <LatticeMark cols={columns} rows={rows} missing={!tickets} />
-        {!tickets && <AnomalyMark mark="footer" label={labels.anomaly} className={styles.footerCross} labelClass={styles.footerFound} />}
+      <div className={styles.footerField} id="footer-lattice">
+        <LatticeMark cols={columns} rows={rows} />
       </div>
       <div className={`label ${styles.footerRow}`}>
         <KochiTime />

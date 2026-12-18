@@ -4,59 +4,6 @@ import { content, siteCopy, TODO } from "../src/content/content";
 import { countdown, eventInterlude } from "../src/lib/eventInterlude";
 import { enterExperience } from "./intro";
 
-test("hunt persists across navigation and resolves the hero once", async ({ page }, info) => {
-  const out = `test-results/story/${info.project.name}`;
-  await mkdir(out, { recursive: true });
-  await page.goto("/?perf");
-  await enterExperience(page);
-  const canvas = page.locator("[data-hero-ready]");
-  await expect(canvas).toBeAttached();
-  const found = page.locator("[data-hunt][aria-pressed=true]");
-  await expect(found).toHaveCount(0);
-  await page.screenshot({ path: `${out}/hero-default.png` });
-  const mobile = info.project.name === "390";
-
-  const about = page.locator('[data-hunt="about"]');
-  await about.scrollIntoViewIfNeeded();
-  if (mobile) await about.tap();
-  else await about.hover();
-  await expect(about).toHaveAttribute("aria-pressed", "true");
-  await expect(found).toHaveCount(1);
-
-  const ruler = page.locator('[data-hunt="journey"]');
-  await ruler.scrollIntoViewIfNeeded();
-  await page.keyboard.press("Tab");
-  await ruler.focus();
-  await expect(ruler).toBeFocused();
-  await expect(ruler.locator("b")).toHaveCSS("opacity", "1");
-  await page.screenshot({ path: `${out}/ruler-focus.png` });
-  await page.keyboard.press("Enter");
-  await expect(found).toHaveCount(2);
-
-  const footer = page.locator('[data-hunt="footer"]');
-  await footer.scrollIntoViewIfNeeded();
-  await footer.focus();
-  await page.keyboard.press("Space");
-  await expect(found).toHaveCount(3);
-  await expect(canvas).not.toHaveAttribute("data-hunt-resolved");
-  await page.screenshot({ path: `${out}/footer-found.png` });
-
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect(canvas).toHaveAttribute("data-hunt-resolved");
-  await page.screenshot({ path: `${out}/hero-resolved.png` });
-  await page.waitForTimeout(650);
-  await page.screenshot({ path: `${out}/hero-resolved-next.png` });
-  await expect(canvas).not.toHaveAttribute("data-hunt-resolved");
-  await page.screenshot({ path: `${out}/hero-restored.png` });
-  await writeFile(`${out}/perf-hero.txt`, await page.locator("[data-perf-overlay]").innerText());
-
-  await page.reload();
-  await enterExperience(page);
-  await expect(page.locator("[data-hunt][aria-pressed=true]")).toHaveCount(3);
-  await expect(page.locator("[data-hunt-resolved]")).toHaveCount(0);
-  await expect(page.getByText(siteCopy.anomalyFound, { exact: true })).toHaveCount(0);
-});
-
 test("the venue beat requires a valid date and venue and counts by local day", () => {
   // Exercise the complete-data path with an archived event from content.ts.
   const edition = content.editions.find(item => item.year === 2026)!;

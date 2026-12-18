@@ -258,17 +258,3 @@
 .slimLabel { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; }
 .fill > .slimLabel { padding-inline: var(--primary-padding-inline, var(--space-6)); }
 :global(html[data-footer-visible]) .hud { visibility: hidden; }
-
-.huntMark { touch-action: manipulation; }
-.huntMark[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red), transparent 48%);
-}
-.huntMark:focus-visible {
-  outline: 0;
-}
-.huntMark > .focusCorners { color: var(--ink); inset: 2px; }
-.huntMark:focus-visible > .focusCorners { opacity: 1; }
-
-@media (forced-colors: active) {
-  .huntMark:focus-visible { outline: 2px solid Highlight; }
-}

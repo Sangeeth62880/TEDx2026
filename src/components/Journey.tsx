@@ -7,11 +7,11 @@ import { content, siteCopy, tba, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
+import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import type { createJourneySmear } from "@/gl/JourneySmear";
 import { TextLink } from "./global/Links";
-import { AnomalyMark } from "./AnomalyMark";
 import { ArchivePhoto, ContactSheet, Noise } from "./ArchiveMedia";
 import styles from "./journey.module.css";
 
@@ -200,7 +200,26 @@ export function Journey() {
         trigger.current = null;
       };
     });
+    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
+    const node = root.querySelector<HTMLElement>("[data-journey-node]");
+    let pulse: gsap.core.Timeline | undefined;
+    const arrive = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const { scale, ms } = ANOMALY_X.pulse, half = ms / 2000;
+      const bar = matchMedia(JOURNEY_BAR_MEDIA).matches;
+      // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
+      const target = bar ? output.current : node;
+      if (!target) return;
+      const glow = bar ? "boxShadow" : "textShadow";
+      pulse?.kill();
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
+        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
+    };
+    window.addEventListener("journey:node-pulse", arrive);
     return () => {
+      window.removeEventListener("journey:node-pulse", arrive);
+      pulse?.kill();
       disposed = true;
       if (resumeUpload) {
         window.removeEventListener("route:revealed", resumeUpload);
@@ -230,7 +249,7 @@ export function Journey() {
         const name = final ? content.event.title : edition?.name ?? siteCopy.gap;
         return <article key={year} className={styles.frame} data-frame={year} data-gap={(!edition && !final) || undefined}
           data-cursor="media" data-cursor-label={siteCopy.view}>
-          <div className={styles.year}>{year}</div>
+          <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
           <div className={styles.images} data-archive-terminal={final || undefined}>
             {!edition || final ? <Noise active={active===i} final={final} /> :
               edition.photos.length ? <ArchivePhoto photo={edition.photos[0]} /> :
@@ -253,9 +272,8 @@ export function Journey() {
     </div></div>
     <div className={styles.transport}>
       <div id="ruler-dock" className={styles.dock}>
-        {years.map((year,i) => <div key={year} className={styles.tick} data-offset-tick={i === 2 || undefined} style={{left:i/last*100+"%", "--tick-width": 100/last+"%"} as CSSProperties}>
-          <span>{year}</span>{i<last && <i />}
-          {i === 2 && <AnomalyMark mark="journey" label={siteCopy.rulerAnomaly} className={styles.rulerCross} labelClass={styles.rulerFound} />}</div>)}
+        {years.map((year,i) => <div key={year} className={styles.tick} style={{left:i/last*100+"%", "--tick-width": 100/last+"%"} as CSSProperties}>
+          <span>{year}</span>{i<last && <i />}</div>)}
         <div className={styles.head} ref={head}><output ref={output}>{years[0]}:00</output></div>
       </div>
     </div>

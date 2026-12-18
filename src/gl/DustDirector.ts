@@ -4,14 +4,17 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { observer } from "@/lib/observer";
 import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
-import { sample, raster, scatter, lattice, rulerFromLattice, latticeGrid, anomalyCell } from "./targets";
+import { sample, raster, scatter, lattice } from "./targets";
+import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
 type Delay = "center" | "edge" | "random";
 type Target = { points: Float32Array; rect: () => Rect; edge?: Float32Array };
 type Transition = { duration?: number; ease?: (t: number) => number; delayBy?: Delay };
+type Timing = { delays: Float32Array; ends: Float32Array };
 const unit: Rect = [0, 0, 1, 1];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
+const anomalyBend = ANOMALY_X.particles.bend;
 
 export class DustDirector {
   private readonly program: WebGLProgram;
@@ -42,12 +45,17 @@ export class DustDirector {
   arrivalMap?: WebGLTexture;
   introTime?: number;
   gravity = 0;
-  drift = 0;
-  found = false;
+  /** Particles that land on the About X (3 per anomaly cell); the rest fade on the way as before. */
   private marks = 0;
-  private anomaly = -1;
-  private mobileGrid?: boolean;
-  private activeGrid = "";
+  private layoutVersion = -1;
+  private letters?: { edges: Float32Array; heading: Pick<DOMRect, "left" | "top"> };
+  private baselineMode: "" | "build" | "exit" = "";
+  private prepared = "";
+  private buildTiming?: Timing;
+  private exitTiming?: Timing;
+  private readonly noEnds = new Float32Array(this.capacity);
+  private readonly gridRectValue: Rect = [0, 0, 1, 1];
+  private readonly nodeRectValue: Rect = [0, 0, 1, 1];
   private restoringFooter = false;
   private footerProgress = 0;
   private riseAt = -Infinity;
@@ -68,7 +76,7 @@ export class DustDirector {
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) ?? "Dust shader link failed");
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
-    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3, 2, 1].entries()) {
+    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3, 2, 1, 1].entries()) {
       this.buffers.push(gl.createBuffer()!);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[i]);
       gl.enableVertexAttribArray(i);
@@ -86,6 +94,7 @@ export class DustDirector {
     this.upload(4, this.tint);
     this.upload(7, new Float32Array(this.capacity * 2));
     this.upload(8, new Float32Array(this.capacity));
+    this.upload(9, this.noEnds);
     if (!logo || !portrait || !depth || !plane) {
       this.upload(5, new Float32Array(this.capacity));
       this.upload(6, new Float32Array(this.capacity * 3));
@@ -163,61 +172,154 @@ export class DustDirector {
     this.delays.clear();
   }
 
-  configureBaseline(field: HTMLElement, dock: HTMLElement) {
-    const mobile = innerWidth < 768;
-    if (mobile === this.mobileGrid) return;
-    this.mobileGrid = mobile;
-    const { cols, rows } = latticeGrid(mobile);
-    const { col, row } = anomalyCell(cols, rows);
-    this.marks = cols * rows;
-    this.anomaly = row * cols + col;
-    const rectFor = (element: HTMLElement): Rect => {
-      const r = element === dock ? element.getBoundingClientRect() : this.box(element);
-      return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
-    };
-    this.register("lattice", lattice(cols, rows, { width: 1, height: 1 }, "centers"), () => rectFor(field));
-    this.register("ruler", rulerFromLattice(1, 8, cols, rows), () => rectFor(dock));
-    this.activeGrid = "";
+  private gridRect = (): Rect => {
+    const box = anomalyX.gridBox(), r = this.gridRectValue;
+    if (box) { r[0] = box.left + box.width / 2 - innerWidth / 2; r[1] = box.top + box.height / 2 - innerHeight / 2; r[2] = box.width; r[3] = box.height; }
+    return r;
+  };
+
+  private nodeRect = (): Rect => {
+    const box = anomalyX.nodeBox(), r = this.nodeRectValue;
+    if (box) { r[0] = box.left + box.width / 2 - innerWidth / 2; r[1] = box.top + box.height / 2 - innerHeight / 2; r[2] = box.width; r[3] = box.height; }
+    return r;
+  };
+
+  /** Picks up a new About grid (resize or breakpoint) so in-flight dust never targets stale cells. */
+  configureBaseline() {
+    const layout = anomalyX.layout;
+    if (!layout || layout.version === this.layoutVersion) return;
+    this.layoutVersion = layout.version;
+    this.marks = Math.min(this.capacity, layout.cells.length * layout.perCell);
+    if (this.letters) this.seedHeroLetterDust(this.letters.edges, this.letters.heading);
+    this.baselineMode = "";
   }
 
   seedHeroLetterDust(edges: Float32Array, heading: Pick<DOMRect, "left" | "top">) {
     if (!edges.length) return;
+    this.letters = { edges, heading: { left: heading.left, top: heading.top } };
     const figure = this.targets.get("figure")!;
     const rect = figure.rect();
     const left = heading.left - (rect[0] - rect[2] / 2 + innerWidth / 2);
     const top = heading.top - (rect[1] - rect[3] / 2 + innerHeight / 2);
     const points = figure.points.slice();
-    const { cols, rows } = latticeGrid(innerWidth < 768);
-    const { col, row } = anomalyCell(cols, rows);
-    const marks = cols * rows;
-    const count = Math.min(edges.length / 2, Math.floor(marks * .55));
+    // The lower letter contours of ANOMALY seed the particles that build the X.
+    const count = Math.min(edges.length / 2, this.marks || 600);
     for (let i = 0; i < count; i++) {
-      const index = Math.floor(i * marks / count);
-      if (index === row * cols + col) continue;
       const edge = 2 * Math.floor(i * (edges.length / 2) / count);
-      points[3 * index] = (edges[edge] + left) / rect[2] - .5;
-      points[3 * index + 1] = (edges[edge + 1] + top) / rect[3] - .5;
-      points[3 * index + 2] = 0;
+      points[3 * i] = (edges[edge] + left) / rect[2] - .5;
+      points[3 * i + 1] = (edges[edge + 1] + top) / rect[3] - .5;
+      points[3 * i + 2] = 0;
     }
     this.targets.set("heroExit", { ...figure, points });
     this.delays.clear();
-    if (this.activeGrid === "lattice") this.activeGrid = "";
+    this.prepared = "";
+    this.baselineMode = "";
   }
 
-  scrollBaseline(erosion: number, collapse: number, visibility: number) {
-    const grid = collapse > 0 ? "ruler" : "lattice";
-    this.baselineProgress = grid === "ruler" ? collapse : erosion;
-    if (grid !== this.activeGrid) {
-      this.scrub(grid === "ruler" ? "lattice" : this.targets.has("heroExit") ? "heroExit" : "figure", grid, () => this.baselineProgress, "edge");
-      this.activeGrid = grid;
+  /**
+   * Builds the X targets and per-particle timing. Every particle still leaves with the hero's erosion front.
+   * The first `marks` particles pair with X cells after sorting both sets by x (3 per cell); closer cells land first.
+   */
+  private prepareBaseline(from: string) {
+    const layout = anomalyX.layout!;
+    const key = `${from}/${layout.version}/${anomalyX.revision}/${this.marks}`;
+    if (key === this.prepared) return;
+    this.prepared = key;
+    const source = this.targets.get(from)!, sourceRect = source.rect(), grid = this.gridRect();
+    const { cols, rows, cell, cells, perCell, arrival, emit } = layout;
+    const width = cols * cell, height = rows * cell, total = cols * rows;
+    const cap = this.capacity, marks = this.marks;
+    const toPoints = new Float32Array(cap * 3), nodePoints = new Float32Array(cap * 3);
+    const build = { delays: new Float32Array(cap), ends: new Float32Array(cap) };
+    const exit = { delays: new Float32Array(cap), ends: new Float32Array(cap) };
+    let seed = 911;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < cap; i++) {
+      // The bottom-up P2 erosion front in source-plane coordinates, mapped onto the build clock.
+      const erosion = 1.03 * clamp((.61 - source.points[3 * i + 1]) / 1.22);
+      build.delays[i] = anomalyX.depart(erosion);
+      build.ends[i] = anomalyX.depart(erosion + .76 * (1 - erosion));
+      const index = i % total;
+      toPoints[3 * i] = (index % cols + .5) / cols - .5;
+      toPoints[3 * i + 1] = (Math.floor(index / cols) + .5) / rows - .5;
+      nodePoints[3 * i] = (random() - .5) * .7;
+      nodePoints[3 * i + 1] = (random() - .5) * .5;
+      exit.delays[i] = 2;
+      exit.ends[i] = 3;
     }
-    this.opacity = grid === "ruler" ? visibility : Math.min(1, erosion * 16);
-    this.amplitude = grid === "lattice" ? 52 : 0;
-    this.gravity = grid === "lattice" ? 64 : 0;
-    this.drift = this.mobileGrid ? 0 : 6;
+    const sourceX = (i: number) => sourceRect[0] + source.points[3 * i] * sourceRect[2];
+    const sourceY = (i: number) => sourceRect[1] + source.points[3 * i + 1] * sourceRect[3];
+    const order = Array.from({ length: marks }, (_, i) => i).sort((a, b) => sourceX(a) - sourceX(b));
+    const sorted = Array.from(cells).sort((a, b) => (a % cols) - (b % cols) || a - b);
+    // On the timeline bar the X spreads out by column, left arm to the left end, and settles on the tick line.
+    const toBar = anomalyX.measured?.toBar ?? false;
+    const firstCol = sorted.length ? sorted[0] % cols : 0, span = sorted.length ? sorted[sorted.length - 1] % cols - firstCol + 1 : 1;
+    const distance = new Float32Array(sorted.length), latest = new Float32Array(sorted.length);
+    let far = 1;
+    sorted.forEach((index, k) => {
+      const col = index % cols, row = Math.floor(index / cols);
+      const tx = grid[0] + (col + .5) * cell - width / 2, ty = grid[1] + (row + .5) * cell - height / 2;
+      const rank = exitOrder(col, row, cols, rows), start = exitDelay(rank, toBar), land = exitLand(rank, toBar);
+      for (let j = 0; j < perCell; j++) {
+        const i = order[k * perCell + j];
+        if (i === undefined) continue;
+        toPoints[3 * i] = (col + .5 + (random() - .5) * .36) * cell / width - .5;
+        toPoints[3 * i + 1] = (row + .5 + (random() - .5) * .36) * cell / height - .5;
+        toPoints[3 * i + 2] = 0;
+        // Marks leave early enough to land inside the window.
+        build.delays[i] = Math.min(.55, build.delays[i]);
+        latest[k] = Math.max(latest[k], build.delays[i]);
+        distance[k] += Math.hypot(tx - sourceX(i), ty - sourceY(i)) / perCell;
+        if (toBar) {
+          nodePoints[3 * i] = (col - firstCol + random()) / span - .5;
+          nodePoints[3 * i + 1] = .5 - random() * .3;
+        }
+        exit.delays[i] = start;
+        exit.ends[i] = land;
+      }
+      far = Math.max(far, distance[k]);
+      emit[index] = start;
+    });
+    sorted.forEach((index, k) => {
+      const landing = Math.min(1, Math.max(.62 + .38 * distance[k] / far, latest[k] + .25));
+      arrival[index] = landing;
+      for (let j = 0; j < perCell; j++) {
+        const i = order[k * perCell + j];
+        if (i !== undefined) build.ends[i] = landing;
+      }
+    });
+    this.targets.set("anomalyX", { points: toPoints, rect: this.gridRect });
+    this.targets.set("journeyNode", { points: nodePoints, rect: this.nodeRect });
+    this.buildTiming = build;
+    this.exitTiming = exit;
   }
 
-  private baselineProgress = 0;
+  /** build: hero → About X (0..1). exit: About X → Journey timeline bar, or the first year on mobile (0..1). */
+  scrollBaseline(build: number, exit: number) {
+    this.configureBaseline();
+    if (!anomalyX.layout || !anomalyX.measured || !this.marks) { this.opacity = 0; return; }
+    const mode = exit > 0 ? "exit" : "build";
+    this.buildProgress = build;
+    this.exitProgress = exit;
+    const from = this.targets.has("heroExit") ? "heroExit" : "figure";
+    const key = this.prepared;
+    this.prepareBaseline(from);
+    if (mode !== this.baselineMode || key !== this.prepared) {
+      if (mode === "exit") this.scrub("anomalyX", "journeyNode", () => this.exitProgress, "center", this.exitTiming);
+      else this.scrub(from, "anomalyX", () => this.buildProgress, "center", this.buildTiming);
+      this.baselineMode = mode;
+    }
+    // Idle (fully built, or fully handed over): the overlay stops drawing.
+    this.opacity = mode === "exit" ? Number(exit < 1) : Number(build > 0 && build < 1);
+    this.amplitude = 52;
+    this.gravity = mode === "build" ? 64 : 0;
+  }
+
+  private buildProgress = 0;
+  private exitProgress = 0;
   private archiveExit = 0;
 
   scrollArchive(progress: number, archive: HTMLElement) {
@@ -268,7 +370,7 @@ export class DustDirector {
   leaveFooter() {
     if (!this.restoringFooter) return;
     this.restoringFooter = false;
-    this.activeGrid = "";
+    this.baselineMode = "";
   }
 
   private rise = () => {
@@ -281,22 +383,29 @@ export class DustDirector {
     this.gl.bufferData(this.gl.ARRAY_BUFFER, data, this.gl.STATIC_DRAW);
   }
 
-  scrub(from: string, to: string, progressGetter: () => number, delayBy: Delay = "center") {
+  scrub(from: string, to: string, progressGetter: () => number, delayBy: Delay = "center", timing?: Timing) {
     const a = this.targets.get(from), b = this.targets.get(to);
     if (!a || !b) throw new Error("Unknown dust target");
-    this.activeGrid = "";
+    this.baselineMode = "";
     this.from = from;
     this.to = to;
     this.progress = progressGetter;
     this.upload(0, a.points);
     this.upload(1, b.points);
+    if (timing) {
+      this.upload(2, timing.delays);
+      this.upload(9, timing.ends);
+      this.opacity = 1;
+      this.wake();
+      return;
+    }
+    this.upload(9, this.noEnds);
     const [, , w, h] = b.rect();
     const key = `${from}/${to}/${delayBy}/${w}/${h}`;
     let delays = this.delays.get(key);
     if (!delays) {
       delays = new Float32Array(this.capacity);
-      const erosion = (from === "figure" || from === "heroExit") && to === "lattice";
-      const radial = !erosion && to !== "ruler" && (delayBy === "center" || (delayBy === "edge" && !b.edge));
+      const radial = delayBy === "center" || (delayBy === "edge" && !b.edge);
       let radius = 1;
       if (radial) {
         for (let i = 0; i < this.capacity; i++) {
@@ -305,12 +414,10 @@ export class DustDirector {
         }
       }
       const tintDelay = to === "figure";
-      if (to !== "ruler") for (let i = 0; i < delays.length; i++) {
+      for (let i = 0; i < delays.length; i++) {
         const order = delayBy === "random" ? Math.random() : delayBy === "center" ? delays[i] / radius
           : b.edge?.[i] ?? 1 - delays[i] / radius;
-        // Match the bottom-up P2 erosion front in source-plane coordinates.
-        delays[i] = erosion ? 1.03 * clamp((.61 - a.points[3 * i + 1]) / 1.22)
-          : .48 * order + (tintDelay ? .53 * this.tint[i] : 0);
+        delays[i] = .48 * order + (tintDelay ? .53 * this.tint[i] : 0);
       }
       if (this.delays.size >= 16) this.delays.clear();
       this.delays.set(key, delays);
@@ -352,7 +459,7 @@ export class DustDirector {
   get needsPaint() { return this.opacity > 0 || this.bursts.length > 0; }
   get animating() {
     return this.bursts.length > 0 || (this.opacity > 0 &&
-      (this.activeGrid === "lattice" ||
+      (this.baselineMode !== "" ||
         (this.restoringFooter && performance.now() - this.riseAt < 800)));
   }
 
@@ -388,7 +495,6 @@ export class DustDirector {
     }
     if (!this.needsPaint) { this.pause(); return false; }
     const restored = this.restoringFooter && this.footerProgress >= 1;
-    const settled = Boolean(this.activeGrid) && (this.activeGrid === "ruler" || this.baselineProgress === 1);
     const count = Math.floor(this.capacity * getQuality().dust);
     const gl = this.gl;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -409,7 +515,7 @@ export class DustDirector {
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? null);
     gl.uniform1i(this.location("uArrivalMap"), 1);
     gl.activeTexture(gl.TEXTURE0);
-    const baseline = Boolean(this.activeGrid);
+    const baseline = this.baselineMode !== "";
     const mouse = observer.getSnapshot();
     const pointer = observer.getPointer();
     const active = pointer.active && pointer.type !== "touch";
@@ -431,13 +537,12 @@ export class DustDirector {
     this.scalar("uRise", rise < 1 ? rise : 0);
     this.scalar("uRestore", Number(this.restoringFooter));
     this.scalar("uBorder", 0);
-    this.scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
+    this.scalar("uExitMode", Number(this.baselineMode === "exit"));
+    this.scalar("uExit", this.exitProgress);
+    this.scalar("uBend", anomalyBend);
     this.scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
     this.scalar("uGravity", baseline ? this.gravity : 0);
-    this.scalar("uDrift", baseline ? this.drift : 0);
     this.scalar("uMarks", this.marks);
-    this.scalar("uAnomaly", this.anomaly);
-    this.scalar("uFound", Number(this.found));
     this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
     this.scalar("uAmp", this.amplitude);
     this.scalar("uLogo", this.logoColor);
@@ -452,7 +557,7 @@ export class DustDirector {
       const limit = this.to === "footerRise" ? 3200
         : restored && rise === 1 ? 120
         : this.restoringFooter ? Math.round(count * .35)
-        : settled ? this.marks
+        : this.baselineMode === "exit" ? this.marks
         : this.to === "scatter" ? 1800 : count;
       this.submit(Math.min(count, limit));
     }

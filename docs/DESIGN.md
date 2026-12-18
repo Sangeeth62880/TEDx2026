@@ -314,3 +314,35 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 - Deleted the `ANOMALIES n/3` hunt counter (`HuntCounter`/`HomeHuntCounter`). The three anomaly marks, their "found" status and the hero resolve reward are unchanged.
 - Deleted the `MERCH LIVE` chip and its corner brackets. Merch is still reached through the navbar `05 MERCH` link.
 - Hero boxes (title, plane, explore link, date) measure identically before and after at 1440, 768 and 390 (`docs/critiques/hud-cleanup/`).
+
+## Hidden anomalies hunt removed
+
+The owner asked for the hunt to be removed completely. The three displaced crosses (About lattice, Journey ruler tick, footer lattice), the `ANOMALIES n/3` HUD counter, the localStorage state and the three-second hero resolve reward are deleted (`AnomalyMark.tsx`, `anomalyHunt.ts`, `Experience.updateReward`, and the footer dust's red vertex 64).
+`HeroShader.resolveRadius` stays at its default `0`, so the protected shader output is unchanged. The footer and 404 lattices keep their plain "+" marks.
+
+## About: Anomaly X field
+
+The plus-grid panel is now a 2D-canvas "Anomaly X" field (`AnomalyXField.ts`, every value in `ANOMALY_X` in `src/lib/anomalyX.ts`). The grid is 32×18 on desktop, kept at 32 columns so it lines up with the Attention Field, 26×16 on tablet and 16×16 on mobile. The X is an analytic two-bar mask whose cells draw red "×". The field runs on `gsap.ticker` only while it is near the viewport. Its glitch uses the shared `claimAnomaly` lock with a 6–8 s gap, not the 3–5 s in the brief, because of the 6 s rule.
+Scroll is scrubbed and reversible:
+- The hero dust builds the X, three particles per cell along a noise-bent Bézier, turning red in the last 20%.
+- The X unravels from its bottom-right arm into the "2019" Journey node, which pulses once.
+- `dust.vert` gains `aEnd` and the baseline-branch uniforms. The hero shader is untouched (`shader.spec` sources unchanged).
+- The desktop hold is a CSS sticky wrapper (`--about-hold: 60vh`), not a ScrollTrigger pin, so the dust targets stay analytic.
+The archive photo layer exists behind `SHOW_ARCHIVE_IN_X` and is off by default. Glyphs shrink to 60% of a cell on dense tiers. Reduced motion shows a static X with 300 ms fades.
+Evidence: `docs/critiques/about-x/{before,after,checks}`, `scripts/about.spec.ts` (12/12 across 1440 and 390), and 60 fps for build, idle, warm exit and reverse at 1440 with DPR 2 (`?perf`, production build).
+
+## About X: centred, outro into the timeline bar
+
+The X is now centred in its grid. Mask heights changed to 14 on desktop and 12 on tablet, so cols − mask and rows − mask are even and the X sits on cell edges with equal margins (before: 60% across and one row high).
+Where Journey pins (≥ 48rem, motion allowed), the outro lands in the `#ruler-dock` timeline bar instead of the "2019" numerals:
+- The bar only enters view as Journey pins, so the exit runs from Journey top 70% to −20%, 20vh into the 400vh pin, while the bar target holds still.
+- Cells leave over the first 30% of the window, while the X is on screen, and land over the last 25%. Each arm spreads across the bar by column.
+- On arrival the playhead's "2019:00" label pulses. The playhead's own transform belongs to the scrub.
+- The pulse now fires from `Experience.updateBaseline`, because the About field's ticker has stopped by then.
+Mobile keeps the first-year landing, because its bar sits at the end of the unpinned section. Evidence: `docs/critiques/about-x/after/*/0[6-8]-*.png`, and `about.spec` + `foundation.spec` + `shader.spec` on the production build.
+
+## Merge: About X with Tickets and Past Speakers
+
+- The hunt removal supersedes the HUD note above that kept the three anomaly marks: no displaced crosses remain in the footer, ruler or About.
+- `DustDirector` keeps the About X build/exit modes and the footer transition (`scrollFooter`/`leaveFooter`); the old ticket finale path and its border dust stay removed.
+- The About dust still hands off to the Journey bar, and the final dust-to-lattice scroll now starts from the Past Speakers section.

@@ -144,7 +144,7 @@ function CursorOverlay() {
     function update(time: number) {
       const pointer = observer.getPointer();
       if (dirtyTarget) focusedText = Boolean(hover?.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])"));
-      setActive(fineMotion && pointer.active && pointer.type !== "touch" && !focusedText);
+      setActive(fineMotion && pointer.active && pointer.type !== "touch" && !focusedText && !root.hasAttribute("data-ticket-lock") && !root.hasAttribute("data-ticket-boot"));
       if (!active) return;
 
       const { x, y } = pointer;
@@ -220,7 +220,7 @@ function CursorOverlay() {
   }, []);
 
   return (
-    <div className={styles.cursor} aria-hidden="true">
+    <div className={styles.cursor} data-cursor-overlay aria-hidden="true">
       <canvas className={styles.dust} ref={canvas} data-cursor-dust hidden aria-hidden="true" aria-label={siteCopy.cursorTrail} />
       <div className={styles.crosshair} ref={mark} data-cursor-crosshair hidden><span className={styles.cursorHint} data-cursor-hint /></div>
       <div className={styles.lock} ref={frame} data-cursor-lock hidden>

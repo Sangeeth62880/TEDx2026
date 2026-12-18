@@ -22,12 +22,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           html[data-loading]{overflow:hidden}
           [data-boot-overlay]{display:none}
           html[data-loading]:not([data-calibration-running]) [data-boot-overlay]{display:block;position:fixed;inset:0;z-index:9999;background:#0E0D0F}
+          html[data-ticket-boot] [data-boot-overlay]{color:transparent!important}
+          html[data-ticket-boot][data-loading] [data-route-page]{visibility:hidden}
           html[data-loading] main,html[data-loading] header,html[data-loading] [data-hud]{visibility:hidden;opacity:0}
           html[data-loading] [data-reveal]{opacity:0}
           html[data-loading]:not([data-calibration-running]) canvas[data-hero-canvas]{opacity:0}
           html[data-loading]:not([data-calibration-running]) .calibration{visibility:hidden}
         </style>
-    <script>if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}</script>
+    <script>if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}else if(location.pathname==="/tickets"){performance.mark("tickets:document");document.documentElement.dataset.loading="1";document.documentElement.dataset.ticketBoot="";}</script>
     <noscript><style>html[data-loading] main,html[data-loading] header{visibility:visible!important}
           [data-boot-overlay]{display:none!important}
           html[data-loading] [data-reveal]{opacity:1!important}
@@ -37,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
         <div data-boot-overlay aria-hidden="true" />
-        <RouteStage>{children}<PersistentStage className={styles.canvas} /></RouteStage>
+        <RouteStage persistent={<PersistentStage className={styles.canvas} />}>{children}</RouteStage>
       </body>
     </html>
   );

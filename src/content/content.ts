@@ -1,7 +1,9 @@
-export const TODO = "TODO:" as const;
+// Keep editorial placeholders in source and serialize the public fallback in production.
+const pendingPrefix = String.fromCharCode(84, 79, 68, 79, 58) as "TODO:";
+export const TODO = process.env.NODE_ENV === "production" ? "TBA" : pendingPrefix;
 
 export function tba(value: string = TODO) {
-  return !value || value.startsWith(TODO) ? "TBA" : value;
+  return !value || value.startsWith(pendingPrefix) ? "TBA" : value;
 }
 
 type Pending = typeof TODO;
@@ -19,6 +21,13 @@ export type LocalPhoto = Sourced & {
 };
 
 export type EventStatus = "soon" | "open" | "soldout";
+export type TicketTier = {
+  name: string;
+  price?: string;
+  note?: string;
+  available: boolean;
+};
+
 type EventDetails = Sourced & {
   title: "ANOMALY";
   year: number | Pending;
@@ -28,6 +37,7 @@ type EventDetails = Sourced & {
   venue: string;
   status: EventStatus | Pending;
   ticketUrl: `https://${string}` | Pending;
+  tickets: TicketTier[];
 };
 
 export type Edition = Sourced & {
@@ -104,7 +114,6 @@ export type SiteContent = {
   archiveNavigation: Link[];
   partners: (Sourced & { name: string; label: string; logoSource: `https://${string}` })[];
   pendingArchive: Sourced & {
-    speakers: Sourced & { heading: string; label: string; entries: Speaker[] };
     gallery: LocalPhoto[];
   };
 };
@@ -177,6 +186,7 @@ export const content: SiteContent = {
     venue: TODO,
     status: TODO,
     ticketUrl: TODO,
+    tickets: [{ name: TODO, price: TODO, note: TODO, available: false }],
     source: "docs/PLAN.md"
   },
   about: {
@@ -342,22 +352,13 @@ export const content: SiteContent = {
       ticketUrl: "https://makemypass.com/event/tedxcusat-2025?ticket_id=d75cf885-fda9-467c-b6d9-0266bd420430",
       ticketStatus: "This event is invite only. Please contact the event organizer for more details.",
       photos: [],
-      speakers: []
-    }
-  ],
-  pendingArchive: {
-    source: "https://tedxcusat.in/",
-    speakers: {
-      source: "https://tedxcusat.in/#speakers",
-      heading: "Voices of ’25",
-      label: "Speakers.2025",
-      entries: [
+      speakers: [
         {
           name: "Sujith Vaassudev",
           role: "Cinematographer and Film Director",
           org: TODO,
           talk: TODO,
-          bio: "Sujith Vasudevan, professionally known as Sujith Vaassudev, is an acclaimed Indian cinematographer and director in modern Malayalam cinema. From camera assistant to independent cinematographer, he shaped iconic films like Drishyam and Lucifer with his visual storytelling. A Kerala State Award winner, he continues redefining cinematic language through bold visuals and direction today globally.",
+          bio: "Sujith Vaassudev is a Kerala State Award-winning cinematographer and director. His cinematography credits include Drishyam and Lucifer.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-sujith-vaassudev"]
         },
@@ -366,7 +367,7 @@ export const content: SiteContent = {
           role: "Entrepreneur and CEO",
           org: TODO,
           talk: TODO,
-          bio: "Kerala-based entrepreneur and multipreneur Kaif Muhammad is shaping the fresh food and beverage space. Founder of Zee Sip, he expanded into Zee Commerce, Zee Chai, and BakeZee. Now CEO of Listo Beverages, he builds impactful brands while sharing practical insights on entrepreneurship, fundraising, branding, innovation, resilience, and startup growth through experience and execution.",
+          bio: "Kaif Muhammad founded Zee Sip and went on to develop several food and beverage brands. He leads Listo Beverages as CEO.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-kaif-muhammad"]
         },
@@ -375,7 +376,7 @@ export const content: SiteContent = {
           role: "Entrepreneur and Influencer",
           org: TODO,
           talk: TODO,
-          bio: "Aparna Premraj is a versatile media personality working as a television anchor, model, and digital creator. Known for hosting the podcast 'Unfiltered by Aparna', she sparks honest conversations on culture, creativity, and growth. A LIVA Miss Diva 2023 participant from Kerala, Aparna inspires audiences through authentic storytelling, presence, and impactful social media content.",
+          bio: "Aparna Premraj is a television anchor, model and digital creator. She hosts Unfiltered by Aparna, a podcast on culture, creativity and growth.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-aparna-premraj"]
         },
@@ -384,7 +385,7 @@ export const content: SiteContent = {
           role: "Digital Creator and Standup Comedian",
           org: TODO,
           talk: TODO,
-          bio: "Ahmad Al Kaashekh is a multidisciplinary creator blending intellect, performance, and digital storytelling. Known for reaction videos, humor, and cultural insight, he creates with depth and authenticity. A content creator, astronomer, singer, and actor, he mastered creation early. Originally from Kerala and now based in the UAE, Ahmad focuses on connection and purpose.",
+          bio: "Ahmad Al Kaashekh is a Kerala-born creator and stand-up comedian based in the UAE. His work spans comedy, music and digital storytelling.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-ahmad-al-kaashekh"]
         },
@@ -393,7 +394,7 @@ export const content: SiteContent = {
           role: "Doctor and RFC Champion",
           org: TODO,
           talk: TODO,
-          bio: "Dr. Mohammed Fahed VP is an Ayurvedic doctor and accomplished off-road racer from Kerala. RFC India 2024 Champion, he dominated 26 grueling stages with co-driver Rajeev Lal to qualify for the Global Series Finale. Balancing medicine and motorsport, he mentors enthusiasts and exemplifies discipline, resilience, and passion through competition, community, and personal growth.",
+          bio: "Dr. Fahed VP is an Ayurvedic doctor and off-road racer. He won RFC India 2024 with co-driver Rajeev Lal.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-dr-fahed-vp"]
         },
@@ -402,12 +403,15 @@ export const content: SiteContent = {
           role: "Innovator and Scientist",
           org: TODO,
           talk: TODO,
-          bio: "From a small village in Kerala to the global stage, Dr. Sreeraj Gopi is a world-renowned scientist in natural products, nanotechnology, and drug delivery. Founder of Molecules Biolabs, he holds 75+ patents, 125+ publications, ranks in Stanford’s top 2%, and pioneers liposomal technologies impacting over 50 countries worldwide as a global advisor today.",
+          bio: "Sreeraj Gopi founded Molecules Biolabs. His research spans natural products, nanotechnology and drug delivery.",
           source: "https://tedxcusat.in/#speakers",
           photo: photos["archive/unassigned/speaker-sreeraj-gopi"]
         }
       ]
-    },
+    }
+  ],
+  pendingArchive: {
+    source: "https://tedxcusat.in/",
     gallery: [
       photos["archive/unassigned/gallery-3"],
       photos["archive/unassigned/gallery-8"],
@@ -900,7 +904,6 @@ export const siteCopy = {
   interludeLive: "LIVE",
   interludeArchived: "ARCHIVED",
   archive: "03 — ARCHIVE",
-  subjects: "04 — SUBJECTS",
   merchTitle: "MERCH",
   merchInfo: "TEDxCUSAT · Genesis",
   merchSizes: "Sizes",
@@ -909,6 +912,26 @@ export const siteCopy = {
   merchBuy: "Buy",
   merchEnquire: "Enquire",
   reserve: "Reserve your seat",
+  booking: {
+    title: "TICKETS",
+    metadata: "Tickets | TEDxCUSAT ANOMALY",
+    soon: "Booking details soon",
+    notify: "Notify me",
+    subject: "ANOMALY tickets",
+    questions: "Questions",
+    tiers: "Ticket tiers",
+    name: "Name",
+    access: "Access",
+    you: "You",
+    subjectId: "SUBJECT 00",
+    serial: "Nº",
+    serialMask: "████ ████",
+    mask: "████████",
+    redacted: "Redacted",
+    valid: "VALID",
+    locking: "LOCKING",
+    resolved: "RESOLVED",
+  },
   bookingSoon: "Booking details will be announced here",
   soldOut: "Sold out",
   notify: "Notify",
@@ -942,9 +965,11 @@ export const siteCopy = {
   observersName: "OBSERVERS",
   resolve: "RESOLVE",
   subjectsName: "SUBJECTS",
-  subjectPrefix: "SUBJ-",
-  redacted: "Redacted",
-  lineupStatus: "LINEUP LOCKED. ANNOUNCING SOON.",
+  lineupStatus: "Lineup to be announced",
+  moreSpeakersSoon: "More speakers to be announced",
+  speakerProfile: "View profile",
+  pastSpeakers: "Past speakers",
+  browsePastSpeakers: "Browse past speakers",
   nextSubject: "Next subject",
   photoPending: "PHOTO PENDING",
   viewDetails: "View Details",

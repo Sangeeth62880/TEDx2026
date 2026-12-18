@@ -41,6 +41,7 @@ export function Journey() {
     const media = gsap.matchMedia();
     let renderer: ReturnType<typeof createJourneySmear>;
     let pending: number | undefined;
+    let resumeUpload: (() => void) | undefined;
     let idle = false;
     let disposed = false;
     let entered = false;
@@ -62,15 +63,30 @@ export function Journey() {
         image.loading = "eager";
         return image.decode().catch(() => {});
       }));
-      if (disposed || batch !== images || pending !== undefined) return;
+      if (disposed || batch !== images || pending !== undefined || resumeUpload) return;
+      const queue = () => {
+        idle = typeof requestIdleCallback === "function";
+        pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
+      };
       const upload = () => {
         pending = undefined;
         if (disposed || !getQuality().sections) return;
+        if (document.documentElement.hasAttribute("data-ticket-lock")) {
+          const resume = () => {
+            window.removeEventListener("route:revealed", resume);
+            window.removeEventListener("route:cancelled", resume);
+            resumeUpload = undefined;
+            queue();
+          };
+          resumeUpload = resume;
+          window.addEventListener("route:revealed", resume);
+          window.addEventListener("route:cancelled", resume);
+          return;
+        }
         renderer ??= createJourneySmear();
         images.forEach(image => renderer?.prepare(image));
       };
-      idle = typeof requestIdleCallback === "function";
-      pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
+      queue();
     }
     const preload = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || !matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches) return;
@@ -186,6 +202,10 @@ export function Journey() {
     });
     return () => {
       disposed = true;
+      if (resumeUpload) {
+        window.removeEventListener("route:revealed", resumeUpload);
+        window.removeEventListener("route:cancelled", resumeUpload);
+      }
       if (pending !== undefined) {
         if (idle) cancelIdleCallback(pending);
         else clearTimeout(pending);
@@ -218,7 +238,7 @@ export function Journey() {
           </div>
           <div className={styles.caption}><h3 className="display">{name}</h3>
             {(edition || final) && <p data-tba={tba(final ? content.event.date : edition?.theme) === "TBA" || undefined}>{tba(final ? content.event.date : edition?.theme)}</p>}
-            {final && <TextLink href="#tickets">{siteCopy.navigation.tickets}</TextLink>}
+            {final && <TextLink href="/tickets" clientRoute>{siteCopy.navigation.tickets}</TextLink>}
           </div>
           {edition && <button className={styles.hit} aria-label={siteCopy.view+" "+year+" "+name}
             data-cursor="media" data-cursor-label={siteCopy.view}

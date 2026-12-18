@@ -10,7 +10,7 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
 import { baselineCollapse, clampUnit } from "@/lib/baseline";
-import { finaleProgress } from "@/lib/finale";
+import { footerProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
@@ -105,11 +105,11 @@ export class Experience {
   private figureScale = 1;
   private gpuFence: WebGLSync | null = null;
   private lastY = NaN;
-  private lastGather?: string;
   private clock = origin;
   private previousFrame?: number;
   private lastInput = { ...idle };
   private manual = false;
+  private routePaused = false;
   private disposed = false;
   private revealAmount = 1;
   private dissolveAmount = 0;
@@ -212,23 +212,20 @@ export class Experience {
   introActive = false;
   baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
 
-  finale?: { head: HTMLElement; tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
+  footer?: { precedingSection: HTMLElement; section: HTMLElement; lattice: HTMLElement };
 
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.introActive || this.revealAmount < 1) return;
-    if (this.finale) {
-      const { head, tickets, footer, lattice, border } = this.finale;
-      const measured = finaleProgress(this.box(tickets), this.box(footer), innerHeight);
-      const gather = measured.gather > 0 ? Number(tickets.dataset.gather ?? measured.gather) : 0;
-      const { restore } = measured;
-      if (gather > 0) {
-        this.canvas.toggleAttribute("data-dust-transition", gather < 1 || (restore > 0 && restore < 1));
-        const hovering = tickets.dataset.ticketStatus === "open" && border.matches(":hover") && observer.getPointer().type !== "touch";
-        this.dust.scrollFinale(gather, restore, head, tickets, lattice, hovering ? border : undefined);
-        this.canvas.toggleAttribute("data-footer-field", restore > 0);
+    if (this.footer && !this.reduced.matches) {
+      const { precedingSection, section, lattice } = this.footer;
+      const restore = footerProgress(this.box(section), innerHeight);
+      if (restore > 0) {
+        this.canvas.toggleAttribute("data-dust-transition", restore < 1);
+        this.dust.scrollFooter(restore, precedingSection, lattice);
+        this.canvas.setAttribute("data-footer-field", "");
         return;
       }
-      this.dust.leaveFinale();
+      this.dust.leaveFooter();
       this.canvas.removeAttribute("data-footer-field");
     }
     const { section, field, dock, subjects, archive } = this.baseline;
@@ -389,8 +386,14 @@ export class Experience {
     else this.requestFrame();
   };
 
+  pauseForRoute(paused: boolean) {
+    this.routePaused = paused;
+    if (paused) this.stopFrame();
+    else this.requestFrame();
+  }
+
   requestFrame = () => {
-    if (!this.cancelFrame && this.shader && !document.hidden && !this.manual) {
+    if (!this.routePaused && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
       this.cancelFrame = nextFrame(this.frame);
     }
   };
@@ -482,10 +485,8 @@ export class Experience {
     this.lastVisualFrame = now;
     const y = scrollY;
     const moving = y !== this.lastY;
-    // The finale can update after the scroll event has already painted.
-    if (moving || this.finale?.tickets.dataset.gather !== this.lastGather) {
+    if (moving) {
       this.lastY = y;
-      this.lastGather = this.finale?.tickets.dataset.gather;
       this.updateBaseline();
     }
     this.updateReward(now);

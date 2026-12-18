@@ -1,0 +1,248 @@
+[
+  {
+    "tickets": {
+      "triggers": 1,
+      "lenis": 1,
+      "canvases": 5,
+      "resources": {
+        "Texture": 1,
+        "Buffer": 1,
+        "VertexArray": 1,
+        "Framebuffer": 0,
+        "Program": 1
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        }
+      ]
+    },
+    "home": {
+      "triggers": 10,
+      "lenis": 1,
+      "canvases": 13,
+      "resources": {
+        "Texture": 5,
+        "Buffer": 12,
+        "VertexArray": 4,
+        "Framebuffer": 2,
+        "Program": 8
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        }
+      ]
+    }
+  },
+  {
+    "tickets": {
+      "triggers": 1,
+      "lenis": 1,
+      "canvases": 5,
+      "resources": {
+        "Texture": 1,
+        "Buffer": 1,
+        "VertexArray": 1,
+        "Framebuffer": 0,
+        "Program": 1
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        }
+      ]
+    },
+    "home": {
+      "triggers": 10,
+      "lenis": 1,
+      "canvases": 13,
+      "resources": {
+        "Texture": 5,
+        "Buffer": 12,
+        "VertexArray": 4,
+        "Framebuffer": 2,
+        "Program": 8
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        }
+      ]
+    }
+  },
+  {
+    "tickets": {
+      "triggers": 1,
+      "lenis": 1,
+      "canvases": 5,
+      "resources": {
+        "Texture": 1,
+        "Buffer": 1,
+        "VertexArray": 1,
+        "Framebuffer": 0,
+        "Program": 1
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    },
+    "home": {
+      "triggers": 10,
+      "lenis": 1,
+      "canvases": 13,
+      "resources": {
+        "Texture": 5,
+        "Buffer": 12,
+        "VertexArray": 4,
+        "Framebuffer": 2,
+        "Program": 8
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    }
+  },
+  {
+    "tickets": {
+      "triggers": 1,
+      "lenis": 1,
+      "canvases": 5,
+      "resources": {
+        "Texture": 1,
+        "Buffer": 1,
+        "VertexArray": 1,
+        "Framebuffer": 0,
+        "Program": 1
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    },
+    "home": {
+      "triggers": 10,
+      "lenis": 1,
+      "canvases": 13,
+      "resources": {
+        "Texture": 5,
+        "Buffer": 12,
+        "VertexArray": 4,
+        "Framebuffer": 2,
+        "Program": 8
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    }
+  },
+  {
+    "tickets": {
+      "triggers": 1,
+      "lenis": 1,
+      "canvases": 5,
+      "resources": {
+        "Texture": 1,
+        "Buffer": 1,
+        "VertexArray": 1,
+        "Framebuffer": 0,
+        "Program": 1
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    },
+    "home": {
+      "triggers": 10,
+      "lenis": 1,
+      "canvases": 13,
+      "resources": {
+        "Texture": 5,
+        "Buffer": 12,
+        "VertexArray": 4,
+        "Framebuffer": 2,
+        "Program": 8
+      },
+      "longTasks": [
+        {
+          "start": 5240,
+          "duration": 129
+        },
+        {
+          "start": 9288,
+          "duration": 73
+        },
+        {
+          "start": 12807,
+          "duration": 107
+        }
+      ]
+    }
+  }
+]

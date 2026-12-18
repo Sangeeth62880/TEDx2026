@@ -41,5 +41,11 @@ The site is a perfectly ordered system that an anomaly keeps breaking. The patte
 - Every task ends with: acceptance checks ticked with evidence (file paths of captures or test output), and 3-5 lines added to /docs/DESIGN.md.
 - If a required asset or fact is missing, STOP and ask. Do not substitute or fabricate.
 - Commit per task with a clear message.
-```
 
+## Cost and quality rules (Round 1)
+- Capture only what the change affects: 1440x900 and 390x844. No 1920 unless the change is layout-level. Max 1 self-critique round per prompt unless a check fails.
+- No raw `TODO` may ever render. Use a helper `tba(value)` that returns 'TBA' (mono, muted) for any value starting with 'TODO'.
+- Persistent canvas lives in the root layout so it survives route changes.
+- Do not add effects outside the glitch vocabulary in PLAN.md. No RGB split.
+- Measure performance with the production build (`next build && next start`), never `next dev`.
+- Log what changed and why in /docs/DESIGN.md (3-5 lines per prompt).

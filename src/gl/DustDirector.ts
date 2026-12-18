@@ -48,10 +48,8 @@ export class DustDirector {
   private anomaly = -1;
   private mobileGrid?: boolean;
   private activeGrid = "";
-  private finaleStage = "";
-  private finaleProgress = 0;
-  private ticketFrame?: HTMLElement;
-  private border?: HTMLElement;
+  private restoringFooter = false;
+  private footerProgress = 0;
   private riseAt = -Infinity;
 
 
@@ -243,55 +241,33 @@ export class DustDirector {
     this.amplitude = 65;
   }
 
-  scrollFinale(gather: number, restore: number, head: HTMLElement, tickets: HTMLElement, footer: HTMLElement, border?: HTMLElement) {
-    const stage = restore > 0 ? "restore" : "gather";
-    this.ticketFrame = tickets;
-    this.border = border;
-    this.finaleProgress = stage === "restore" ? restore : gather;
-    if (this.finaleStage !== stage) {
-      const figure = this.targets.get("figure")!;
-      this.targets.set("finaleFigure", {
-        ...figure, rect: () => {
-          const r = this.box(this.ticketFrame!);
-          const baseWidth = innerWidth < 768 ? innerWidth * .86 : Math.min(innerWidth * .55, innerHeight * .87);
-          const width = baseWidth * 1.6;
-          const height = width * Math.min(1.15, figure.rect()[3] / figure.rect()[2]);
-          return [0, Math.max(-innerHeight * .58, Math.min(-innerHeight * .035, r.top - innerHeight * .045)), width, height];
-        }
-      });
-      if (!this.targets.has("footerLattice")) this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => {
-        const r = this.box(footer);
-        return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
-      });
-      if (!this.targets.has("teamHead")) {
+  scrollFooter(progress: number, precedingSection: HTMLElement, latticeElement: HTMLElement) {
+    this.footerProgress = progress;
+    if (!this.restoringFooter) {
+      if (!this.targets.has("archiveEdge")) {
         const cloud = new Float32Array(this.capacity * 3);
         for (let i = 0; i < cloud.length; i += 3) {
-          const angle = Math.random() * Math.PI * 2;
-          const radius = Math.random() * .5;
-          cloud[i] = Math.cos(angle) * radius;
-          cloud[i + 1] = Math.sin(angle) * radius;
+          cloud[i] = Math.random() - .5;
+          cloud[i + 1] = Math.random() - .5;
           cloud[i + 2] = Math.random();
         }
-        this.register("teamHead", cloud, () => {
-          const r = this.box(head);
-          const x = r.left + r.width / 2 - innerWidth / 2;
-          const y = Math.max(12, r.top + r.height / 2) - innerHeight / 2;
-          return [x, y, Math.min(180, innerWidth * .35), 64];
+        this.register("archiveEdge", cloud, () => {
+          const r = this.box(precedingSection);
+          return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height - innerHeight / 2, r.width * .8, 16];
         });
+        this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => this.screenRect(latticeElement));
       }
-      this.scrub(stage === "restore" ? "finaleFigure" : "teamHead",
-        stage === "restore" ? "footerLattice" : "finaleFigure", () => this.finaleProgress, "edge");
-      this.finaleStage = stage;
+      this.scrub("archiveEdge", "footerLattice", () => this.footerProgress, "edge");
+      this.restoringFooter = true;
     }
-    this.opacity = Math.min(1, gather * 1.55);
-    this.amplitude = stage === "restore" ? 58 : 92;
+    this.opacity = clamp(progress * 3) * (.5 + .5 * progress);
+    this.amplitude = 58;
     this.logoColor = this.departure = 0;
   }
 
-  leaveFinale() {
-    if (!this.finaleStage) return;
-    this.finaleStage = "";
-    this.border = undefined;
+  leaveFooter() {
+    if (!this.restoringFooter) return;
+    this.restoringFooter = false;
     this.activeGrid = "";
   }
 
@@ -328,7 +304,7 @@ export class DustDirector {
           radius = Math.max(radius, delays[i]);
         }
       }
-      const tintDelay = to === "figure" || to === "finaleFigure";
+      const tintDelay = to === "figure";
       if (to !== "ruler") for (let i = 0; i < delays.length; i++) {
         const order = delayBy === "random" ? Math.random() : delayBy === "center" ? delays[i] / radius
           : b.edge?.[i] ?? 1 - delays[i] / radius;
@@ -376,8 +352,8 @@ export class DustDirector {
   get needsPaint() { return this.opacity > 0 || this.bursts.length > 0; }
   get animating() {
     return this.bursts.length > 0 || (this.opacity > 0 &&
-      (this.activeGrid === "lattice" || (this.finaleStage === "gather" && this.finaleProgress < 1) ||
-        (this.finaleStage === "restore" && (this.finaleProgress < 1 || performance.now() - this.riseAt < 800))));
+      (this.activeGrid === "lattice" ||
+        (this.restoringFooter && performance.now() - this.riseAt < 800)));
   }
 
   drawAmbient(now: number, opacity: number, fallback: WebGLTexture, pointer: { x: number; y: number; active: boolean }) {
@@ -411,7 +387,7 @@ export class DustDirector {
       if (now - this.bursts[i].start >= 700) this.bursts.splice(i, 1);
     }
     if (!this.needsPaint) { this.pause(); return false; }
-    const restored = this.finaleStage === "restore" && this.finaleProgress >= 1;
+    const restored = this.restoringFooter && this.footerProgress >= 1;
     const settled = Boolean(this.activeGrid) && (this.activeGrid === "ruler" || this.baselineProgress === 1);
     const count = Math.floor(this.capacity * getQuality().dust);
     const gl = this.gl;
@@ -453,7 +429,7 @@ export class DustDirector {
     this.scalar("uBaseline", Number(baseline));
     const rise = clamp((now - this.riseAt) / 800);
     this.scalar("uRise", rise < 1 ? rise : 0);
-    this.scalar("uRestore", this.finaleStage === "restore" ? 1 : 0);
+    this.scalar("uRestore", Number(this.restoringFooter));
     this.scalar("uBorder", 0);
     this.scalar("uCollapse", baseline && this.activeGrid === "ruler" ? this.baselineProgress : 0);
     this.scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
@@ -473,15 +449,12 @@ export class DustDirector {
     this.scalar("uAmbient", this.ambientDrift);
     this.scalar("uBurst", -1);
     if (this.opacity > 0) {
-      this.submit(this.to === "footerRise" ? Math.min(count, 3200) : restored && rise === 1 ? 120 : settled ? this.marks : this.to === "scatter" ? Math.min(count, 1800) : count);
-    }
-    if (this.border) {
-      const r = this.border.getBoundingClientRect();
-      gl.uniform4f(this.location("uBorderRect"), r.left - innerWidth / 2, r.top - innerHeight / 2, r.width, r.height);
-      this.scalar("uBorder", 1);
-      this.scalar("uOpacity", .72);
-      this.submit(3000);
-      this.scalar("uBorder", 0);
+      const limit = this.to === "footerRise" ? 3200
+        : restored && rise === 1 ? 120
+        : this.restoringFooter ? Math.round(count * .35)
+        : settled ? this.marks
+        : this.to === "scatter" ? 1800 : count;
+      this.submit(Math.min(count, limit));
     }
     const canvas = gl.canvas as HTMLCanvasElement;
     if (canvas.dataset.dustCount !== String(count)) canvas.dataset.dustCount = String(count);

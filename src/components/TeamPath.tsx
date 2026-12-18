@@ -36,7 +36,7 @@ export function TeamPath({ roster, opening, closing, close, finish, setHash }: {
 
   useLayoutEffect(() => {
     const unlock = lockScroll();
-    const page = Array.from(document.querySelectorAll<HTMLElement>("body > main, body > header"));
+    const page = Array.from(document.querySelectorAll<HTMLElement>("[data-route-page] > main, [data-route-page] > header"));
     const oldInert = page.map(node => node.inert);
     page.forEach(node => { node.inert = true; });
     dismiss.current?.focus({ preventScroll: true });

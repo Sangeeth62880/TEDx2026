@@ -294,19 +294,23 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 - `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
 - Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
 
+### Tickets booking route
 
+- The header, Journey, Merch and footer navigation hand off to a single Tickets route. Home retains the Past Speakers layout. The shared transition stage collapses into the click point and replaces its brackets with the route frame.
+- The pass uses the checked-in hero source portrait as a static 2D duotone crop. Nearby fields decode briefly, and the existing Attention Field uses the root WebGL canvas with the pass masked out.
+- Live booking status and tiers come from event content. Pending details render as TBA, and the open state hands off to the external booking URL after the validation stamp.
+- The pending CTA uses a subdued fill. The critique pass enlarged the badge, softened the portrait’s highlights, clarified the barcode, and tied the lock brackets to the frame corners.
 
+### Home lineup and past speakers
 
-
-
-
-
-
-
+- Replace the home ticket climax, venue interlude and footer ticket bar with the Genesis speaker archive. Ticket access stays in the site navigation and booking route.
+- Show ANOMALY’s announcement beside the section title. Confirmed profiles use an explicit button, a visible portrait and a native dialog.
+- Publish the six verified Genesis portraits with short bios as a three-column editorial grid that becomes photo-and-copy rows on mobile.
+- Keep the Journey exit and the final dust-to-lattice scroll transition. The archive portraits and home footer wordmark are static.
 
 ### HUD and merch chip removed
 
-- Deleted the fixed HUD section readout (`01 / SUBJECT 00`, plus the scrolling section names) and the `FRAME 0000` counter site-wide, together with their ScrollTrigger, observer, scramble and frame-tick logic. The Hud keeps only the right-edge progress track.
+- Deleted the fixed HUD section readout (`01 / SUBJECT 00`, plus the scrolling section names) and the `FRAME 0000` counter site-wide, together with their ScrollTrigger, observer, scramble and frame-tick logic. The Hud keeps only the right-edge progress track. `/tickets` no longer mounts a Hud.
 - Deleted the `ANOMALIES n/3` hunt counter (`HuntCounter`/`HomeHuntCounter`). The three anomaly marks, their "found" status and the hero resolve reward are unchanged.
 - Deleted the `MERCH LIVE` chip and its corner brackets. Merch is still reached through the navbar `05 MERCH` link.
 - Hero boxes (title, plane, explore link, date) measure identically before and after at 1440, 768 and 390 (`docs/critiques/hud-cleanup/`).

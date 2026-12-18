@@ -57,7 +57,7 @@ test("hunt persists across navigation and resolves the hero once", async ({ page
   await expect(page.getByText(siteCopy.anomalyFound, { exact: true })).toHaveCount(0);
 });
 
-test("the venue beat requires a valid date and venue and counts by local day", async ({ page }, info) => {
+test("the venue beat requires a valid date and venue and counts by local day", () => {
   // Exercise the complete-data path with an archived event from content.ts.
   const edition = content.editions.find(item => item.year === 2026)!;
   const archived = { ...edition, calendarDate: "2026-01-31" };
@@ -70,17 +70,6 @@ test("the venue beat requires a valid date and venue and counts by local day", a
   expect(eventInterlude({ ...archived, date: TODO })).toBeUndefined();
   expect(eventInterlude({ ...archived, venue: TODO })).toBeUndefined();
 
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/?perf");
-  await expect(page.locator("html[data-loading]")).toHaveCount(0, { timeout: 20_000 });
-  await expect(page.locator("#venue")).toHaveCount(0);
-  await expect(page.locator("#team + #tickets")).toHaveAttribute("data-hud-index", "06");
-  await expect(page.locator("#footer")).toHaveAttribute("data-hud-index", "07");
-  await page.locator("#tickets").scrollIntoViewIfNeeded();
-  await expect(page.locator("#tickets")).toContainText(content.event.date);
-  const out = `test-results/story/${info.project.name}`;
-  await mkdir(out, { recursive: true });
-  await page.screenshot({ path: `${out}/tickets-no-venue.png` });
 });
 
 test("the archive cover returns to its frame and sheet photographs resolve through dust", async ({ page }, info) => {

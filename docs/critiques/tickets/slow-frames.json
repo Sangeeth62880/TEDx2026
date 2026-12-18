@@ -1,0 +1,710 @@
+[
+  {
+    "start": 22,
+    "duration": 54,
+    "scripts": []
+  },
+  {
+    "start": 231,
+    "duration": 97,
+    "scripts": [
+      {
+        "duration": 63,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 25.2
+      },
+      {
+        "duration": 7,
+        "invoker": "http://127.0.0.1:3104/_next/static/chunks/2g9iy00x-x0jc.js",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/2g9iy00x-x0jc.js",
+        "layout": 0
+      },
+      {
+        "duration": 26,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 22.5
+      }
+    ]
+  },
+  {
+    "start": 366,
+    "duration": 641,
+    "scripts": [
+      {
+        "duration": 607,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 3
+      },
+      {
+        "duration": 33,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 12.6
+      }
+    ]
+  },
+  {
+    "start": 1057,
+    "duration": 60,
+    "scripts": [
+      {
+        "duration": 60,
+        "invoker": "IdleRequestCallback",
+        "function": "h",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0rf1zjhspym4j.js",
+        "layout": 0
+      }
+    ]
+  },
+  {
+    "start": 1691,
+    "duration": 280,
+    "scripts": []
+  },
+  {
+    "start": 2760,
+    "duration": 65,
+    "scripts": [
+      {
+        "duration": 6,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 5.1
+      }
+    ]
+  },
+  {
+    "start": 3323,
+    "duration": 142,
+    "scripts": []
+  },
+  {
+    "start": 3513,
+    "duration": 104,
+    "scripts": [
+      {
+        "duration": 12,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 10.6
+      }
+    ]
+  },
+  {
+    "start": 3685,
+    "duration": 983,
+    "scripts": []
+  },
+  {
+    "start": 4697,
+    "duration": 53,
+    "scripts": [
+      {
+        "duration": 7,
+        "invoker": "#document.onclick",
+        "function": "lV",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 5.3
+      }
+    ]
+  },
+  {
+    "start": 4775,
+    "duration": 186,
+    "scripts": []
+  },
+  {
+    "start": 4961,
+    "duration": 178,
+    "scripts": []
+  },
+  {
+    "start": 5233,
+    "duration": 144,
+    "scripts": [
+      {
+        "duration": 5,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 0
+      },
+      {
+        "duration": 129,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 19.6
+      }
+    ]
+  },
+  {
+    "start": 5444,
+    "duration": 94,
+    "scripts": []
+  },
+  {
+    "start": 5594,
+    "duration": 154,
+    "scripts": []
+  },
+  {
+    "start": 5824,
+    "duration": 54,
+    "scripts": []
+  },
+  {
+    "start": 6232,
+    "duration": 83,
+    "scripts": [
+      {
+        "duration": 74,
+        "invoker": "http://127.0.0.1:3104/_next/static/chunks/1wuo__a2a1-w7.js",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/1wuo__a2a1-w7.js",
+        "layout": 0
+      }
+    ]
+  },
+  {
+    "start": 6346,
+    "duration": 309,
+    "scripts": []
+  },
+  {
+    "start": 6655,
+    "duration": 103,
+    "scripts": [
+      {
+        "duration": 5,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 0
+      },
+      {
+        "duration": 10,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 6.3
+      },
+      {
+        "duration": 37,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 27.3
+      },
+      {
+        "duration": 24,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 21.4
+      }
+    ]
+  },
+  {
+    "start": 6759,
+    "duration": 164,
+    "scripts": [
+      {
+        "duration": 35,
+        "invoker": "FrameRequestCallback",
+        "function": "w",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/2h9mayymjw7cb.js",
+        "layout": 31.5
+      }
+    ]
+  },
+  {
+    "start": 6924,
+    "duration": 722,
+    "scripts": [
+      {
+        "duration": 674,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 2.8
+      },
+      {
+        "duration": 45,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 21.2
+      }
+    ]
+  },
+  {
+    "start": 7647,
+    "duration": 1060,
+    "scripts": [
+      {
+        "duration": 1055,
+        "invoker": "IdleRequestCallback",
+        "function": "h",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0rf1zjhspym4j.js",
+        "layout": 0
+      }
+    ]
+  },
+  {
+    "start": 8798,
+    "duration": 242,
+    "scripts": []
+  },
+  {
+    "start": 9041,
+    "duration": 55,
+    "scripts": []
+  },
+  {
+    "start": 9280,
+    "duration": 86,
+    "scripts": [
+      {
+        "duration": 7,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 3.4
+      },
+      {
+        "duration": 74,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 5.4
+      }
+    ]
+  },
+  {
+    "start": 10308,
+    "duration": 60,
+    "scripts": []
+  },
+  {
+    "start": 10369,
+    "duration": 340,
+    "scripts": []
+  },
+  {
+    "start": 10714,
+    "duration": 63,
+    "scripts": [
+      {
+        "duration": 41,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 30.4
+      },
+      {
+        "duration": 19,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 17.2
+      }
+    ]
+  },
+  {
+    "start": 10778,
+    "duration": 73,
+    "scripts": []
+  },
+  {
+    "start": 10976,
+    "duration": 164,
+    "scripts": [
+      {
+        "duration": 162,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 3.4
+      }
+    ]
+  },
+  {
+    "start": 11141,
+    "duration": 99,
+    "scripts": [
+      {
+        "duration": 73,
+        "invoker": "IdleRequestCallback",
+        "function": "h",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0rf1zjhspym4j.js",
+        "layout": 0
+      },
+      {
+        "duration": 25,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 16.1
+      }
+    ]
+  },
+  {
+    "start": 11274,
+    "duration": 980,
+    "scripts": []
+  },
+  {
+    "start": 12278,
+    "duration": 92,
+    "scripts": []
+  },
+  {
+    "start": 12373,
+    "duration": 57,
+    "scripts": []
+  },
+  {
+    "start": 12639,
+    "duration": 50,
+    "scripts": []
+  },
+  {
+    "start": 12740,
+    "duration": 55,
+    "scripts": []
+  },
+  {
+    "start": 12799,
+    "duration": 122,
+    "scripts": [
+      {
+        "duration": 8,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 3.6
+      },
+      {
+        "duration": 108,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 8.3
+      }
+    ]
+  },
+  {
+    "start": 12993,
+    "duration": 64,
+    "scripts": []
+  },
+  {
+    "start": 13127,
+    "duration": 93,
+    "scripts": []
+  },
+  {
+    "start": 13809,
+    "duration": 64,
+    "scripts": []
+  },
+  {
+    "start": 13874,
+    "duration": 320,
+    "scripts": []
+  },
+  {
+    "start": 14194,
+    "duration": 68,
+    "scripts": [
+      {
+        "duration": 5,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 0
+      },
+      {
+        "duration": 39,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 29.9
+      },
+      {
+        "duration": 20,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 17.9
+      }
+    ]
+  },
+  {
+    "start": 14263,
+    "duration": 87,
+    "scripts": []
+  },
+  {
+    "start": 14460,
+    "duration": 170,
+    "scripts": [
+      {
+        "duration": 168,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 3.4
+      }
+    ]
+  },
+  {
+    "start": 14724,
+    "duration": 1020,
+    "scripts": [
+      {
+        "duration": 7,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 4.5
+      }
+    ]
+  },
+  {
+    "start": 15792,
+    "duration": 77,
+    "scripts": []
+  },
+  {
+    "start": 15874,
+    "duration": 70,
+    "scripts": []
+  },
+  {
+    "start": 16156,
+    "duration": 103,
+    "scripts": [
+      {
+        "duration": 6,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 6.1
+      }
+    ]
+  },
+  {
+    "start": 16260,
+    "duration": 121,
+    "scripts": []
+  },
+  {
+    "start": 16389,
+    "duration": 114,
+    "scripts": [
+      {
+        "duration": 16,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 7.8
+      },
+      {
+        "duration": 16,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 11.9
+      },
+      {
+        "duration": 41,
+        "invoker": "IMG[src=\"/hero/ravi_portrait.webp\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/13or8h2monjzx.js",
+        "layout": 3
+      }
+    ]
+  },
+  {
+    "start": 16577,
+    "duration": 76,
+    "scripts": []
+  },
+  {
+    "start": 16676,
+    "duration": 91,
+    "scripts": []
+  },
+  {
+    "start": 16807,
+    "duration": 96,
+    "scripts": []
+  },
+  {
+    "start": 17307,
+    "duration": 64,
+    "scripts": []
+  },
+  {
+    "start": 17374,
+    "duration": 326,
+    "scripts": []
+  },
+  {
+    "start": 17699,
+    "duration": 70,
+    "scripts": [
+      {
+        "duration": 5,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 0
+      },
+      {
+        "duration": 40,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 30.6
+      },
+      {
+        "duration": 21,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 18.8
+      }
+    ]
+  },
+  {
+    "start": 17770,
+    "duration": 73,
+    "scripts": []
+  },
+  {
+    "start": 17843,
+    "duration": 53,
+    "scripts": []
+  },
+  {
+    "start": 17907,
+    "duration": 53,
+    "scripts": [
+      {
+        "duration": 36,
+        "invoker": "FrameRequestCallback",
+        "function": "w",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/2h9mayymjw7cb.js",
+        "layout": 32.2
+      }
+    ]
+  },
+  {
+    "start": 17978,
+    "duration": 348,
+    "scripts": [
+      {
+        "duration": 313,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 4.5
+      },
+      {
+        "duration": 35,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 17.6
+      }
+    ]
+  },
+  {
+    "start": 18357,
+    "duration": 967,
+    "scripts": []
+  },
+  {
+    "start": 19356,
+    "duration": 86,
+    "scripts": []
+  },
+  {
+    "start": 19974,
+    "duration": 57,
+    "scripts": []
+  },
+  {
+    "start": 20192,
+    "duration": 53,
+    "scripts": []
+  },
+  {
+    "start": 20874,
+    "duration": 66,
+    "scripts": []
+  },
+  {
+    "start": 20941,
+    "duration": 324,
+    "scripts": []
+  },
+  {
+    "start": 21265,
+    "duration": 69,
+    "scripts": [
+      {
+        "duration": 5,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 0
+      },
+      {
+        "duration": 40,
+        "invoker": "MessagePort.onmessage",
+        "function": "E",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/06u3fo34cc4ga.js",
+        "layout": 30.6
+      },
+      {
+        "duration": 19,
+        "invoker": "FrameRequestCallback",
+        "function": "a",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/32xlyi7yhbaro.js",
+        "layout": 17.9
+      }
+    ]
+  },
+  {
+    "start": 21335,
+    "duration": 78,
+    "scripts": []
+  },
+  {
+    "start": 21526,
+    "duration": 169,
+    "scripts": [
+      {
+        "duration": 167,
+        "invoker": "IMG[src=\"/hero-2026/tedxcusat-lockup.png\"].onload",
+        "function": "",
+        "source": "http://127.0.0.1:3104/_next/static/chunks/0-pb1yv047yty.js",
+        "layout": 3.4
+      }
+    ]
+  }
+]

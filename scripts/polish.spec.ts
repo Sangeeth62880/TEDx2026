@@ -26,8 +26,12 @@ test("production omits laboratory routes and private preview strings", async ({ 
   }
   const html = await (await request.get("/?debug=hero&status=open")).text();
   expect(html).toContain('id="theme"');
-  expect(html).toContain('data-ticket-status="soon"');
+  expect(html).toContain('id="past-speakers"');
+  expect(html).not.toContain('data-ticket-gateway');
   expect(html).not.toContain("TODO");
+  const tickets = await (await request.get("/tickets?status=open&tiers=fixture")).text();
+  expect(tickets).toContain('data-booking-status="soon"');
+  expect(tickets).not.toMatch(/TODO|Test tier A|example\.invalid/);
   for (const directory of [".next/server/app", ".next/static/chunks"]) {
     const entries = await readdir(directory, { recursive: true, withFileTypes: true });
     for (const entry of entries) {
@@ -62,7 +66,7 @@ test("reduced motion keeps a static hero, live loader status and keyboard access
     await page.keyboard.press("Tab");
     const target = await page.evaluate(() => {
       const active = document.activeElement!;
-      return active.closest("#footer") ? "footer" : active.closest("#tickets") ? "tickets" :
+      return active.closest("#footer") ? "footer" : active.closest("#past-speakers") ? "past-speakers" :
         active.closest("#journey") ? "journey" : "";
     });
     seen.add(target);

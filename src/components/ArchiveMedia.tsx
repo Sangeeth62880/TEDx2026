@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { siteCopy, TODO, tba, type Edition, type LocalPhoto } from "@/content/content";
+import { siteCopy, TODO, type Edition, type LocalPhoto } from "@/content/content";
 import { cellPath, erodeCells } from "@/lib/erodeCells";
 import { lockScroll, nextFrame } from "@/lib/scroll";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
@@ -12,10 +12,7 @@ export function ArchivePhoto({ photo, date, sheet = false, active = true }: { ph
   return <div className={styles.photo} data-archive-photo="">
     {photo ? <DustImage photo={photo} active={active} staged={sheet} className={styles.photoMedia} imageProps={{
       sizes: sheet ? "(max-width: 47.99rem) 100vw, 50vw" : "(max-width: 47.99rem) 100vw, 60vw",
-    }} /> : <>
-      {date && date !== TODO && <p className={styles.photoDate}>{date}</p>}
-      <span className="label" data-tba>{tba()}</span>
-    </>}
+    }} /> : date && date !== TODO && <p className={styles.photoDate}>{date}</p>}
     {!sheet && <canvas hidden data-archive-smear aria-hidden="true" aria-label={siteCopy.archiveDisplay} />}
   </div>;
 }
@@ -108,8 +105,8 @@ export function ContactSheet({ edition, origin, close }: { edition: Edition; ori
       {edition.venue !== TODO && <p>{edition.venue}</p>}
       {edition.description !== TODO && <p>{edition.description}</p>}
     </div>
-    <div className={styles.masonry}>{edition.photos.length ? edition.photos.map(photo =>
-      <ArchivePhoto sheet active={photosReady} key={photo.base} photo={photo} />) : <ArchivePhoto sheet />}</div>
+    {edition.photos.length > 0 && <div className={styles.masonry}>{edition.photos.map(photo =>
+      <ArchivePhoto sheet active={photosReady} key={photo.base} photo={photo} />)}</div>}
     {edition.speakers.length > 0 && <section className={styles.archivedSpeakers} aria-label={siteCopy.navigation.speakers}>
       <h3 className="label">{siteCopy.navigation.speakers}</h3>
       {edition.speakers.map(speaker => <figure key={speaker.name}>

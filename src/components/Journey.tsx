@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { content, siteCopy, tba, type Edition } from "@/content/content";
+import { content, siteCopy, TODO, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
@@ -199,7 +199,7 @@ export function Journey() {
             <ArchivePhoto photo={edition.photos[0]} date={edition.date} />
           </div>
           <div className={styles.caption}>{name && <h3 className="display">{name}</h3>}
-            <p data-tba={tba(edition.theme) === "TBA" || undefined}>{tba(edition.theme)}</p>
+            {edition.theme && edition.theme !== TODO && <p>{edition.theme}</p>}
           </div>
           <button className={styles.hit} aria-label={[siteCopy.view,year,name].filter(Boolean).join(" ")}
             data-cursor="media" data-cursor-label={siteCopy.view}

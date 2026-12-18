@@ -297,7 +297,7 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 ## Journey shows only held events
 
 Removed the 300 ms dead-frame hold (and its dust puff), the synthesized 2020 and 2025 slots and the TBA frame. The hold froze the track while native scroll continued, then jumped it by up to 3,220 px. This supersedes the dead-frame notes in P5 and PLAN Act 3.
-Cards, ticks, playhead, the displaced hunt tick, pin length (half a viewport per step, as before) and the T2 dust ruler all derive from `content.editions`. An edition without a photo or title warns at build.
+Cards, ticks, playhead, the displaced hunt tick, pin length (half a viewport per step, as before) and the T2 dust ruler all derive from `content.editions`. An edition without a photo or title warns at build. By the owner's decision, Journey omits a missing theme or photo instead of printing TBA.
 `scroll.ts` lets key, scrollbar and focus scrolling interrupt a Lenis wheel ease. Returning to the window no longer scrolls back to the focused card, and the pinned section opts out of scroll anchoring so a Firefox reload keeps its position.
 The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
 Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)

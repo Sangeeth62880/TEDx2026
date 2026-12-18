@@ -19,6 +19,7 @@ test("Journey ruler and contact sheet", async ({page},info) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const start = await journey.evaluate(el=>el.getBoundingClientRect().top+scrollY);
   const height = page.viewportSize()!.height;
+  await expect(journey.getByText("TBA")).toHaveCount(0);
   const ruler = journey.locator("#ruler-dock");
   for (const [index, year] of years.entries()) {
     const frame = journey.locator('[data-frame="'+year+'"]');

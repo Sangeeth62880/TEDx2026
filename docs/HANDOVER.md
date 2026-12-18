@@ -77,7 +77,7 @@ The site is a perfectly ordered system that an anomaly keeps breaking. The patte
 | Only edition description known | 2019: "The first TEDxCUSAT explored the expectations around perfection." |
 | About copy (real, approved) | "TEDxCUSAT is an independently organized TEDx event at Cochin University of Science and Technology. With ANOMALY, we're exploring what becomes visible when familiar patterns break." |
 
-**Open conflict to resolve with the owner:** Genesis took place in **January 2026**, so it is a **past** edition. ANOMALY must not be labelled "2026" anywhere until the owner confirms its year. In Journey, the final frame is `ANOMALY` with year `TBA`. Years with no edition are "dead frames" (currently 2020 and 2025; confirm that no edition happened in those years).
+**Open conflict to resolve with the owner:** Genesis took place in **January 2026**, so it is a **past** edition. ANOMALY must not be labelled "2026" anywhere until the owner confirms its year. Journey shows only held editions from `content.editions`: no ANOMALY frame, and no frame for 2020 or 2025, when no event took place.
 
 **TEDx brand rules.** TEDx events operate under licence from TED and must follow the TEDx branding guidelines. The TEDxCUSAT logo may only ever appear **unaltered at rest** (it can assemble from dust but the final state must be the exact logo). The footer must carry the **exact** TED licence wording used on the previous site or given in the organiser guide. Never paraphrase it. If unsure, ask the owner to check the TEDx organiser guide.
 
@@ -92,7 +92,7 @@ The site is a perfectly ordered system that an anomaly keeps breaking. The patte
 |---|---|
 | Hero | The figure is smeared and dusty. A soft area around the cursor resolves it to sharp detail. Letters of ANOMALY far from the cursor occasionally slice sideways. The cursor is also a "second observer" for the background field. |
 | About | A lattice of "+" marks is perfectly aligned near the cursor and drifts at the periphery. One red cross is permanently wrong (hidden easter egg). |
-| Journey | A timeline-editor with missing years ("dead frames"). Images smear with scroll speed and resolve at rest. |
+| Journey | A timeline-editor of the editions that took place. Images smear with scroll speed and resolve at rest. |
 | Speakers | Names are redacted until announced. The cursor decrypts one at a time. |
 | Team | Portraits are pixelated. The cursor is a resolution lens. |
 | Tickets | The anomaly gets "locked on" and resolved: pass fields resolve near the cursor. |
@@ -406,7 +406,7 @@ Always include a **FAILS IF** list. It is the strongest guard against generic, t
 - Hosting/domain/analytics accounts (names only; never paste secrets here): ____________________
 - ANOMALY **date, year, time, venue, ticket URL and status**: ____________________
 - Ticket tiers and prices (if any): ____________________
-- Confirmed past-edition list (is anything missing in 2020 and 2025?): ____________________
+- Confirmed past-edition list: 2019, 2021, 2022, 2023, 2024, 2026 (no event in 2020 or 2025)
 - Speaker announcement plan and when the data arrives: ____________________
 - Exact TED licence wording / TEDx brand guideline link: ____________________
 - Assets handed over: hero cutout PNG, logo SVG, team photos, merch photos, any new event photos: ____________________

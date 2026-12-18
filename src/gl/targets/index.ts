@@ -99,13 +99,13 @@ export function ruler(width: number, ticks: number) {
   return new Float32Array(points);
 }
 
-export function rulerFromLattice(width: number, ticks: number, cols: number, rows: number) {
+export function rulerFromLattice(width: number, ticks: number, cols: number, rows: number, openTick = -1) {
   const points = new Float32Array(cols * rows * 3);
   for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
     const i = (row * cols + col) * 3;
-    const mark = row % 3 === 0 && col % (cols / ticks) === 0;
+    const tick = Math.floor(col * ticks / cols);
+    const mark = tick !== openTick && row % 3 === 0 && col === Math.ceil(tick * cols / ticks);
     if (mark) {
-      const tick = Math.min(ticks - 1, Math.round(col / cols * ticks));
       points[i] = (tick / (ticks - 1) - .5) * width;
       points[i + 1] = -.10 - row / rows * .40;
     } else {

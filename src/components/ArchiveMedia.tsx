@@ -8,35 +8,6 @@ import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
 import { DustImage } from "./DustImage";
 import styles from "./journey.module.css";
 
-const bayer = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-
-export function Noise({ active, final }: { active: boolean; final: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    const { width, height } = ctx.canvas;
-    const pixels = ctx.createImageData(width,height);
-    let seed = final ? 397 : 601;
-    function paint() {
-      if (document.hidden) return;
-      for (let y=0; y<height; y++) for (let x=0; x<width; x++) {
-        seed = (Math.imul(1664525,seed) + 1013904223) >>> 0;
-        const lit = (seed / 4294967296) * 12 > bayer[(y%4)*4+x%4] + 3;
-        const i = (y*width+x)*4;
-        pixels.data.set(lit ? (final ? [111,35,37,255] : [86,84,82,255]) : [21,19,23,255],i);
-      }
-      ctx!.putImageData(pixels,0,0);
-    }
-    paint();
-    if (!active || reduced || final) return;
-    const timer = window.setInterval(paint,1000/6);
-    return () => clearInterval(timer);
-  },[active,final,reduced]);
-  return <canvas className={styles.noise} ref={ref} width={192} height={96} aria-hidden="true" aria-label={siteCopy.archiveTexture} />;
-}
-
 export function ArchivePhoto({ photo, date, sheet = false, active = true }: { photo?: LocalPhoto; date?: string; sheet?: boolean; active?: boolean }) {
   return <div className={styles.photo} data-archive-photo="">
     {photo ? <DustImage photo={photo} active={active} staged={sheet} className={styles.photoMedia} imageProps={{

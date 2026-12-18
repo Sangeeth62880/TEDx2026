@@ -26,6 +26,7 @@ export function nextFrame(callback: (now: number) => void) {
   return () => { queued.delete(callback); running.delete(callback); };
 }
 
+const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
 const idle = { y: 0, progress: 0, velocity: 0 };
 let snapshot = idle;
 let scrollLocks = 0;
@@ -75,11 +76,19 @@ export function connectGlobalMotion() {
   let lastY = scroller.scroll;
   const unlisten = scroller.on("scroll", () => ScrollTrigger.update());
   const resize = () => scroller.resize();
+  // Firefox starts key scrolling in steps too small for the drift check in frame().
+  const yieldToKeys = (event: KeyboardEvent) => {
+    if (scrollKeys.has(event.key) && scroller.isScrolling === "smooth") scroller.reset();
+  };
+  window.addEventListener("keydown", yieldToKeys);
   ScrollTrigger.addEventListener("refreshInit", resize);
 
   const frame = (time: number, deltaMs: number) => {
     perf.frame(time * 1000, deltaMs);
     renderStats.calls = renderStats.triangles = renderStats.particles = 0;
+    // A key press, scrollbar drag or focus moved the page while Lenis was still easing a wheel
+    // gesture. Yield to it, or the next raf would write the old target over that input.
+    if (scroller.isScrolling === "smooth" && Math.abs(scroller.actualScroll - scroller.animatedScroll) > 2) scroller.reset();
     scroller.raf(time * 1000);
     pointer.update(deltaMs);
     const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
@@ -116,6 +125,7 @@ export function connectGlobalMotion() {
     ScrollTrigger.removeEventListener("refreshInit", resize);
     preference.removeEventListener("change", changePreference);
     document.removeEventListener("visibilitychange", visibility);
+    window.removeEventListener("keydown", yieldToKeys);
     unlisten();
     scroller.destroy();
     pointer.destroy();

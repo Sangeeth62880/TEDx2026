@@ -67,10 +67,12 @@
   position: absolute;
   top: 0;
   left: 0;
-  transform: translate(calc(var(--lock-width) - 100%), calc(-100% - .4rem));
+  padding: .15rem .25rem;
+  background: var(--bg);
   white-space: nowrap;
   font-size: .75rem;
 }
+.cursorLabel:empty { display: none; }
 
 .hud {
   --hud-inset: var(--space-5);

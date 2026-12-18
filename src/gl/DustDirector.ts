@@ -178,7 +178,7 @@ export class DustDirector {
       return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
     };
     this.register("lattice", lattice(cols, rows, { width: 1, height: 1 }, "centers"), () => rectFor(field));
-    this.register("ruler", rulerFromLattice(1, 8, cols, rows), () => rectFor(dock));
+    this.register("ruler", rulerFromLattice(1, Number(dock.dataset.ticks), cols, rows, Number(dock.dataset.openTick)), () => rectFor(dock));
     this.activeGrid = "";
   }
 

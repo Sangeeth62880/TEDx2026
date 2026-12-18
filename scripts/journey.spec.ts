@@ -2,54 +2,38 @@ import { enterExperience } from "./intro";
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { siteCopy } from "../src/content/content";
+import { content, siteCopy } from "../src/content/content";
 
-test("Journey ruler, missing years and contact sheet", async ({page},info) => {
+const years = content.editions.map(edition => edition.year).sort();
+const last = years.length - 1;
+
+test("Journey ruler and contact sheet", async ({page},info) => {
   const dir = join(process.env.TEDX_JOURNEY_DIR ?? "test-results/journey",info.project.name);
   await mkdir(dir,{recursive:true});
   await page.goto("/?quality=high");
   await enterExperience(page);
   const journey = page.locator("#journey");
   const mobile = info.project.name==="390";
-  expect(await journey.locator("[data-frame]").count()).toBe(9);
-  expect(await journey.locator("[data-gap]").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-frame")))).toEqual(["2020","2025"]);
+  expect(await journey.locator("[data-frame]").evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute("data-frame"))))).toEqual(years);
+  expect(await journey.locator('[class*="tick"] > span:first-child').allTextContents()).toEqual(years.map(String));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const start = await journey.evaluate(el=>el.getBoundingClientRect().top+scrollY);
   const height = page.viewportSize()!.height;
-  for (const year of [2019, 2020, 2022, 2025, 2026, "TBA"] as const) {
+  const ruler = journey.locator("#ruler-dock");
+  for (const [index, year] of years.entries()) {
     const frame = journey.locator('[data-frame="'+year+'"]');
-    if (!mobile && year === 2020) {
-      const held = await page.evaluate(async y => {
-        const burst = new Promise<number>(resolve => {
-          window.addEventListener("dust:burst", event => resolve((event as CustomEvent).detail.count), {once:true});
-          setTimeout(() => resolve(0), 2000);
-        });
-        window.scrollTo(0,y);
-        const count = await burst;
-        return { count, y: scrollY, code: document.querySelector("#journey output")!.textContent };
-      }, Math.ceil(start+1.3*height*4/8));
-      expect(held.count).toBe(20);
-      expect(held.code).toBe("2020:00");
-      expect(held.y).toBe(Math.ceil(start+1.3*height*4/8));
-      await expect(journey.locator("output")).toHaveText(/^2020:0[67]$/);
-      await writeFile(join(dir,"hold.json"),JSON.stringify(held,null,2));
-    }
     if (mobile) await frame.evaluate(el=>window.scrollTo(0,el.getBoundingClientRect().top+scrollY-innerHeight*.15));
-    else await page.evaluate(y=>window.scrollTo(0,y),start+Math.ceil((year === "TBA" ? 8 : year-2019)*height*4/8));
+    else await page.evaluate(y=>window.scrollTo(0,y),start+Math.ceil(index*height/2));
     await expect(journey).toHaveAttribute("data-year",String(year));
     await page.waitForTimeout(380);
     await page.screenshot({path:join(dir,year+".jpg")});
     if (year === 2026) await expect(frame.getByRole("heading")).toHaveText("Genesis");
-    if (year === "TBA") {
-      await expect(frame.getByRole("heading")).toHaveText("ANOMALY");
-      await expect(journey.locator("output")).toHaveText("TBA");
-    }
-    if (year===2020) {
-      const noise = frame.locator("canvas");
-      const sample = () => noise.evaluate(el=>(el as HTMLCanvasElement).toDataURL());
-      const first = await sample();
-      await expect.poll(sample).not.toBe(first);
-      await noise.screenshot({path:join(dir,"dead-next.png")});
+    if (!mobile) {
+      const x = await ruler.evaluate((dock, i) => ({
+        tick: dock.children[i].getBoundingClientRect().left,
+        head: dock.querySelector("output")!.parentElement!.getBoundingClientRect().left,
+      }), index);
+      expect(Math.abs(x.head - x.tick)).toBeLessThan(1);
     }
     if (year===2022) {
       const view = frame.getByRole("button");
@@ -68,7 +52,7 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
     }
   }
   if (mobile) return;
-  await page.evaluate(y=>window.scrollTo(0,y),start+height*4*3/8);
+  await page.evaluate(y=>window.scrollTo(0,y),start+height*years.indexOf(2022)/2);
   await page.waitForTimeout(800);
   const tile = journey.locator('[data-frame="2022"] [data-archive-photo]');
   await page.evaluate(()=>window.scrollBy(0,85));
@@ -95,4 +79,57 @@ test("Journey ruler, missing years and contact sheet", async ({page},info) => {
   });
   expect(rest).not.toBe(fast);
   await writeFile(join(dir,"rest.png"),Buffer.from(rest.split(",")[1],"base64"));
+});
+
+test("Journey never holds, snaps back or drops input while scrolling", async ({page},info) => {
+  test.skip(info.project.name !== "1440", "The pinned transport has one desktop path.");
+  // A photograph that fails to load must not change the track or the pin.
+  await page.route(/archive\/2022\/photo-1/, route => route.abort());
+  await page.goto("/?quality=high");
+  await enterExperience(page);
+  const height = page.viewportSize()!.height;
+  const start = await page.locator("#journey").evaluate(el=>el.getBoundingClientRect().top+scrollY);
+  const samples = await page.evaluate(([from, distance]) => new Promise<number[][]>(resolve => {
+    const strip = document.querySelector<HTMLElement>("[data-strip]")!;
+    const result: number[][] = [];
+    const steps = 48;
+    let index = 0;
+    window.scrollTo(0, from);
+    requestAnimationFrame(function step() {
+      const progress = index++ / steps;
+      const there = 1 - Math.abs(1 - progress * 2);
+      result.push([scrollY, new DOMMatrix(getComputedStyle(strip).transform).m41]);
+      window.scrollTo(0, from + distance * there);
+      if (progress < 1) requestAnimationFrame(step); else resolve(result);
+    });
+  }), [start + 4, height * last / 2 - 8]);
+  const width = await page.locator("[data-frame]").first().evaluate(el=>(el as HTMLElement).offsetWidth);
+  const deltas = samples.slice(1).map((sample, i) => Math.abs(sample[0] - samples[i][0]));
+  const lag = Math.max(...deltas) / (height / 2) * width + 2;
+  for (const [y, x] of samples.slice(2)) expect(Math.abs(-x - (y - start) / (height / 2) * width)).toBeLessThanOrEqual(lag);
+
+  await page.evaluate(y=>window.scrollTo(0,y), start + 100);
+  await page.waitForTimeout(500);
+  await page.mouse.move(700, 450);
+  await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(120);
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 100 + height * .7);
+});
+
+test("the cursor label stays with the pointer and out of the header", async ({page,isMobile}) => {
+  test.skip(isMobile, "The cursor label needs a fine pointer.");
+  await page.goto("/?quality=high");
+  await enterExperience(page);
+  const start = await page.locator("#journey").evaluate(el=>el.getBoundingClientRect().top+scrollY);
+  await page.evaluate(y=>window.scrollTo(0,y), start + 20);
+  await page.mouse.move(500, 400);
+  const label = page.locator("[data-cursor-lock] > .label");
+  await expect(label).toHaveText(siteCopy.view);
+  await expect.poll(async () => {
+    const box = (await label.boundingBox())!;
+    return Math.hypot(box.x - 500, box.y - 400);
+  }).toBeLessThan(30);
+  await page.mouse.move(700, 30);
+  await expect(label).toBeHidden();
 });

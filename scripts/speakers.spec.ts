@@ -25,11 +25,16 @@ test("T3 and live redacted subjects", async ({ page }, info) => {
   const transition = async (ratio: number) => speakers.evaluate((node, fraction) => {
     window.scrollTo(0, scrollY + node.getBoundingClientRect().top - innerHeight * fraction);
   }, ratio);
+  // Arrive through the last cards. Their photographs reveal on first sight and share the effect slot.
+  for (const frame of (await page.locator("#journey [data-frame]").all()).slice(-2)) {
+    await frame.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+  }
   for (const [stage, ratio] of [["entry", .92], ["collapse", .61], ["slices", .51], ["wipe", .31]] as const) {
     await transition(ratio);
     await page.waitForTimeout(130);
     if (stage === "slices") {
-      const frame = page.locator('#journey [data-frame="TBA"]');
+      const frame = page.locator("#journey [data-frame]").last();
       if (info.project.name !== "390") await expect(frame).toHaveCSS("clip-path", /^polygon/);
       const wipe = Number(await speakers.evaluate(node => node.style.getPropertyValue("--wipe")));
       expect(wipe).toBeGreaterThan(0);

@@ -159,7 +159,8 @@ function CursorOverlay() {
         hoveredX = pointer.x;
         hoveredY = pointer.y;
         previousScroll = window.scrollY;
-        const hovered = teamHit ? null : scrolled ? document.elementFromPoint(x, y) : hover;
+        if (scrolled && !teamHit) hover = document.elementFromPoint(x, y);
+        const hovered = teamHit ? null : hover;
         const next = teamHit ? teamHit.target : hovered?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
         insideObserverScene = Boolean(teamHit || hovered?.closest("#hero, #about"));
         if (next === target && target && (teamHit || scrolled || dirtyTarget) && !tween?.isActive()) {
@@ -190,6 +191,8 @@ function CursorOverlay() {
         brackets.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
         brackets.style.setProperty("--lock-width", `${rect.width}px`);
         brackets.style.setProperty("--lock-height", `${rect.height}px`);
+        // The label travels with the pointer. On the bracket corner it landed inside the fixed header.
+        caption.style.transform = `translate(${x - rect.x}px, ${y - rect.y}px) translate(${x > innerWidth - 96 ? "calc(-100% - .85rem)" : ".85rem"}, ${y > innerHeight - 48 ? "calc(-100% - .8rem)" : ".8rem"})`;
         clearTrail();
       } else {
         crosshair.hidden = false;

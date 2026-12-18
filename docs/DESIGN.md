@@ -294,12 +294,10 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 - `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
 - Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
 
+## Journey shows only held events
 
-
-
-
-
-
-
-
-
+Removed the 300 ms dead-frame hold (and its dust puff), the synthesized 2020 and 2025 slots and the TBA frame. The hold froze the track while native scroll continued, then jumped it by up to 3,220 px. This supersedes the dead-frame notes in P5 and PLAN Act 3.
+Cards, ticks, playhead, the displaced hunt tick, pin length (half a viewport per step, as before) and the T2 dust ruler all derive from `content.editions`. An edition without a photo or title warns at build.
+`scroll.ts` lets key, scrollbar and focus scrolling interrupt a Lenis wheel ease. Returning to the window no longer scrolls back to the focused card, and the pinned section opts out of scroll anchoring so a Firefox reload keeps its position.
+The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
+Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)

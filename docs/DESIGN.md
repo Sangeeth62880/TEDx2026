@@ -245,3 +245,61 @@ Reduced motion shows the venue words at full opacity and keeps the one-second cl
 The Journey cover grows from an archive frame and contracts to that same frame. Contact sheet photos sharpen from one-bit dither as they come into view.
 The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
 Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.
+
+## Shader line endings on Windows
+
+Git checkouts with `core.autocrlf = true` converted `.vert` and `.frag` sources to CRLF, breaking `\n`-matched chunk injection in `HeroShader` (`warp.frag` + `streak.frag`, `dither.frag` + `speckle.frag`) and failing the `Loader` hand-off into `still` fallback.
+Adding `.gitattributes` (`*.vert text eol=lf`, `*.frag text eol=lf`) and re-checking out `src/gl/shaders` preserves LF endings across platforms without altering any protected shader bytes or `scripts/shader.spec.ts` SHA-256 hashes.
+
+## Loader readout removal
+
+Removed the `CALIBRATING` status label and `000`–`100` progress counter from the loader (`Loader.tsx`, `app/layout.tsx`, and `app/globals.css`), leaving only the dust-to-logo-to-figure sequence and `SKIP` control.
+The pre-paint `[data-boot-overlay]` element remains as an opaque `#0E0D0F` flash guard without visible text.
+
+## Hero label cleanup
+
+Removed the `THEME: ANOMALY` span from the hero eyebrow and the vertical `SUBJECT 00 / UNRESOLVED` frame label from `app/page.tsx` and `app/foundation.module.css`.
+`DATE January 10, 2027` remains as the top-left eyebrow without a leading separator, and the frame registration crosses and ruler ticks stay intact.
+
+## Attention Field seam removal
+
+Removed the periodic vertical seam wipe, 1px red leading edge, and `DEVIATION DETECTED` label from `AttentionField` (`AttentionField.ts`, `attentionField.vert`, `Experience.ts`, and `foundation.module.css`).
+The rest of the Attention Field (head orientation, cursor observer focus, stepped jitter, boot rings, and scroll-to-lattice transfer) remains unchanged.
+
+## Two-part logo hold glitch
+
+Replaced the `DustImage` Bayer dither (`2.58s–3.00s`) and single middle-band `data-slice` cut (`app/globals.css` and `Loader.tsx`) with the two-part stepped glitch adapted from the supplied `GlitchWord` reference (`envelope`, `shakeFrames`, `dropFrames`, `sliceFrames`).
+Part 1 (`2.58s–3.00s`) replaces the dither with stepped shift, squash (`scale`), and flash (`opacity` dropouts) on `TEDx` (`0%–45.83%`) while `CUSAT` fades cleanly; Part 2 (`3.35s–3.70s`) applies multi-band slicing and shifting across the entire `TEDx CUSAT` lockup before returning to the unaltered PNG at `3.70s`.
+On logo exit (`t >= 4.2s` or Skip), `Loader.tsx` keeps `DustImage` at `1` and fades `--mark` directly into the flying dust particles.
+
+## Live hero shader before page reveal
+
+Adjusted the loader finale in `Loader.tsx` and `Experience.ts` so dust flight (`4.20s–5.70s`), shader arrival (`4.55s–5.75s`), and dust fade (`5.55s–5.85s`) settle before the `6.20s` page hand-off.
+Once `reveal` reaches `1`, `Experience.ts` clears `shader.arrivalMap` and advances the live `HeroShader` clock (`shader.render`) so the complete, animated figure renders on black before `ANOMALY`, nav, and the Attention Field reveal.
+
+## Attention Field observer focus and stepped pulse
+
+Updated `AttentionField.ts`, `attentionField.vert`, and `Experience.ts` with a `0.26` `observerRadius` and a subtle cursor focus lift (`opacity * (1 + 1.15 * wObs)`, `+0.20 * wObs` reflection, `1 + 0.50 * wObs` mark length) plus a subtle, rare 8 fps stepped radial pulse (`uPulse`, `claimTimedAnomaly`).
+Both enhancements are gated by `1 - smoothstep(0, 0.25, uTransfer)` (`progress === 0` hero-only) so resting dominance remains `>= 6` (`figDiff = 0`, `wordDiff = 0`) and scroll transfer into About is completely unaffected.
+
+## Hero figure stepped glitch and dropout
+
+Added an erratic, Observer-Effect-gated figure glitch (`HeroShader.glitch` scissored slice hook + `figureGlitchBursts` in `Experience.ts`): three varied ~370-390 ms burst tables with irregular step holds (22-94 ms), per-band horizontal slice tears (`gl.SCISSOR_TEST`), vertical jitter, stepped `uTime`/`uDitherAmount` static grain, a ~90 ms complete dropout revealing `ANOMALY`, and a brief static re-ignition stutter before snapping back to rest.
+No GLSL shaders were modified and the default `drawComposite` path (`!this.glitch || output`, including `capture()` and `captureLook()`) is unchanged; gated via `HeroMaterials.claimTimedAnomaly`, cancelled on `#hero-plane` hover, and bypassed during intro, reduced motion, and scroll.
+
+## Single-pass dust-to-shader intro finale
+
+Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one continuous single-pass resolve (`4.20s–5.30s`; `0.00s–4.20s`, skip, and reduced-motion untouched):
+- `figureLook.ts` replaces the vertical `1 - v` arrival ramp with an organic radial-jittered distribution (`0.20 * radial + 0.80 * random()`), and `dust.vert`/`dust.frag` blend particles into `uFigureRT` colors early (`smoothstep(.20, .80, e)`) and dissolve each settled particle straight into the live shader (`vFlightDone`, `vArrival`, `uFlightReveal`).
+- `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
+- Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
+
+
+
+
+
+
+
+
+
+

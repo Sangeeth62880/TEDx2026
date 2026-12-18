@@ -20,12 +20,12 @@ export default async function Home({
 }) {
   const params = process.env.NODE_ENV === "development" ? await searchParams : {};
   if (process.env.NODE_ENV === "development" && params.debug === "hero") {
-    return (
-      <main className={styles.debug}>
-        <HeroCanvas debug className={styles.canvas} />
-      </main>
-    );
-  }
+  return (
+    <main className={styles.debug} data-hero-debug="">
+      <HeroCanvas debug className={styles.canvas} />
+    </main>
+  );
+}
 
   preload(artwork.hero.portrait, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
   preload(artwork.hero.depth, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });

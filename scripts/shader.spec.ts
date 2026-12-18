@@ -30,6 +30,10 @@ const originals = {
   "src/gl/shaders/dither.frag": "fa4d4a27641b132e1177ade285940debd6b60df91c54f8169a54a528a0fd2322",
 };
 
+function lf(text: string) {
+  return text.replace(/\r\n/g, "\n");
+}
+
 async function capture(page: Page, time: number, dissolve = 0, reveal = 1) {
   const url = await page.evaluate(options => window.captureHeroFrame!(options), { time, dissolve, reveal });
   return Buffer.from(url.split(",")[1], "base64");
@@ -78,6 +82,9 @@ function luminance(data: Buffer, offset: number) {
 
 // Mean local SSIM over nonoverlapping 8×8 luma windows, with standard K1/K2.
 function ssim(reference: Buffer, port: Buffer) {
+  if (reference.length !== port.length) {
+    throw new Error(`RGB buffer size mismatch: reference=${reference.length}, port=${port.length}`);
+  }
   const c1 = (255 * .01) ** 2;
   const c2 = (255 * .03) ** 2;
   let sum = 0;
@@ -155,16 +162,22 @@ test.describe("P2 hero shader", () => {
   test("reference assets and shader sources are unchanged", async () => {
     for (const [file, hash] of Object.entries(originals)) {
       const source = file.endsWith("/warp.frag")
-        ? (await readFile(file, "utf8")).replace("/* shared streak field */\n", await readFile("src/gl/shaders/streak.frag", "utf8"))
+        ? lf(await readFile(file, "utf8")).replace("/* shared streak field */\n", lf(await readFile("src/gl/shaders/streak.frag", "utf8")))
         : file.endsWith("/dither.frag")
-          ? (await readFile(file, "utf8")).replace("/* shared speckle */\n", await readFile("src/gl/shaders/speckle.frag", "utf8"))
-          : await readFile(file);
+          ? lf(await readFile(file, "utf8")).replace("/* shared speckle */\n", lf(await readFile("src/gl/shaders/speckle.frag", "utf8")))
+          : /\.(vert|frag)$/.test(file)
+            ? lf(await readFile(file, "utf8"))
+            : await readFile(file);
       expect(createHash("sha256").update(source).digest("hex"), file).toBe(hash);
     }
   });
 
   test("golden frames, animation, pointer and compositing hooks", async ({ page }) => {
     test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "The shader laboratory is development-only.");
+    page.on("pageerror", err => console.error("PAGEERROR:", err));
+    page.on("console", msg => {
+      if (msg.type() === "error") console.error("CONSOLE ERROR:", msg.text());
+    });
     await mkdir(output, { recursive: true });
     await page.setViewportSize({ width, height });
     await page.goto("/?debug=hero");
@@ -183,6 +196,11 @@ test.describe("P2 hero shader", () => {
     const frames: { name: string; reference: Buffer; port: Buffer }[] = [];
     const comparisons: Record<string, { ssim: number; changedPixels: number; maxChannelDelta: number }> = {};
     const portFrames = new Map<string, Buffer>();
+    const dims = await page.locator("canvas[data-hero-canvas]").evaluate(el => {
+    const c = el as HTMLCanvasElement;
+    const r = c.getBoundingClientRect();
+  return { w: c.width, h: c.height, rw: r.width, rh: r.height };
+});
     let baseline = 0;
     for (const { name, time, point } of samples) {
       if (point) await page.mouse.move(point[0], point[1]);
@@ -193,6 +211,11 @@ test.describe("P2 hero shader", () => {
       portFrames.set(name, port);
       const expected = await rgb(reference);
       const similarity = ssim(expected, port);
+      if (Number.isNaN(similarity)) {
+        throw new Error(
+          `NaN SSIM for ${name}: expected=${expected.length}, port=${port.length}, actual=${actual.length}`,
+        );
+      }
       const differences = diff(expected, port);
       comparisons[name] = {
         ssim: similarity,
@@ -268,7 +291,7 @@ test.describe("P2 hero shader", () => {
     await page.waitForFunction(() => performance.getEntriesByName("calibration:released").length > 0, null, { timeout: 20_000 });
     await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
     await expect(canvas).toHaveAttribute("data-rendered-dissolve", "0");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.evaluate(() => {
       const frame = document.getElementById("hero")!;
       const rect = frame.getBoundingClientRect();

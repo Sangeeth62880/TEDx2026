@@ -81,7 +81,8 @@ type HistoricVenue = Sourced & { name: string; address: string; mapUrl: `https:/
 
 export type SiteContent = {
   event: EventDetails;
-  about: Sourced & { statement: string };
+  // about: Sourced & { statement: string };
+  about: Sourced & { statement: string; anomalyWords?: string[] };
   editions: Edition[];
   speakers: Speaker[];
   team: TeamMember[];

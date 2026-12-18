@@ -119,7 +119,7 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
           stop.current = scrambleText(label.current, text, motionPriority.interaction, 5);
           timer.current = setTimeout(() => { onNavigate(); goToAnchor(link, () => {}); }, 200);
         } else {
-          onNavigate?.();
+          if (event.currentTarget.pathname === location.pathname) onNavigate?.();
           followAnchor(event);
         }
       }}

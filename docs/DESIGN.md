@@ -294,10 +294,63 @@ Replaced the two-stage silhouette flight + bottom-up `uArrivalMap` wipe with one
 - `Experience.ts` leaves `shader.arrivalMap = undefined` during intro (selecting `HeroShader`'s uniform `uRevealMode = 0` speckle resolve without modifying protected shader bytes) and primes the shader clock in `settleIntroClock()` so `HeroShader` animates live as dust settles (`Loader.tsx`: `figure` `4.20s–4.98s`, `reveal` `4.42s–4.97s`, `opacity` `4.78s–5.02s`, `handoffAt = 5.1`, `fullDuration = 5.3`).
 - Verified against `loader-r2.spec.ts` (`preHandoffSSIM = 0.880`, `plateauMs = 0`, `alignment = {0, 0}`), `loader.spec.ts`, and `1440×900` / `390×844` captures.
 
+### Tickets booking route
+
+- The header, Journey, Merch and footer navigation hand off to a single Tickets route. Home retains the Past Speakers layout. The shared transition stage collapses into the click point and replaces its brackets with the route frame.
+- The pass uses the checked-in hero source portrait as a static 2D duotone crop. Nearby fields decode briefly, and the existing Attention Field uses the root WebGL canvas with the pass masked out.
+- Live booking status and tiers come from event content. Pending details render as TBA, and the open state hands off to the external booking URL after the validation stamp.
+- The pending CTA uses a subdued fill. The critique pass enlarged the badge, softened the portrait’s highlights, clarified the barcode, and tied the lock brackets to the frame corners.
+
+### Home lineup and past speakers
+
+- Replace the home ticket climax, venue interlude and footer ticket bar with the Genesis speaker archive. Ticket access stays in the site navigation and booking route.
+- Show ANOMALY’s announcement beside the section title. Confirmed profiles use an explicit button, a visible portrait and a native dialog.
+- Publish the six verified Genesis portraits with short bios as a three-column editorial grid that becomes photo-and-copy rows on mobile.
+- Keep the Journey exit and the final dust-to-lattice scroll transition. The archive portraits and home footer wordmark are static.
+
+### HUD and merch chip removed
+
+- Deleted the fixed HUD section readout (`01 / SUBJECT 00`, plus the scrolling section names) and the `FRAME 0000` counter site-wide, together with their ScrollTrigger, observer, scramble and frame-tick logic. The Hud keeps only the right-edge progress track. `/tickets` no longer mounts a Hud.
+- Deleted the `ANOMALIES n/3` hunt counter (`HuntCounter`/`HomeHuntCounter`). The three anomaly marks, their "found" status and the hero resolve reward are unchanged.
+- Deleted the `MERCH LIVE` chip and its corner brackets. Merch is still reached through the navbar `05 MERCH` link.
+- Hero boxes (title, plane, explore link, date) measure identically before and after at 1440, 768 and 390 (`docs/critiques/hud-cleanup/`).
+
+## Hidden anomalies hunt removed
+
+The owner asked for the hunt to be removed completely. The three displaced crosses (About lattice, Journey ruler tick, footer lattice), the `ANOMALIES n/3` HUD counter, the localStorage state and the three-second hero resolve reward are deleted (`AnomalyMark.tsx`, `anomalyHunt.ts`, `Experience.updateReward`, and the footer dust's red vertex 64).
+`HeroShader.resolveRadius` stays at its default `0`, so the protected shader output is unchanged. The footer and 404 lattices keep their plain "+" marks.
+
+## About: Anomaly X field
+
+The plus-grid panel is now a 2D-canvas "Anomaly X" field (`AnomalyXField.ts`, every value in `ANOMALY_X` in `src/lib/anomalyX.ts`). The grid is 32×18 on desktop, kept at 32 columns so it lines up with the Attention Field, 26×16 on tablet and 16×16 on mobile. The X is an analytic two-bar mask whose cells draw red "×". The field runs on `gsap.ticker` only while it is near the viewport. Its glitch uses the shared `claimAnomaly` lock with a 6–8 s gap, not the 3–5 s in the brief, because of the 6 s rule.
+Scroll is scrubbed and reversible:
+- The hero dust builds the X, three particles per cell along a noise-bent Bézier, turning red in the last 20%.
+- The X unravels from its bottom-right arm into the "2019" Journey node, which pulses once.
+- `dust.vert` gains `aEnd` and the baseline-branch uniforms. The hero shader is untouched (`shader.spec` sources unchanged).
+- The desktop hold is a CSS sticky wrapper (`--about-hold: 60vh`), not a ScrollTrigger pin, so the dust targets stay analytic.
+The archive photo layer exists behind `SHOW_ARCHIVE_IN_X` and is off by default. Glyphs shrink to 60% of a cell on dense tiers. Reduced motion shows a static X with 300 ms fades.
+Evidence: `docs/critiques/about-x/{before,after,checks}`, `scripts/about.spec.ts` (12/12 across 1440 and 390), and 60 fps for build, idle, warm exit and reverse at 1440 with DPR 2 (`?perf`, production build).
+
+## About X: centred, outro into the timeline bar
+
+The X is now centred in its grid. Mask heights changed to 14 on desktop and 12 on tablet, so cols − mask and rows − mask are even and the X sits on cell edges with equal margins (before: 60% across and one row high).
+Where Journey pins (≥ 48rem, motion allowed), the outro lands in the `#ruler-dock` timeline bar instead of the "2019" numerals:
+- The bar only enters view as Journey pins, so the exit runs from Journey top 70% to −20%, 20vh into the 400vh pin, while the bar target holds still.
+- Cells leave over the first 30% of the window, while the X is on screen, and land over the last 25%. Each arm spreads across the bar by column.
+- On arrival the playhead's "2019:00" label pulses. The playhead's own transform belongs to the scrub.
+- The pulse now fires from `Experience.updateBaseline`, because the About field's ticker has stopped by then.
+Mobile keeps the first-year landing, because its bar sits at the end of the unpinned section. Evidence: `docs/critiques/about-x/after/*/0[6-8]-*.png`, and `about.spec` + `foundation.spec` + `shader.spec` on the production build.
+
+## Merge: About X with Tickets and Past Speakers
+
+- The hunt removal supersedes the HUD note above that kept the three anomaly marks: no displaced crosses remain in the footer, ruler or About.
+- `DustDirector` keeps the About X build/exit modes and the footer transition (`scrollFooter`/`leaveFooter`); the old ticket finale path and its border dust stay removed.
+- The About dust still hands off to the Journey bar, and the final dust-to-lattice scroll now starts from the Past Speakers section.
+
 ## Journey shows only held events
 
 Removed the 300 ms dead-frame hold (and its dust puff), the synthesized 2020 and 2025 slots and the TBA frame. The hold froze the track while native scroll continued, then jumped it by up to 3,220 px. This supersedes the dead-frame notes in P5 and PLAN Act 3.
-Cards, ticks, playhead, the displaced hunt tick, pin length (half a viewport per step, as before) and the T2 dust ruler all derive from `content.editions`. An edition without a photo or title warns at build. By the owner's decision, Journey omits a missing theme or photo instead of printing TBA.
+Cards, ticks, playhead and pin length (half a viewport per step, as before) all derive from `content.editions`. An edition without a photo or title warns at build. By the owner's decision, Journey omits a missing theme or photo instead of printing TBA.
 `scroll.ts` lets key, scrollbar and focus scrolling interrupt a Lenis wheel ease. Returning to the window no longer scrolls back to the focused card, and the pinned section opts out of scroll anchoring so a Firefox reload keeps its position.
 The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
 Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)

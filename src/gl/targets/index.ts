@@ -69,8 +69,6 @@ export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, hei
   }
   return points;
 }
-export const latticeGrid = (mobile: boolean) => mobile ? { cols: 16, rows: 10 } : { cols: 32, rows: 18 };
-
 export function lattice(cols: number, rows: number, bounds: Bounds, representation: "points" | "centers" = "points") {
   const centers = new Float32Array(cols * rows * 3);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
@@ -88,29 +86,9 @@ export function lattice(cols: number, rows: number, bounds: Bounds, representati
   return points;
 }
 
-export function anomalyCell(cols: number, rows: number) {
-  return { col: Math.floor(cols * .68), row: Math.floor(rows * .58), offset: 9 };
-}
-
 export function ruler(width: number, ticks: number) {
   const points = [];
   for (let x = 0; x <= width; x++) points.push(x - width / 2, 0, 0);
   for (let i = 0; i < ticks; i++) for (let y = 1; y <= 9; y++) points.push(width * (i / Math.max(1, ticks - 1) - .5), -y, 0);
   return new Float32Array(points);
-}
-
-export function rulerFromLattice(width: number, ticks: number, cols: number, rows: number, openTick = -1) {
-  const points = new Float32Array(cols * rows * 3);
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    const i = (row * cols + col) * 3;
-    const tick = Math.floor(col * ticks / cols);
-    const mark = tick !== openTick && row % 3 === 0 && col === Math.ceil(tick * cols / ticks);
-    if (mark) {
-      points[i] = (tick / (ticks - 1) - .5) * width;
-      points[i + 1] = -.10 - row / rows * .40;
-    } else {
-      points[i] = ((col + (row + .5) / rows) / cols - .5) * width;
-    }
-  }
-  return points;
 }

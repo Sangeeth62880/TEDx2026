@@ -43,7 +43,7 @@ function DecryptTest() {
 
 export function GlobalLab() {
   return (
-    <GlobalMotion firstSection={baseline}>
+    <GlobalMotion>
       <main className={styles.lab}>
         <section id="baseline" className={styles.baseline} data-hud-index={baseline.index} data-hud-name={baseline.name} tabIndex={-1}>
           <header className={styles.header}>

@@ -279,7 +279,7 @@ test("client navigation never replays and real history restores safely", async (
   expect(metrics.titleWhites).toBe(0);
 
   const previousDocument = await page.evaluate(() => performance.timeOrigin);
-  await page.getByRole("link", { name: siteCopy.merchLive }).click();
+  await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
   await expect(page).toHaveURL(/\/merch$/);
   await expect(page.locator("[data-hero-canvas]")).toBeHidden();
   await expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "");

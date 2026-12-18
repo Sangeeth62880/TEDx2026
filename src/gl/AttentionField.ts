@@ -1,6 +1,6 @@
 import { clampUnit } from "@/lib/baseline";
 import { getQuality, renderStats } from "@/lib/performance";
-import { anomalyCell, latticeGrid } from "./targets";
+import { ANOMALY_X, anomalyX, gridTier } from "@/lib/anomalyX";
 import type { PlaneViewport } from "./HeroShader";
 import { compileMaterialPass } from "./HeroMaterials";
 import vertex from "./shaders/attentionField.vert";
@@ -28,6 +28,7 @@ type Scene = {
   now: number; bootAt: number; progress: number; entry: number; still: boolean; intro: boolean;
   surface: Box; frame: Box; plane: Box; lattice: Box; mobile: boolean;
   head: readonly [number, number]; pointer: Pointer; overFigure: boolean;
+  opacity?: number; clearRadius?: number;
   portrait: WebGLTexture; viewport: PlaneViewport; word?: WordMask;
 };
 
@@ -50,13 +51,13 @@ export class AttentionField {
     }
   }
 
-  private getGrid(tier: keyof typeof grids, mobile: boolean) {
-    const key = tier + Number(mobile);
+  private getGrid(tier: keyof typeof grids) {
+    // Register representative marks to the About grid's actual cells (its dimensions follow the breakpoint).
+    const lattice = anomalyX.layout ?? ANOMALY_X.grid[gridTier(innerWidth)];
+    const key = `${tier}/${lattice.cols}x${lattice.rows}`;
     const ready = this.grids.get(key);
     if (ready) return ready;
     const [cols, rows] = grids[tier];
-    const lattice = latticeGrid(mobile);
-    const anomaly = anomalyCell(lattice.cols, lattice.rows);
     const data = new Float32Array(cols * rows * 5);
     const phaseX = cols % (lattice.cols * 2) === 0 ? 0 : .5;
     const phaseY = rows % (lattice.rows * 2) === 0 ? 0 : .5;
@@ -65,7 +66,6 @@ export class AttentionField {
       data.set([(col + phaseX) / cols, (row + phaseY) / rows, (index + .5) * .61803399, -1, -1], index * 5);
     }
     for (let row = 0; row < lattice.rows; row++) for (let col = 0; col < lattice.cols; col++) {
-      if (col === anomaly.col && row === anomaly.row) continue;
       const x = (col + .5) / lattice.cols;
       const y = (row + .5) / lattice.rows;
       const index = Math.round(y * rows - phaseY) * cols + Math.round(x * cols - phaseX);
@@ -132,10 +132,10 @@ export class AttentionField {
     const tick = still ? -1 : Math.floor(now * .008) / 8;
     const head = [(scene.head[0] - frame.left) / frame.width, (scene.head[1] - frame.top) / frame.height] as const;
     const obs = [(pointer.x - frame.left) / frame.width, (pointer.y - frame.top) / frame.height] as const;
-    const opacity = defaults.opacity * scene.entry;
+    const opacity = (scene.opacity ?? defaults.opacity) * scene.entry;
     const { gl } = this;
     const { program, uniforms: u } = this.pass;
-    const grid = this.getGrid(tier, mobile);
+    const grid = this.getGrid(tier);
 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.useProgram(program);
@@ -144,7 +144,7 @@ export class AttentionField {
     gl.uniform4f(u.uLattice, lattice.left - surface.left, lattice.top - surface.top, lattice.width, lattice.height);
     gl.uniform1f(u.uAspect, frame.width / frame.height);
     gl.uniform2f(u.uHead, ...head);
-    gl.uniform3f(u.uClear, ...head, defaults.clearRadius);
+    gl.uniform3f(u.uClear, ...head, scene.clearRadius ?? defaults.clearRadius);
     gl.uniform2f(u.uObs, ...obs);
     gl.uniform2f(u.uFollow, 0, Number(pointer.active && !still));
     gl.uniform2f(u.uPitch, frame.width / grid.cols, frame.height / grid.rows);

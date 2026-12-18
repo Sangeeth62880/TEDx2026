@@ -8,10 +8,23 @@ export class RouteDustDirector {
   private frame = 0;
   private finish?: () => void;
   private ambient = false;
+  private tickets = false;
+  private border?: HTMLElement;
+  private burst?: Point & { time: number };
+
+  private strike = (event: Event) => {
+    if (!this.tickets || !this.ambient) return;
+    this.burst = { ...(event as CustomEvent<Point>).detail, time: performance.now() };
+    this.wakeTickets();
+  };
   private readonly grains = Array.from({ length: 200 }, () => [Math.random(), Math.random(), Math.random()]);
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.context = canvas.getContext("2d");
+    window.addEventListener("dust:burst", this.strike);
+    for (const event of ["resize", "scroll", "pointermove", "pointerout", "focusin", "focusout"]) {
+      window.addEventListener(event, this.wakeTickets, { passive: true });
+    }
   }
 
   private resize() {
@@ -20,33 +33,93 @@ export class RouteDustDirector {
     if (canvas.height !== innerHeight) canvas.height = innerHeight;
   }
 
+  private wakeTickets = () => {
+    if (!this.frame && this.tickets && this.canvas.dataset.routeDust === "ambient") {
+      this.frame = requestAnimationFrame(this.drift);
+    }
+  };
+
   private drift = (time: number) => {
+    this.frame = 0;
     this.resize();
     const { width, height } = this.canvas;
     const context = this.context;
+    const driftTime = this.tickets ? 0 : time;
     if (context) {
+      const border = this.border && matchMedia("(hover: hover) and (pointer: fine)").matches &&
+        this.border.matches(":hover, :focus-visible") ? this.border.getBoundingClientRect() : undefined;
       context.clearRect(0, 0, width, height);
       context.fillStyle = "#edece7";
       for (const [x, y, seed] of this.grains) {
         context.globalAlpha = .075 + seed * .15;
-        context.fillRect((x * width + 7 * Math.sin(time * .00018 + y * 12) + width) % width,
-          (1 + y - (time * (.000006 + seed * .000008)) % 1) % 1 * height, seed > .94 ? 2 : 1, 1);
+        context.fillRect((x * width + 7 * Math.sin(driftTime * .00018 + y * 12) + width) % width,
+          (1 + y - (driftTime * (.000006 + seed * .000008)) % 1) % 1 * height, seed > .94 ? 2 : 1, 1);
+      }
+      if (border) {
+        context.fillStyle = "#edece7";
+        for (const [x, y, seed] of this.grains) {
+          context.globalAlpha = .12 + seed * .38;
+          const vertical = y > .62;
+          const side = seed > .5 ? 1 : -1;
+          context.fillRect(vertical ? (side > 0 ? border.right : border.left) + side * y * 4 : border.left + x * border.width,
+            vertical ? border.top + x * border.height : (side > 0 ? border.bottom : border.top) + side * y * 4, 1, 1);
+        }
+      }
+      if (this.burst) {
+        const age = (time - this.burst.time) / 450;
+        if (age >= 1) this.burst = undefined;
+        else for (const [x, y, seed] of this.grains.slice(0, 12)) {
+          context.fillStyle = seed > .5 ? "#e02d2d" : "#edece7";
+          context.globalAlpha = 1 - age;
+          context.fillRect(this.burst.x + (x - .5) * age * 140, this.burst.y + (y - .5) * age * 115, 2, 1);
+        }
       }
       context.globalAlpha = 1;
     }
-    this.frame = requestAnimationFrame(this.drift);
+    if (!this.tickets || this.burst) this.frame = requestAnimationFrame(this.drift);
   };
 
-  idle(ambient: boolean) {
+  idle(ambient: boolean, tickets = this.tickets) {
     this.ambient = ambient;
-    if (this.finish || this.canvas.dataset.routeDust === "covered") return;
+    this.tickets = tickets;
+    this.border = tickets ? document.querySelector<HTMLElement>('[data-booking-status]:not([data-booking-status="soldout"]) [data-wide-primary]') ?? undefined : undefined;
+    this.canvas.toggleAttribute("data-tickets-ambient", tickets);
+    if (!tickets) this.burst = undefined;
+    if (this.finish || ["covered", "converge"].includes(this.canvas.dataset.routeDust ?? "")) return;
     cancelAnimationFrame(this.frame);
+    this.frame = 0;
     if (ambient) {
       this.canvas.dataset.routeDust = "ambient";
       this.frame = requestAnimationFrame(this.drift);
     } else {
       this.canvas.dataset.routeDust = "idle";
     }
+  }
+
+  converge(origin: Point, progress: number) {
+    cancelAnimationFrame(this.frame);
+    this.resize();
+    const { width, height } = this.canvas;
+    this.canvas.dataset.routeDust = "converge";
+    const context = this.context;
+    if (!context) return;
+    context.clearRect(0, 0, width, height);
+    const t = progress ** 3;
+    for (const [x, y, seed] of this.grains) {
+      const theta = seed * 37.7;
+      const targetX = origin.x + Math.cos(theta) * 6 * seed;
+      const targetY = origin.y + Math.sin(theta) * 6 * seed;
+      context.fillStyle = seed > .88 ? "#e02d2d" : "#edece7";
+      context.globalAlpha = (.18 + seed * .48) * (1 - .55 * t);
+      context.fillRect(x * width * (1 - t) + targetX * t, y * height * (1 - t) + targetY * t, seed > .75 ? 2 : 1, 1);
+    }
+    context.globalAlpha = 1;
+  }
+
+  clearLock() {
+    if (this.canvas.dataset.routeDust !== "converge") return;
+    this.canvas.dataset.routeDust = "idle";
+    this.idle(this.ambient);
   }
 
   play(phase: Phase, origin: Point, duration: number, reduced: boolean) {
@@ -140,6 +213,10 @@ export class RouteDustDirector {
   }
 
   destroy() {
+    window.removeEventListener("dust:burst", this.strike);
+    for (const event of ["resize", "scroll", "pointermove", "pointerout", "focusin", "focusout"]) {
+      window.removeEventListener(event, this.wakeTickets);
+    }
     this.finish?.();
     cancelAnimationFrame(this.frame);
   }

@@ -280,7 +280,7 @@ No hero figure and **no dust-figure animation** here. Background: calm layers on
 - **Back/forward:** a 300ms short version. **Reduced motion:** a 200ms cross-dissolve. A second click during a transition is ignored.
 - **Direct load of a non-home route:** a fixed 1.6s route intro from a black first paint (same hide-until-ready mechanism as the home loader, no flash). The 6.4s dust loader is home-only.
 
-### Hidden anomalies hunt (planned)
+### Hidden anomalies hunt (REMOVED, see DESIGN.md)
 Three red offset crosses (About lattice, a Journey ruler tick, the footer lattice). Finding one shows `ANOMALY FOUND` once; a HUD counter `ANOMALIES n/3` appears after the first find; the state is persisted in localStorage (try/catch). Finding all three shows `ALL ANOMALIES FOUND` and lets the hero resolve cleanly for 3s on the next hero view. No prize text and nothing invented. Crosses must be keyboard-focusable.
 
 ### Optional beats (only with real data)

@@ -1,0 +1,209 @@
+:global(main[data-tickets-page]) {
+  padding: calc(var(--masthead-height) + clamp(.9rem, 3vh, 2.75rem)) var(--gutter) 0;
+}
+:global(body:has(main[data-tickets-page])) {
+  background: radial-gradient(ellipse at 49% 27%, transparent 26%, #050405 105%), url("/hero-2026/grain.png"), var(--bg);
+  background-attachment: fixed;
+  background-blend-mode: normal, soft-light, normal;
+}
+
+.frame, .booking {
+  position: relative;
+  z-index: 3;
+}
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: 1fr auto;
+  column-gap: clamp(16px, 4vw, 72px);
+  min-height: min(70svh, 810px);
+  padding: clamp(20px, 4vw, 64px);
+  border: 1px solid var(--hair);
+}
+.frame::before, .frame::after { content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; border: 0 solid var(--muted); }
+.frame::before { top: -1px; left: -1px; border-top-width: 1px; border-left-width: 1px; }
+.frame::after { bottom: -1px; right: -1px; border-bottom-width: 1px; border-right-width: 1px; }
+:global(html[data-ticket-frame="expanding"]) .frame::before,
+:global(html[data-ticket-frame="expanding"]) .frame::after { visibility: hidden; }
+.frame:focus { outline: none; }
+.intro { align-self: center; min-width: 0; }
+.eyebrow { display: flex; gap: .7em; align-items: center; color: var(--muted); }
+.eyebrow::before { content: ""; width: 4px; height: 4px; background: var(--red); }
+.title {
+  position: relative;
+  margin: clamp(13px, 2.4vh, 28px) 0 clamp(24px, 4.1vh, 44px);
+  font-size: clamp(2.7rem, 7.7vw, 8.8rem);
+  white-space: nowrap;
+}
+.titleBands { display: none; position: absolute; inset: 0; pointer-events: none; }
+.titleBands > span { position: absolute; inset: 0; animation: ticket-title .18s steps(4, end) both; }
+.titleBands > span:nth-child(odd) { --shift: -11%; }
+.titleBands > span:nth-child(even) { --shift: 11%; }
+.titleBands > span:nth-child(1) { clip-path: inset(0 0 75%); }
+.titleBands > span:nth-child(2) { clip-path: inset(25% 0 50%); }
+.titleBands > span:nth-child(3) { clip-path: inset(50% 0 25%); }
+.titleBands > span:nth-child(4) { clip-path: inset(75% 0 0); }
+@keyframes ticket-title { from { transform: translateX(var(--shift)); } to { transform: translateX(0); } }
+
+.details { display: grid; max-width: 24rem; }
+.details > div { display: grid; grid-template-columns: 5.75em 1fr; gap: .85em; border-top: 1px solid var(--hair); padding-block: .72em; }
+.details dt, .questions { color: var(--muted); }
+.questions { margin-top: clamp(16px, 3vh, 32px); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .8em; }
+.questions a { text-transform: none; overflow-wrap: anywhere; }
+
+.passDock {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.passDock::before {
+  content: "";
+  position: absolute;
+  inset: -7% 4%;
+  background: radial-gradient(ellipse closest-side, rgb(74 10 13 / .25) 62%, transparent);
+  z-index: -1;
+}
+.pass {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  width: min(100%, clamp(326px, 59svh, 565px) * 5 / 7);
+  min-width: min(100%, 300px);
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  padding: clamp(.7rem, 1.25vw, 1.1rem);
+  border: 1px solid var(--hair);
+  background: var(--bg-2);
+  font: 11px/1.25 var(--font-mono), monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.passHeader {
+  min-height: 2rem;
+  display: flex;
+  gap: .8em;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: .65rem;
+  color: var(--muted);
+}
+.passHeader img { display: block; width: min(40%, 104px); height: auto; }
+.valid {
+  position: absolute;
+  z-index: 1;
+  top: .4rem;
+  right: .4rem;
+  padding: .35rem .45rem;
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  background: var(--bg-2);
+  color: var(--ink);
+  border: 1px solid var(--red);
+}
+.valid::before { content: ""; background: var(--red); width: 14px; height: 14px; }
+
+.portrait { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.image {
+  background: #050203 url("/hero/ravi_portrait.webp") center 15% / cover;
+  position: relative;
+  overflow: hidden;
+}
+.image canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.portrait figcaption {
+  color: var(--muted);
+  padding: .52rem 0 .68rem;
+  border-bottom: 1px solid var(--hair);
+}
+.fields { padding: .4rem 0; }
+.fields > * {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  align-items: center;
+  gap: .75em;
+  padding: .26rem 0;
+  border: 0;
+  text-align: left;
+  line-height: 1.25;
+}
+.fields > * > :first-child { color: var(--muted); }
+.redaction {
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.redaction > :last-child { width: fit-content; }
+.redaction:not([data-resolved]) > :last-child { letter-spacing: -.1em; color: #b1aca8; }
+.serial {
+  min-height: 1.55rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .8rem;
+  align-items: center;
+  padding-top: .6rem;
+  border-top: 1px solid var(--hair);
+  color: var(--muted);
+}
+.barcode { height: 1.05rem; display: flex; gap: 1px; overflow: hidden; }
+.barcode i { background: currentColor; flex-basis: 0; }
+.scan { position: absolute; inset: 0 0 auto; height: 1px; opacity: 0; pointer-events: none; background: var(--ink); }
+
+.tiers { border: none; margin: 2rem 0 0; padding: 0; min-width: 0; }
+.tiers legend { color: var(--muted); margin-bottom: .5em; }
+.tiers label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.25em minmax(0, 1fr) auto;
+  gap: .6em;
+  align-items: baseline;
+  border-top: 1px solid var(--hair);
+  padding: .85em 0;
+  cursor: pointer;
+}
+.tiers label:has(input:disabled) { color: var(--muted); cursor: default; }
+.tiers label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+.tiers label:has(input:checked)::before { content: ""; position: absolute; width: 4px; height: 4px; left: -.65rem; top: 1.35em; background: var(--red); }
+.tiers input { position: absolute; opacity: 0; }
+.tiers small { display: block; color: var(--muted); font-size: inherit; }
+.tierIndex { color: var(--muted); }
+
+.booking { padding: clamp(20px, 3vh, 36px) 0 clamp(36px, 8vh, 110px); }
+.booking [data-wide-primary] { text-transform: uppercase; font-size: clamp(2rem, 7.7vw, 9rem); }
+.booking[data-booking-status="soon"] [data-wide-primary] { font-size: clamp(2rem, 6.8vw, 8rem); cursor: default;
+  --primary-fill: #1f1a1b;
+  --primary-fill-text: var(--ink);
+}
+.booking[data-booking-status="soon"] [data-wide-primary] > span > span { border-color: color-mix(in srgb, var(--red) 36%, var(--hair)); }
+.booking[data-booking-status="soldout"] [data-wide-primary]:disabled [data-struck-arrow] { display: block; text-decoration: line-through .25em; }
+.booking > p { display: flex; justify-content: end; margin-top: .65em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .valid { animation: ticket-valid 120ms steps(3, end) both; }
+  :global(html[data-ticket-frame="expanding"]) .frame:not([data-ticket-entry]) > *,
+  :global(html[data-ticket-frame="expanding"]) .frame:not([data-ticket-entry]) ~ .booking,
+  .frame[data-ticket-entry="slicing"] .title > span:first-child { visibility: hidden; }
+  .frame[data-ticket-entry="slicing"] .titleBands { display: block; }
+}
+
+@media (max-width: 47.99rem) {
+  .frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 1.6rem; padding: clamp(12px, 4vw, 24px); min-height: 0; }
+  .title { font-size: clamp(2rem, 12.8vw, 5.4rem); margin: .8rem 0 1.15rem; }
+  .questions { margin-top: 1rem; }
+  .passDock { grid-column: 1; grid-row: auto; }
+  .pass { width: 100%; min-width: 0; }
+  .tiers { margin: 0; }
+  .redaction { min-height: 29px; }
+  .booking [data-wide-primary],
+  .booking[data-booking-status="soon"] [data-wide-primary] { font-size: clamp(1.8rem, 11.4vw, 4rem); }
+  .booking [data-wide-primary] > span > span { min-height: 18svh; }
+}
+
+@keyframes ticket-valid { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

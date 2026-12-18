@@ -1,7 +1,6 @@
 import { artwork } from "@/content/content";
 import { observer } from "@/lib/observer";
-import { consumeReward, foundAboutAnomaly, rewardPending } from "@/lib/anomalyHunt";
-import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
+import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type GlitchFrame, type PlaneViewport } from "./HeroShader";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,8 +8,9 @@ import { nextFrame } from "@/lib/scroll";
 import { getQuality, renderStats } from "@/lib/performance";
 import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
-import { baselineCollapse, clampUnit } from "@/lib/baseline";
-import { finaleProgress } from "@/lib/finale";
+import { clampUnit } from "@/lib/baseline";
+import { anomalyX } from "@/lib/anomalyX";
+import { footerProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
@@ -105,25 +105,18 @@ export class Experience {
   private figureScale = 1;
   private gpuFence: WebGLSync | null = null;
   private lastY = NaN;
-  private lastGather?: string;
+  private lastHandover = NaN;
   private clock = origin;
   private previousFrame?: number;
   private lastInput = { ...idle };
   private manual = false;
+  private routePaused = false;
   private disposed = false;
   private revealAmount = 1;
   private dissolveAmount = 0;
-  private rewardUntil = 0;
-  private releaseReward?: () => void;
   private nextFigureGlitch = Infinity;
   private figureGlitchCursor = 0;
   private figureGlitch?: { start: number; burst: number; release: () => void };
-
-  private stopReward = () => {
-    this.rewardUntil = 0;
-    this.releaseReward?.();
-    this.releaseReward = undefined;
-  };
 
   private stopFigureGlitch = () => {
     this.figureGlitch?.release();
@@ -134,7 +127,7 @@ export class Experience {
   };
 
   private updateFigureGlitch(now: number) {
-    if (!this.materials || this.introActive || this.reduced.matches || this.releaseReward || this.revealAmount < 1 || this.dissolveAmount > 0 || scrollY > 0) {
+    if (!this.materials || this.introActive || this.reduced.matches || this.revealAmount < 1 || this.dissolveAmount > 0 || scrollY > 0) {
       this.stopFigureGlitch();
       if (this.introActive || this.dissolveAmount > 0 || scrollY > 0) this.nextFigureGlitch = Infinity;
       return;
@@ -159,27 +152,6 @@ export class Experience {
     this.figureGlitchCursor = burst + 1 + Math.floor(Math.random() * (figureGlitchBursts.length - 1));
     this.nextFigureGlitch = now + figureGlitchDelay();
     this.figureGlitch = { start: now, burst, release };
-  }
-
-  private updateReward(now: number) {
-    if (!this.heroFrame || this.introActive || this.reduced.matches) {
-      this.stopReward();
-      return;
-    }
-    const frame = this.box(this.heroFrame);
-    const visible = Math.min(innerHeight, frame.bottom) - Math.max(0, frame.top);
-    if (visible < Math.min(frame.height, innerHeight) / 2 || this.dissolveAmount >= 1) {
-      this.stopReward();
-      return;
-    }
-    if (this.releaseReward && now >= this.rewardUntil) this.stopReward();
-    if (!this.releaseReward && rewardPending()) {
-      this.releaseReward = claimAnomaly(motionPriority.hunt, this.stopReward);
-      if (this.releaseReward) {
-        this.rewardUntil = now + 3000;
-        consumeReward();
-      }
-    }
   }
 
 
@@ -210,40 +182,38 @@ export class Experience {
     }
   }
   introActive = false;
-  baseline?: { section: HTMLElement; field: HTMLElement; dock: HTMLElement; subjects: HTMLElement; archive: HTMLElement };
+  baseline?: { subjects: HTMLElement; archive: HTMLElement };
 
-  finale?: { head: HTMLElement; tickets: HTMLElement; footer: HTMLElement; lattice: HTMLElement; border: HTMLElement };
+  footer?: { precedingSection: HTMLElement; section: HTMLElement; lattice: HTMLElement };
 
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.introActive || this.revealAmount < 1) return;
-    if (this.finale) {
-      const { head, tickets, footer, lattice, border } = this.finale;
-      const measured = finaleProgress(this.box(tickets), this.box(footer), innerHeight);
-      const gather = measured.gather > 0 ? Number(tickets.dataset.gather ?? measured.gather) : 0;
-      const { restore } = measured;
-      if (gather > 0) {
-        this.canvas.toggleAttribute("data-dust-transition", gather < 1 || (restore > 0 && restore < 1));
-        const hovering = tickets.dataset.ticketStatus === "open" && border.matches(":hover") && observer.getPointer().type !== "touch";
-        this.dust.scrollFinale(gather, restore, head, tickets, lattice, hovering ? border : undefined);
-        this.canvas.toggleAttribute("data-footer-field", restore > 0);
+    if (this.footer && !this.reduced.matches) {
+      const { precedingSection, section, lattice } = this.footer;
+      const restore = footerProgress(this.box(section), innerHeight);
+      if (restore > 0) {
+        this.canvas.toggleAttribute("data-dust-transition", restore < 1);
+        this.dust.scrollFooter(restore, precedingSection, lattice);
+        this.canvas.setAttribute("data-footer-field", "");
         return;
       }
-      this.dust.leaveFinale();
+      this.dust.leaveFooter();
       this.canvas.removeAttribute("data-footer-field");
     }
-    const { section, field, dock, subjects, archive } = this.baseline;
-    const collapse = baselineCollapse(this.box(section));
-    const dockTop = collapse > 0 && this.box(subjects).top > 0 ? dock.getBoundingClientRect().top : -60;
-    this.dust.configureBaseline(field, dock);
+    const { subjects, archive } = this.baseline;
+    const { build, exit: handover } = anomalyX.progress();
+    // The X's dust has landed: Journey pulses its playhead (or first year). Runs here because the About field's
+    // own ticker stops once its panel has scrolled away, well before the bar landing.
+    if (this.lastHandover < .985 && handover >= .985 && !this.reduced.matches) window.dispatchEvent(new Event("journey:node-pulse"));
+    this.lastHandover = handover;
     const exit = subjectsTransition(this.box(subjects).top);
-    this.canvas.toggleAttribute("data-dust-transition",
-      (this.dissolveAmount > 0 && this.dissolveAmount < 1) || (collapse > 0 && collapse < 1) || (exit > 0 && exit < 1));
+    const aboutDust = (build > 0 && build < 1) || (handover > 0 && handover < 1);
+    this.canvas.toggleAttribute("data-dust-transition", aboutDust || (exit > 0 && exit < 1));
     if (exit > 0 && !this.reduced.matches) {
       this.dust.scrollArchive(subjects.hasAttribute("data-transition-interrupted") ? 1 : exit, archive);
       return;
     }
-    this.dust.scrollBaseline(this.dissolveAmount, collapse, clampUnit((dockTop + 60) / 60));
-
+    this.dust.scrollBaseline(build, handover);
   }
 
   async start(intro = false, withDust = intro) {
@@ -389,8 +359,14 @@ export class Experience {
     else this.requestFrame();
   };
 
+  pauseForRoute(paused: boolean) {
+    this.routePaused = paused;
+    if (paused) this.stopFrame();
+    else this.requestFrame();
+  }
+
   requestFrame = () => {
-    if (!this.cancelFrame && this.shader && !document.hidden && !this.manual) {
+    if (!this.routePaused && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
       this.cancelFrame = nextFrame(this.frame);
     }
   };
@@ -482,19 +458,12 @@ export class Experience {
     this.lastVisualFrame = now;
     const y = scrollY;
     const moving = y !== this.lastY;
-    // The finale can update after the scroll event has already painted.
-    if (moving || this.finale?.tickets.dataset.gather !== this.lastGather) {
+    if (moving) {
       this.lastY = y;
-      this.lastGather = this.finale?.tickets.dataset.gather;
       this.updateBaseline();
     }
-    this.updateReward(now);
     this.updateFigureGlitch(now);
-    const resolveRadius = Number(Boolean(this.releaseReward));
-    const rewardChanged = shader.resolveRadius !== resolveRadius;
-    shader.resolveRadius = resolveRadius;
-    if (rewardChanged) this.canvas.toggleAttribute("data-hunt-resolved", Boolean(resolveRadius));
-    if (!rewardChanged && !this.releaseReward && !this.introActive && !this.materials?.anomalyActive && !this.field?.pulseActive && !this.figureGlitch && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!this.introActive && !this.materials?.anomalyActive && !this.field?.pulseActive && !this.figureGlitch && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
@@ -509,7 +478,6 @@ export class Experience {
         this.lastY = NaN;
       }
     }
-    if (this.dust) this.dust.found = foundAboutAnomaly();
     const viewport = this.measure();
     const offscreen = viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height;
     if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
@@ -564,7 +532,7 @@ export class Experience {
     }
 
     let passes = 3;
-    const restingTouch = this.touch.matches && !this.releaseReward && !rewardChanged && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
+    const restingTouch = this.touch.matches && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
     if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
     if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
     else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
@@ -575,7 +543,7 @@ export class Experience {
     this.dust?.draw(now);
     this.trackSubmission();
     const still = this.touch.matches && !this.introActive && this.dissolveAmount === 0 && this.clock > origin + 1100;
-    if (!still || this.materials || this.releaseReward) this.requestFrame();
+    if (!still || this.materials) this.requestFrame();
   };
 
   private drawHeroGround(now: number) {
@@ -608,7 +576,7 @@ export class Experience {
       this.field.draw({
         now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
         intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
-        lattice: this.box(this.baseline.field), head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
+        lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
         overFigure, portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }
@@ -660,7 +628,6 @@ export class Experience {
     window.removeEventListener("resize", this.measureLayout);
     ScrollTrigger.removeEventListener("refresh", this.measureLayout);
     window.removeEventListener("dust:wake", this.requestFrame);
-    this.stopReward();
     this.stopFigureGlitch();
     window.removeEventListener("pointermove", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);

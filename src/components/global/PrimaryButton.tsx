@@ -20,11 +20,14 @@ type PrimaryProps = {
   active?: boolean;
   slim?: boolean;
   newTab?: boolean;
+  arrow?: string;
+  inactive?: boolean;
+  isSoldOut?: boolean;
   clientRoute?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
-export function PrimaryButton({ children, href, disabled, wide = false, active = false, slim = false, newTab = false, clientRoute = false, onClick }: PrimaryProps) {
+export function PrimaryButton({ children, href, disabled, wide = false, active = false, slim = false, newTab = false, clientRoute = false, arrow, inactive = false, isSoldOut = false, onClick }: PrimaryProps) {
   const control = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const shutter = useRef<HTMLSpanElement>(null);
@@ -91,6 +94,13 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       play();
     }
 
+    function focus() {
+      if (!inactive || disabled || !canHoverWithMotion()) return;
+      cells = erodeCells(mask.clientWidth, mask.clientHeight, mask.clientWidth / 2, mask.clientHeight / 2, 24, travelTime, .08);
+      hovered = true;
+      play();
+    }
+
     function move(event: PointerEvent) {
       if (wide || slim || !hovered || event.pointerType === "touch") return;
       const rect = root.getBoundingClientRect();
@@ -110,7 +120,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
     }
 
     function strike(x: number, y: number) {
-      if (disabled || prefersReducedMotion()) return;
+      if (disabled || inactive || prefersReducedMotion()) return;
       press?.cancel();
       press = surface.animate(
         [{ transform: "scale(.98)" }, { transform: "scale(1)" }],
@@ -145,6 +155,8 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
     root.addEventListener("pointerleave", leave);
     root.addEventListener("pointerdown", pointerDown);
     root.addEventListener("click", keyboardClick);
+    root.addEventListener("focus", focus);
+    root.addEventListener("blur", leave);
 
     return () => {
       preference.removeEventListener("change", reset);
@@ -153,14 +165,17 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       root.removeEventListener("pointerleave", leave);
       root.removeEventListener("pointerdown", pointerDown);
       root.removeEventListener("click", keyboardClick);
+      root.removeEventListener("focus", focus);
+      root.removeEventListener("blur", leave);
       reset();
       pullX.tween.kill();
       pullY.tween.kill();
     };
-  }, [disabled, wide, slim]);
+  }, [disabled, inactive, wide, slim]);
 
+  const icon = arrow ?? (slim ? "→" : "↗");
   const label = (decorative = false) => wide || slim
-    ? <span className={wide ? styles.wideLabel : styles.slimLabel}>{children}{!disabled && <span aria-hidden={decorative ? undefined : true}>{slim ? "→" : "↗"}</span>}</span>
+    ? <span className={wide ? styles.wideLabel : styles.slimLabel}>{children}{icon && (!disabled || isSoldOut) && <span data-struck-arrow={isSoldOut || undefined} aria-hidden={decorative ? undefined : true}>{icon}</span>}</span>
     : children;
 
   const content = (
@@ -179,11 +194,11 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
 
   const Anchor = clientRoute ? RouteLink : "a";
   return href && !disabled ? (
-    <Anchor href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} aria-current={active ? "location" : undefined} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
+    <Anchor href={href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined} aria-current={active ? "location" : undefined} ref={attach} onClick={onClick} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor="link">
       {content}
     </Anchor>
   ) : (
-    <button type="button" ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
+    <button type="button" ref={attach} onClick={onClick} disabled={disabled} aria-disabled={disabled || inactive || undefined} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
       {content}
     </button>
   );

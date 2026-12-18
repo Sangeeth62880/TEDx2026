@@ -7,10 +7,10 @@ import { content, siteCopy, TODO, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
+import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import type { createJourneySmear } from "@/gl/JourneySmear";
-import { AnomalyMark } from "./AnomalyMark";
 import { ArchivePhoto, ContactSheet } from "./ArchiveMedia";
 import styles from "./journey.module.css";
 
@@ -18,8 +18,6 @@ import styles from "./journey.module.css";
 const editions = [...content.editions].sort((a, b) => a.year - b.year);
 const last = editions.length - 1;
 const span = Math.max(1, last);
-// The displaced tick of the anomaly hunt sits a quarter of the way along.
-const offsetTick = Math.round(last / 4);
 const nameOf = (edition: Edition) => edition.name || edition.title;
 
 // Server only, so the gap is reported by the build and the dev terminal.
@@ -44,6 +42,7 @@ export function Journey() {
     const media = gsap.matchMedia();
     let renderer: ReturnType<typeof createJourneySmear>;
     let pending: number | undefined;
+    let resumeUpload: (() => void) | undefined;
     let idle = false;
     let disposed = false;
     let entered = false;
@@ -65,15 +64,30 @@ export function Journey() {
         image.loading = "eager";
         return image.decode().catch(() => {});
       }));
-      if (disposed || batch !== images || pending !== undefined) return;
+      if (disposed || batch !== images || pending !== undefined || resumeUpload) return;
+      const queue = () => {
+        idle = typeof requestIdleCallback === "function";
+        pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
+      };
       const upload = () => {
         pending = undefined;
         if (disposed || !getQuality().sections) return;
+        if (document.documentElement.hasAttribute("data-ticket-lock")) {
+          const resume = () => {
+            window.removeEventListener("route:revealed", resume);
+            window.removeEventListener("route:cancelled", resume);
+            resumeUpload = undefined;
+            queue();
+          };
+          resumeUpload = resume;
+          window.addEventListener("route:revealed", resume);
+          window.addEventListener("route:cancelled", resume);
+          return;
+        }
         renderer ??= createJourneySmear();
         images.forEach(image => renderer?.prepare(image));
       };
-      idle = typeof requestIdleCallback === "function";
-      pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
+      queue();
     }
     const preload = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting || !matchMedia("(min-width: 48rem) and (prefers-reduced-motion: no-preference)").matches) return;
@@ -169,8 +183,31 @@ export function Journey() {
         trigger.current = null;
       };
     });
+    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
+    const node = root.querySelector<HTMLElement>("[data-journey-node]");
+    let pulse: gsap.core.Timeline | undefined;
+    const arrive = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const { scale, ms } = ANOMALY_X.pulse, half = ms / 2000;
+      const bar = matchMedia(JOURNEY_BAR_MEDIA).matches;
+      // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
+      const target = bar ? output.current : node;
+      if (!target) return;
+      const glow = bar ? "boxShadow" : "textShadow";
+      pulse?.kill();
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
+        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
+    };
+    window.addEventListener("journey:node-pulse", arrive);
     return () => {
+      window.removeEventListener("journey:node-pulse", arrive);
+      pulse?.kill();
       disposed = true;
+      if (resumeUpload) {
+        window.removeEventListener("route:revealed", resumeUpload);
+        window.removeEventListener("route:cancelled", resumeUpload);
+      }
       if (pending !== undefined) {
         if (idle) cancelIdleCallback(pending);
         else clearTimeout(pending);
@@ -194,7 +231,7 @@ export function Journey() {
         const { year } = edition, name = nameOf(edition);
         return <article key={year} className={styles.frame} data-frame={year}
           data-cursor="media" data-cursor-label={siteCopy.view}>
-          <div className={styles.year}>{year}</div>
+          <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
           <div className={styles.images} data-archive-terminal={i===last || undefined}>
             <ArchivePhoto photo={edition.photos[0]} date={edition.date} />
           </div>
@@ -217,10 +254,9 @@ export function Journey() {
       })}
     </div></div>
     <div className={styles.transport}>
-      <div id="ruler-dock" className={styles.dock} data-ticks={editions.length} data-open-tick={offsetTick}>
-        {editions.map(({ year },i) => <div key={year} className={styles.tick} data-offset-tick={i === offsetTick || undefined} style={{left:i/span*100+"%", "--tick-width": 100/span+"%"} as CSSProperties}>
-          <span>{year}</span>{i<last && <i />}
-          {i === offsetTick && <AnomalyMark mark="journey" label={siteCopy.rulerAnomaly} className={styles.rulerCross} labelClass={styles.rulerFound} />}</div>)}
+      <div id="ruler-dock" className={styles.dock}>
+        {editions.map(({ year },i) => <div key={year} className={styles.tick} style={{left:i/span*100+"%", "--tick-width": 100/span+"%"} as CSSProperties}>
+          <span>{year}</span>{i<last && <i />}</div>)}
         <div className={styles.head} ref={head}><output ref={output}>{editions[0].year}:00</output></div>
       </div>
     </div>

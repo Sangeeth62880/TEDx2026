@@ -185,7 +185,6 @@ export function Team({ members }: { members: TeamMember[] }) {
         </div>
         {!small && !reduced && nearWall && <canvas ref={surface} data-team-lens="wall" aria-hidden="true" hidden />}
       </div>
-      <div className={styles.exitPath} aria-hidden="true"><i data-team-exit-head /></div>
     </section>
     {opening && <TeamPath roster={roster} opening={opening} closing={closing} close={close} finish={finish} setHash={setHash} />}
   </>;

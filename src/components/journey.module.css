@@ -25,6 +25,7 @@
   font: 450 clamp(4rem,min(10.8vw,18vh),14rem)/1 var(--font-mono),monospace;
   letter-spacing: -.09em; margin: -.05em 0 .1em;
 }
+.node { display: inline-block; }
 .images { display: flex; min-height: 0; border: 1px solid var(--hair); }
 .photo { display: block; position: relative; min-width: 0; flex: 1; background: #151317; }
 .images > * + * { margin-left: 4px; }
@@ -49,22 +50,6 @@
 .mobileHead { display: none; }
 .sheet { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
 .sheetSurface { height: 100%; padding: var(--gutter); background: var(--bg); overflow: auto; overscroll-behavior: contain; }
-.tick[data-offset-tick] { border-left-color: transparent; }
-.rulerCross {
-  position: absolute; z-index: 2; left: 0; top: 1px; translate: -50% -50%;
-  width: 36px; height: 36px; padding: 0; cursor: pointer; border: 0; background: transparent; color: var(--red);
-}
-.rulerCross > span { font-size: 0; }
-.rulerCross::before, .rulerCross > span::before {
-  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: currentColor;
-}
-.rulerCross::before { width: 1px; height: 13px; }
-.rulerCross > span::before { width: 9px; height: 1px; }
-.rulerFound {
-  position: absolute; z-index: 3; bottom: 24px; left: -12px; white-space: nowrap;
-  padding: .2rem .35rem; color: var(--ink); background: var(--bg); border-inline-start: 1px solid var(--red); pointer-events: none;
-}
-@media (max-width: 47.99rem) { .rulerCross { width: 44px; height: 44px; } }
 .sheet::backdrop { background: transparent; }
 .sheetBar { display:flex; align-items:center; justify-content:space-between; padding-bottom:1rem; border-bottom:1px solid var(--hair); }
 .sheetBar button { background:transparent; border:1px solid var(--hair); padding:.65rem 1rem; cursor:pointer; }

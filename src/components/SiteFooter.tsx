@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
-import { artwork, content, siteCopy, tba, type EventStatus } from "@/content/content";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { artwork, content, siteCopy, tba } from "@/content/content";
 import { prefersReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { resolveTicketStatus, hasTicketUrl } from "@/lib/finale";
-import { anomalyCell } from "@/gl/targets";
-import { AnomalyMark } from "./AnomalyMark";
 import { DustImage } from "./DustImage";
 import { LatticeMark } from "./LatticeMark";
 import styles from "./finale.module.css";
@@ -34,22 +31,14 @@ function KochiTime() {
 const { navigation, footer: labels } = siteCopy;
 const navigationKeys = ["about", "speakers", "journey", "team", "merch", "tickets"] as const;
 const columns = 24, rows = 5;
-const cross = anomalyCell(columns, rows);
-const crossPosition = {
-  "--cross-x": `calc(${(cross.col + .5) / columns * 100}% + ${cross.offset}px)`,
-  "--cross-y": `calc(${(cross.row + .5) / rows * 100}% + ${cross.offset}px)`,
-} as CSSProperties;
 
-export function SiteFooter({ home = false, index = "07", status = resolveTicketStatus(content.event) }: { home?: boolean; index?: string; status?: EventStatus }) {
-  const { contact, event, footer: archiveFooter } = content;
-  const top = home ? "hero" : "merch";
+export function SiteFooter({ home = false, tickets = false, index = "07" }: { home?: boolean; tickets?: boolean; index?: string }) {
+  const { contact, footer: archiveFooter } = content;
+  const top = home ? "hero" : tickets ? "tickets" : "merch";
   const venue = archiveFooter.venue;
   const venueName = tba(venue.name);
   const venueAddress = tba(venue.address);
   const streetAddress = venueAddress.startsWith(venueName + ", ") ? venueAddress.slice(venueName.length + 2) : venueAddress;
-  const tickets = home ? "#tickets" : "/#tickets";
-  const bookingOpen = status === "open" && hasTicketUrl(event.ticketUrl);
-  const bookingLabel = status === "open" ? siteCopy.reserve : status === "soldout" ? siteCopy.soldOut : siteCopy.bookingSoon;
   const footer = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -74,25 +63,15 @@ export function SiteFooter({ home = false, index = "07", status = resolveTicketS
     scrollToSection(hero, { duration: 1.6, easing: navigationEase, toTop: true });
   }
 
-  function book(event: MouseEvent<HTMLElement>) {
-    if (bookingOpen || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || !home) return;
-    const section = document.getElementById("tickets");
-    if (!section) return;
-    event.preventDefault();
-    if (location.hash !== tickets) history.pushState(null, "", tickets);
-    section.focus({ preventScroll: true });
-    scrollToSection(section);
-  }
-
   return (
     <footer id="footer" ref={footer} className={styles.footer} data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
-      <DustImage className={styles.wordmark} fallback={artwork.footerWordmark} dimensions={artwork.logo} fit="contain"
+      <DustImage className={styles.wordmark} fallback={artwork.footerWordmark} dimensions={artwork.logo} fit="contain" transition={home ? "static" : "viewport"}
         imageProps={{ alt: artwork.logo.alt }} />
       <div className={styles.footerColumns}>
         <nav aria-labelledby="footer-navigation">
           <h2 className="label" id="footer-navigation">{labels.navigate}</h2>
           <ul className={styles.navigation}>{navigationKeys.map(key => (
-            <li key={key}><TextLink clientRoute arrow="" href={key === "merch" ? "/merch" : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
+            <li key={key}><TextLink clientRoute arrow="" href={(key === "merch" || key === "tickets") ? `/${key}` : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
           ))}</ul>
         </nav>
         <section>
@@ -120,12 +99,11 @@ export function SiteFooter({ home = false, index = "07", status = resolveTicketS
           </address>
         </section>
       </div>
-      <div className={styles.ticketEcho} data-footer-ticket-status={status}>
-        <PrimaryButton slim href={bookingOpen ? event.ticketUrl : tickets} newTab={bookingOpen} clientRoute={!home && !bookingOpen} disabled={status === "soldout"} onClick={book}>{bookingLabel}</PrimaryButton>
-      </div>
-      <div className={styles.footerField} id="footer-lattice" style={crossPosition}>
-        <LatticeMark cols={columns} rows={rows} missing />
-        <AnomalyMark mark="footer" label={labels.anomaly} className={styles.footerCross} labelClass={styles.footerFound} />
+      {!tickets && !home && <div className={styles.ticketEcho} data-footer-ticket-status>
+        <PrimaryButton slim href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton>
+      </div>}
+      <div className={styles.footerField} id="footer-lattice">
+        <LatticeMark cols={columns} rows={rows} />
       </div>
       <div className={`label ${styles.footerRow}`}>
         <KochiTime />

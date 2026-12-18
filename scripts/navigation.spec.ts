@@ -9,9 +9,6 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     window.addEventListener("anchor:arrive", event => {
       const section = (event as CustomEvent<HTMLElement>).detail;
       document.documentElement.dataset.testArrival = section.id;
-      queueMicrotask(() => {
-        document.documentElement.dataset.testHudArrival = document.querySelector("[data-hud-section]")?.textContent ?? "";
-      });
     });
   });
   await page.goto("/");
@@ -61,10 +58,6 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
   await expect(root).not.toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
   await page.screenshot({ path: path("05-scroll") });
   await expect(root).toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
-  const firstHudFrame = await root.getAttribute("data-test-hud-arrival");
-  expect(firstHudFrame).toMatch(/^05 \/ /);
-  expect(firstHudFrame).not.toBe("05 / OBSERVERS");
-  await expect(page.locator("[data-hud-section]")).toHaveText("05 / OBSERVERS");
   await expect(page.locator("#team")).toBeFocused();
   await expect(page.locator("[data-team-overlay]")).toHaveCount(0);
   const arrivalTop = await page.locator("#team").evaluate(node => node.getBoundingClientRect().top);

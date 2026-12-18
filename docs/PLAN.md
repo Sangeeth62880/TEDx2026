@@ -4,6 +4,11 @@ This replaces the earlier plan. It does not reuse last year's effects (no ring o
 
 ---
 
+### Home lineup and archive revision
+
+The ANOMALY speakers section shows the announcement status and links to Past speakers. Confirmed speakers appear in a visible roster with portraits where available and an explicit profile button. The Journey frame exit retains its dust transition. Floating previews, empty redaction rows and the redaction-to-Team handoff are retired.
+After Team, Past speakers replaces the home ticket climax and venue interlude. It presents the verified Genesis roster in static photo cards with short bios. The final scroll transition carries dust from the archive edge into the footer lattice. Tickets remains accessible from navigation and its own route. This revision supersedes the affected Act 4, Act 6, T3–T6 and P6/P8 instructions below.
+
 ## 0. Why Codex's last output failed, and how this plan prevents it
 
 | What went wrong | Cause | Fix in this plan |

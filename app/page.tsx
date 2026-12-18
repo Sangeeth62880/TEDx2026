@@ -1,22 +1,22 @@
 import { preload } from "react-dom";
 import { DustImage } from "@/components/DustImage";
-import { Finale } from "@/components/Finale";
+import { PastSpeakers } from "@/components/PastSpeakers";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Team } from "@/components/Team";
 import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
-import { RouteLink } from "@/components/RouteStage";
-import { Corners, Cursor } from "@/components/global/Cursor";
+import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
-import { artwork, content, siteCopy, TODO, tba, type EventStatus } from "@/content/content";
+import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
 import styles from "./foundation.module.css";
 
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ debug?: string; status?: string }>;
+  searchParams: Promise<{ debug?: string }>;
 }) {
   const params = process.env.NODE_ENV === "development" ? await searchParams : {};
   if (process.env.NODE_ENV === "development" && params.debug === "hero") {
@@ -30,17 +30,13 @@ export default async function Home({
   preload(artwork.hero.portrait, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
   preload(artwork.hero.depth, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
 
-  const statusPreview = process.env.NODE_ENV === "development" &&
-    (params.status === "soon" || params.status === "open" || params.status === "soldout") ? params.status as EventStatus : undefined;
-  const { event } = content;
+  const { event, editions } = content;
+  const speakerArchive = editions.findLast(edition => edition.speakers.some(speaker => speaker.photo));
   const title = tba(event.title);
 
   return <>
     <SiteHeader />
     <Cursor />
-    <RouteLink href="/merch" className={`label ${styles.merchChip}`} data-cursor="link" data-reveal>
-      <span aria-hidden="true"><Corners /></span>{siteCopy.merchLive}
-    </RouteLink>
     <main>
       <div className={styles.page}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
@@ -70,9 +66,10 @@ export default async function Home({
       </div>
       <div className={styles.continuation}>
         <About />
-        <Speakers speakers={content.speakers} />
+        <Speakers speakers={content.speakers} archive={Boolean(speakerArchive)} />
         <Team members={content.team} />
-        <Finale statusPreview={statusPreview} />
+        {speakerArchive && <PastSpeakers edition={speakerArchive} />}
+        <SiteFooter home index={speakerArchive ? "07" : "06"} />
       </div>
     </main>
   </>;

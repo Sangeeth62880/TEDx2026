@@ -27,10 +27,10 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HomeStage className={className} active={path === "/"} merch={path === "/merch"} />;
+  return <HomeStage className={className} active={path === "/"} merch={path === "/merch"} tickets={path === "/tickets"} />;
 }
 
-function HomeStage({ className, active, merch }: { className: string; active: boolean; merch: boolean }) {
+function HomeStage({ className, active, merch, tickets }: { className: string; active: boolean; merch: boolean; tickets: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
@@ -40,7 +40,7 @@ function HomeStage({ className, active, merch }: { className: string; active: bo
     const html = document.documentElement;
     if (!active) {
       setDocumentIntro(false);
-      delete html.dataset.loading;
+      if (!html.hasAttribute("data-ticket-boot")) delete html.dataset.loading;
       return;
     }
     // Hydration recovery can replace <html> and lose the pre-paint attribute.
@@ -48,10 +48,10 @@ function HomeStage({ className, active, merch }: { className: string; active: bo
       html.dataset.loading = "1";
     }
   }, [active, documentIntro]);
-  return <HeroCanvas className={className} active={active} merch={merch} intro={documentIntro} />;
+  return <HeroCanvas className={className} active={active} merch={merch} tickets={tickets} intro={documentIntro} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true, merch = false, intro = false }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; intro?: boolean }) {
+export function HeroCanvas({ debug = false, className, active = true, merch = false, tickets = false, intro = false }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; tickets?: boolean; intro?: boolean }) {
   const [ready, setReady] = useState<Experience | null>(null);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -75,18 +75,13 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       instance.dissolve = dissolve.current.value;
       instance.onUnavailable = () => { if (!disposed) setFailed(true); };
       if (!debug) instance.baseline = {
-        section: document.getElementById("about")!,
-        field: document.getElementById("baseline-field")!,
-        dock: document.getElementById("ruler-dock")!,
         subjects: document.getElementById("speakers")!,
         archive: document.getElementById("journey")!,
       };
-      if (!debug) instance.finale = {
-        head: document.querySelector<HTMLElement>("[data-team-exit-head]")!,
-        tickets: document.getElementById("tickets")!,
-        footer: document.getElementById("footer")!,
+      if (!debug) instance.footer = {
+        precedingSection: document.getElementById("past-speakers") ?? document.getElementById("team")!,
+        section: document.getElementById("footer")!,
         lattice: document.getElementById("footer-lattice")!,
-        border: document.getElementById("ticket-border")!,
       };
       experience.current = instance;
       await instance.start(intro, !debug);
@@ -94,21 +89,59 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     };
 
-    void start().catch((error: unknown) => {
-      if (disposed) return;
-      instance?.destroy();
-      experience.current = null;
-      setFailed(true);
-      console.error(error);
-    });
+    const launch = () => {
+      void start().catch((error: unknown) => {
+        if (disposed) return;
+        instance?.destroy();
+        experience.current = null;
+        setFailed(true);
+        console.error(error);
+      });
+    };
+    const pause = () => {
+      if (document.documentElement.hasAttribute("data-ticket-lock")) instance?.pauseForRoute(true);
+    };
+    const resume = () => instance?.pauseForRoute(false);
+    if (document.documentElement.hasAttribute("data-ticket-lock")) {
+      window.addEventListener("route:revealed", launch, { once: true });
+    } else launch();
+    window.addEventListener("route:leaving", pause);
+    window.addEventListener("route:cancelled", resume);
 
     return () => {
+      window.removeEventListener("route:revealed", launch);
+      window.removeEventListener("route:leaving", pause);
+      window.removeEventListener("route:cancelled", resume);
       disposed = true;
       instance?.destroy();
       experience.current = null;
       if (debug) delete window.captureHeroFrame;
     };
   }, [debug, active, intro]);
+
+  useEffect(() => {
+    if (!tickets) return;
+    const element = canvas.current!;
+    let disposed = false;
+    let started = false;
+    let stop: (() => void) | undefined;
+    function start() {
+      if (started || disposed) return;
+      started = true;
+      void import("@/gl/TicketField").then(({ connectTicketField }) => {
+        if (!disposed) stop = connectTicketField(element);
+      }).catch(() => {});
+    }
+    const root = document.documentElement;
+    if (root.hasAttribute("data-ticket-boot") || root.hasAttribute("data-route-changing")) {
+      window.addEventListener("route:revealed", start, { once: true });
+    } else start();
+    return () => {
+      disposed = true;
+      window.removeEventListener("route:revealed", start);
+      stop?.();
+    };
+  }, [tickets]);
 
   useEffect(() => {
     if (!merch || reduced) return;
@@ -156,7 +189,7 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && (!merch || reduced)} data-merch-dust={merch ? "" : undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && !tickets && (!merch || reduced)} data-ticket-field={tickets || undefined} data-merch-dust={merch ? "" : undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

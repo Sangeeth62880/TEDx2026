@@ -32,6 +32,7 @@ let snapshot = idle;
 let scrollLocks = 0;
 let previousOverflow = "";
 let lenis: Lenis | undefined;
+let activeLenisInstances = 0;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -59,6 +60,10 @@ export function connectGlobalMotion() {
     if (typeof report === "function") report(ScrollTrigger.getAll().map(({ trigger, pin }) => ({ id: trigger?.id ?? "", pin: Boolean(pin) })));
   };
   const perfDebug = new URLSearchParams(location.search).has("perf");
+  const reportLenis = (event: Event) => {
+    (event as CustomEvent<(instances: number) => void>).detail(activeLenisInstances);
+  };
+  if (perfDebug) window.addEventListener("perf:lenis", reportLenis);
   if (perfDebug) window.addEventListener("perf:scroll-triggers", reportTriggers);
   const pointer = connectObserver();
   const perf = connectPerformance();
@@ -71,6 +76,7 @@ export function connectGlobalMotion() {
   let reduced = preference.matches;
   const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
   lenis = scroller;
+  activeLenisInstances++;
   if (scrollLocks) scroller.stop();
 
   let lastY = scroller.scroll;
@@ -118,6 +124,7 @@ export function connectGlobalMotion() {
 
   return () => {
     disposed = true;
+    if (perfDebug) window.removeEventListener("perf:lenis", reportLenis);
     if (perfDebug) window.removeEventListener("perf:scroll-triggers", reportTriggers);
     perf.destroy();
     gsap.ticker.remove(frame);
@@ -128,6 +135,7 @@ export function connectGlobalMotion() {
     window.removeEventListener("keydown", yieldToKeys);
     unlisten();
     scroller.destroy();
+    activeLenisInstances--;
     pointer.destroy();
     settleAnomaly();
     if (lenis === scroller) lenis = undefined;
@@ -180,9 +188,11 @@ export function lockScroll() {
   };
 }
 
-export function resetRouteScroll(section?: HTMLElement) {
+export function resetRouteScroll(section?: HTMLElement, refresh = true) {
   lenis?.resize();
   if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
   else window.scrollTo({ top: 0, behavior: "instant" });
-  ScrollTrigger.refresh();
+  if (refresh) refreshRouteScroll();
 }
+
+export const refreshRouteScroll = () => ScrollTrigger.refresh();

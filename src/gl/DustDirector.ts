@@ -5,7 +5,7 @@ import { hasActiveAnomaly } from "@/lib/motion";
 import { observer } from "@/lib/observer";
 import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
 import { sample, raster, scatter, lattice } from "./targets";
-import { ANOMALY_X, anomalyX, exitOrder } from "@/lib/anomalyX";
+import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
 type Delay = "center" | "edge" | "random";
@@ -256,12 +256,15 @@ export class DustDirector {
     const sourceY = (i: number) => sourceRect[1] + source.points[3 * i + 1] * sourceRect[3];
     const order = Array.from({ length: marks }, (_, i) => i).sort((a, b) => sourceX(a) - sourceX(b));
     const sorted = Array.from(cells).sort((a, b) => (a % cols) - (b % cols) || a - b);
+    // On the timeline bar the X spreads out by column, left arm to the left end, and settles on the tick line.
+    const toBar = anomalyX.measured?.toBar ?? false;
+    const firstCol = sorted.length ? sorted[0] % cols : 0, span = sorted.length ? sorted[sorted.length - 1] % cols - firstCol + 1 : 1;
     const distance = new Float32Array(sorted.length), latest = new Float32Array(sorted.length);
     let far = 1;
     sorted.forEach((index, k) => {
       const col = index % cols, row = Math.floor(index / cols);
       const tx = grid[0] + (col + .5) * cell - width / 2, ty = grid[1] + (row + .5) * cell - height / 2;
-      const start = .5 * exitOrder(col, row, cols, rows);
+      const rank = exitOrder(col, row, cols, rows), start = exitDelay(rank, toBar), land = exitLand(rank, toBar);
       for (let j = 0; j < perCell; j++) {
         const i = order[k * perCell + j];
         if (i === undefined) continue;
@@ -272,8 +275,12 @@ export class DustDirector {
         build.delays[i] = Math.min(.55, build.delays[i]);
         latest[k] = Math.max(latest[k], build.delays[i]);
         distance[k] += Math.hypot(tx - sourceX(i), ty - sourceY(i)) / perCell;
+        if (toBar) {
+          nodePoints[3 * i] = (col - firstCol + random()) / span - .5;
+          nodePoints[3 * i + 1] = .5 - random() * .3;
+        }
         exit.delays[i] = start;
-        exit.ends[i] = start + .5;
+        exit.ends[i] = land;
       }
       far = Math.max(far, distance[k]);
       emit[index] = start;
@@ -292,7 +299,7 @@ export class DustDirector {
     this.exitTiming = exit;
   }
 
-  /** build: hero → About X (0..1). exit: About X → first Journey node (0..1). */
+  /** build: hero → About X (0..1). exit: About X → Journey timeline bar, or the first year on mobile (0..1). */
   scrollBaseline(build: number, exit: number) {
     this.configureBaseline();
     if (!anomalyX.layout || !anomalyX.measured || !this.marks) { this.opacity = 0; return; }

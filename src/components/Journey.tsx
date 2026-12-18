@@ -7,7 +7,7 @@ import { content, siteCopy, tba, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
-import { ANOMALY_X } from "@/lib/anomalyX";
+import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import type { createJourneySmear } from "@/gl/JourneySmear";
@@ -184,16 +184,21 @@ export function Journey() {
         trigger.current = null;
       };
     });
-    // The About X's dust collapses into the first node: one scale pulse with a brief red glow.
+    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
     const node = root.querySelector<HTMLElement>("[data-journey-node]");
     let pulse: gsap.core.Timeline | undefined;
     const arrive = () => {
-      if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const { scale, ms } = ANOMALY_X.pulse;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const { scale, ms } = ANOMALY_X.pulse, half = ms / 2000;
+      const bar = matchMedia(JOURNEY_BAR_MEDIA).matches;
+      // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
+      const target = bar ? output.current : node;
+      if (!target) return;
+      const glow = bar ? "boxShadow" : "textShadow";
       pulse?.kill();
-      pulse = gsap.timeline({ onComplete: () => { gsap.set(node, { clearProps: "transform,textShadow" }); } })
-        .to(node, { scale, textShadow: "0 0 28px rgba(224, 45, 45, .35)", duration: ms / 2000, ease: "power2.out", transformOrigin: "0% 60%" })
-        .to(node, { scale: 1, textShadow: "0 0 0px rgba(224, 45, 45, 0)", duration: ms / 2000, ease: "power2.in" });
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
+        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
     };
     window.addEventListener("journey:node-pulse", arrive);
     return () => {

@@ -32,10 +32,12 @@ export function About() {
 
   // Shared geometry for the canvas and the dust; re-measured on every ScrollTrigger refresh.
   useEffect(() => {
-    const node = document.querySelector<HTMLElement>("[data-journey-node]");
+    const journey = document.getElementById("journey")!;
+    const node = document.querySelector<HTMLElement>("[data-journey-node]") ?? journey;
+    const bar = document.getElementById("ruler-dock") ?? journey;
     anomalyX.elements = {
       section: section.current!, hold: hold.current!, panel: panel.current!,
-      hero: document.getElementById("hero")!, journey: document.getElementById("journey")!, node: node ?? document.getElementById("journey")!,
+      hero: document.getElementById("hero")!, journey, node, bar,
     };
     const measure = () => anomalyX.measure();
     measure();

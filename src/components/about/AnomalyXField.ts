@@ -71,7 +71,6 @@ export class AnomalyXField {
   private running = false;
   private lastTime = 0;
   private pointer = { x: -1e4, y: -1e4 };
-  private lastExit = 0;
   private glitch?: { from: number; to: number; shift: number; until: number; release: () => void };
   private nextGlitch = 0;
   private lastGlitch = -Infinity;
@@ -183,9 +182,9 @@ export class AnomalyXField {
     const motion = !this.reduced;
     const p = motion ? anomalyX.progress() : undefined;
     const build = p ? p.build : 1, enter = p ? p.enter : 1, exit = p ? p.exit : 0;
+    // The bar exit's window runs into the Journey pin; the grid still fades while it is on screen.
+    const gridExit = anomalyX.measured?.toBar ? Math.min(1, exit / (C.particles.exitBar.leave + .2)) : exit;
 
-    if (motion && this.lastExit < .985 && exit >= .985) window.dispatchEvent(new Event("journey:node-pulse"));
-    this.lastExit = exit;
 
     // Idle glitch: only on the assembled X, through the shared anomaly lock.
     if (this.glitch && now >= this.glitch.until) this.settleGlitch();
@@ -259,7 +258,7 @@ export class AnomalyXField {
 
       const fadeIn = smooth(C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2),
         C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2) + .4, enter);
-      const fadeOut = 1 - smooth(.65 * exitOrder(col, row, cols, rows), .65 * exitOrder(col, row, cols, rows) + .35, exit);
+      const fadeOut = 1 - smooth(.65 * exitOrder(col, row, cols, rows), .65 * exitOrder(col, row, cols, rows) + .35, gridExit);
       const alpha = (C.baseline.opacity + (.8 - C.baseline.opacity) * k) * fadeIn * fadeOut;
       this.opacity[i] = alpha;
       if (alpha <= .002) continue;

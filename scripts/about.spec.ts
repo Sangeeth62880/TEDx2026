@@ -70,7 +70,7 @@ test("dust builds the X, hands it to Journey and reverses cleanly", async ({ pag
 
   await go(page, journey - height * .5);
   await expect(page.locator("canvas[data-hero-ready]")).toHaveAttribute("data-dust-transition");
-  await go(page, journey - height * .3, 900);
+  await go(page, journey - height * (page.viewportSize()!.width >= 768 ? -.2 : .3), 900);
   expect(await redPixels(page)).toBeLessThan(built / 4);
 
   // Back up: the X reassembles from the node and the overlay goes idle again.

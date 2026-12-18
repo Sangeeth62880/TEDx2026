@@ -105,6 +105,7 @@ export class Experience {
   private figureScale = 1;
   private gpuFence: WebGLSync | null = null;
   private lastY = NaN;
+  private lastHandover = NaN;
   private lastGather?: string;
   private clock = origin;
   private previousFrame?: number;
@@ -204,6 +205,10 @@ export class Experience {
     }
     const { subjects, archive } = this.baseline;
     const { build, exit: handover } = anomalyX.progress();
+    // The X's dust has landed: Journey pulses its playhead (or first year). Runs here because the About field's
+    // own ticker stops once its panel has scrolled away, well before the bar landing.
+    if (this.lastHandover < .985 && handover >= .985 && !this.reduced.matches) window.dispatchEvent(new Event("journey:node-pulse"));
+    this.lastHandover = handover;
     const exit = subjectsTransition(this.box(subjects).top);
     const aboutDust = (build > 0 && build < 1) || (handover > 0 && handover < 1);
     this.canvas.toggleAttribute("data-dust-transition", aboutDust || (exit > 0 && exit < 1));

@@ -6,6 +6,8 @@ import type { PlaneViewport } from "./HeroShader";
 import { compileMaterialPass } from "./HeroMaterials";
 import vertex from "./shaders/attentionField.vert";
 import fragment from "./shaders/attentionField.frag";
+import linkVertex from "./shaders/latticeLinks.vert";
+import linkFragment from "./shaders/latticeLinks.frag";
 
 export const attentionFieldDefaults = {
   clearRadius: .22,
@@ -35,6 +37,10 @@ type Scene = {
 
 export class AttentionField {
   private readonly pass;
+  private readonly linkPass;
+  private readonly linkVao: WebGLVertexArrayObject;
+  private readonly linkBuffer: WebGLBuffer;
+  private readonly linkCount: number;
   private readonly grids = new Map<string, Grid>();
   private readonly canvas: HTMLCanvasElement;
   private readonly label: HTMLSpanElement;
@@ -45,7 +51,23 @@ export class AttentionField {
   constructor(private readonly gl: WebGL2RenderingContext, frame: HTMLElement,
     private readonly claim: (now: number, settle: () => void) => (() => void) | undefined) {
     this.canvas = gl.canvas as HTMLCanvasElement;
-    this.pass = compileMaterialPass(gl, vertex, fragment, "uRes uFrame uLattice uHead uObs uClear uRamp[0] uFollow uPitch uAspect uObsRadius uStepTime uSeamX uSeamW uSeamT uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord");
+    this.pass = compileMaterialPass(
+      gl,
+      vertex,
+      fragment,
+      "uRes uFrame uLattice uHead uObs uClear uRamp[0] uFollow uPitch uAspect uObsRadius uStepTime uSeamX uSeamW uSeamT uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord",
+    );
+    this.linkPass = compileMaterialPass(
+      gl,
+      linkVertex,
+      linkFragment,
+      "uRes uLattice uObs uRamp[0] uTime uTransfer uOpacity uObsRadius uFollowActive uPortraitRect uWordRect uWordShift uPortrait uWord",
+    );
+    const linkGeo = this.createLinkGeometry();
+    this.linkVao = linkGeo.vao;
+    this.linkBuffer = linkGeo.buffer;
+    this.linkCount = linkGeo.count;
+
     this.label = document.createElement("span");
     this.label.dataset.fieldSeamLabel = "";
     this.label.textContent = siteCopy.fieldDeviation;
@@ -58,6 +80,46 @@ export class AttentionField {
       this.debug.dataset.fieldDebug = "";
       document.body.append(this.debug);
     }
+  }
+
+  private createLinkGeometry() {
+    const lattice = latticeGrid(false);
+    const anomaly = anomalyCell(lattice.cols, lattice.rows);
+    const hubX = (anomaly.col + .5) / lattice.cols;
+    const hubY = (anomaly.row + .5) / lattice.rows;
+    const nodes: Array<[number, number]> = [];
+    for (let row = 0; row < lattice.rows; row++) {
+      for (let col = 0; col < lattice.cols; col++) {
+        if (col === anomaly.col && row === anomaly.row) continue;
+        const onPerimeter = row === 0 || row === lattice.rows - 1 || col === 0 || col === lattice.cols - 1;
+        if (onPerimeter) {
+          nodes.push([(col + .5) / lattice.cols, (row + .5) / lattice.rows]);
+        }
+      }
+    }
+    const picked = nodes.filter((_, i) => i % Math.max(1, Math.floor(nodes.length / 10)) === 0).slice(0, 10);
+    const data = new Float32Array(picked.length * 5);
+    picked.forEach(([x, y], i) => {
+      data.set([x, y, hubX, hubY, (i * .19) % 1], i * 5);
+    });
+
+    const gl = this.gl;
+    const vao = gl.createVertexArray()!;
+    const buffer = gl.createBuffer()!;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribDivisor(0, 1);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 8);
+    gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 16);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+    return { vao, buffer, count: picked.length };
   }
 
   private getGrid(tier: keyof typeof grids, mobile: boolean) {
@@ -160,6 +222,8 @@ export class AttentionField {
     const { gl } = this;
     const { program, uniforms: u } = this.pass;
     const grid = this.getGrid(tier, mobile);
+    const emUv = word?.emUv ?? 0;
+    const wordShiftZ = Number(progress > 0 || scene.entry < 1);
 
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.useProgram(program);
@@ -192,18 +256,47 @@ export class AttentionField {
     gl.bindTexture(gl.TEXTURE_2D, word?.texture ?? scene.portrait);
     gl.uniform1i(u.uWord, 1);
     gl.uniform4fv(u.uWordRect, word?.rect ?? [-2, -2, 1, 1]);
-    const emUv = word?.emUv ?? 0;
-    gl.uniform3f(u.uWordShift, emUv * .05, emUv * -.04, Number(progress > 0 || scene.entry < 1));
+    gl.uniform3f(u.uWordShift, emUv * .05, emUv * -.04, wordShiftZ);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(grid.vao);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const instances = grid.cols * grid.rows + Number(Boolean(seam));
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, instances);
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(null);
     renderStats.calls++;
     renderStats.triangles += instances * 2;
+
+    if (!still && progress > 0.6 && this.linkCount > 0) {
+      const lp = this.linkPass;
+      gl.useProgram(lp.program);
+      gl.uniform2f(lp.uniforms.uRes, surface.width, surface.height);
+      gl.uniform4f(lp.uniforms.uLattice, lattice.left - surface.left, lattice.top - surface.top, lattice.width, lattice.height);
+      gl.uniform2f(lp.uniforms.uObs, pointer.x - surface.left, pointer.y - surface.top);
+      gl.uniform3fv(lp.uniforms["uRamp[0]"], defaults.ramp);
+      gl.uniform1f(lp.uniforms.uTime, now * 0.001);
+      gl.uniform1f(lp.uniforms.uTransfer, progress);
+      gl.uniform1f(lp.uniforms.uOpacity, opacity);
+      gl.uniform1f(lp.uniforms.uObsRadius, defaults.observerRadius * Math.max(frame.width, frame.height));
+      gl.uniform1f(lp.uniforms.uFollowActive, Number(pointer.active));
+      gl.uniform4f(lp.uniforms.uPortraitRect, viewport.x, viewport.y, viewport.width, viewport.height);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, scene.portrait);
+      gl.uniform1i(lp.uniforms.uPortrait, 0);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, word?.texture ?? scene.portrait);
+      gl.uniform1i(lp.uniforms.uWord, 1);
+      gl.uniform4fv(lp.uniforms.uWordRect, word?.rect ?? [-2, -2, 1, 1]);
+      gl.uniform3f(lp.uniforms.uWordShift, emUv * 0.05, emUv * -0.04, wordShiftZ);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindVertexArray(this.linkVao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.linkCount);
+      gl.bindVertexArray(null);
+      renderStats.calls++;
+      renderStats.triangles += this.linkCount * 2;
+    }
+
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
     if (this.canvas.dataset.attentionField !== tier) this.canvas.dataset.attentionField = tier;
     if (seam) {
       const position = String(seamT);
@@ -232,10 +325,13 @@ export class AttentionField {
     this.pause();
     this.label.remove();
     this.debug?.remove();
+    this.gl.deleteVertexArray(this.linkVao);
+    this.gl.deleteBuffer(this.linkBuffer);
     for (const { vao, buffer } of this.grids.values()) {
       this.gl.deleteVertexArray(vao);
       this.gl.deleteBuffer(buffer);
     }
+    this.gl.deleteProgram(this.linkPass.program);
     this.gl.deleteProgram(this.pass.program);
   }
 }

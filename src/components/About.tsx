@@ -39,7 +39,12 @@ export function About() {
   return <>
     <section id="about" className={styles.about} tabIndex={-1} aria-labelledby="about-heading" data-hud-index="02" data-hud-name={siteCopy.baselineName} data-hud-reveal>
       <h2 id="about-heading" className="label">{siteCopy.baseline}</h2>
-      <WordScrub className={`display ${styles.statement}`} text={content.about.statement} steppedExit />
+      <WordScrub
+        className={`display ${styles.statement}`}
+        text={content.about.statement}
+        highlightWords={content.about.anomalyWords}
+        steppedExit
+      />
       <div id="baseline-field" className={styles.baselineField}
         style={{ ...anomalyPosition(false), ...anomalyPosition(true) }}>
         <StaticLattice mobile={false} />

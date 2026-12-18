@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
@@ -77,10 +77,118 @@ export function SliceReveal({ text, id, className = "", as: Heading = "h2" }: He
   );
 }
 
-export function WordScrub({ text, className, steppedExit = false }: { text: string; className?: string; steppedExit?: boolean }) {
+
+const ANOMALY_GLYPHS = "0123456789#$%&*+-/=?@";
+
+function normalizeToken(token: string) {
+  return token.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "");
+}
+
+function seededUnit(seed: number) {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function scrambleWord(word: string, seedBase: number) {
+  const match = word.match(/^(.*?)([.,!?;:]*)$/);
+  const core = match ? match[1] : word;
+  const punct = match ? match[2] : "";
+
+  const scrambled = [...core]
+    .map((ch, i) => {
+      if (!/[a-z0-9]/i.test(ch)) return ch;
+      const shouldSwap = seededUnit(seedBase + i * 19 + 3.17) > 0.52;
+      if (!shouldSwap) return ch;
+      const glyphIdx = Math.floor(seededUnit(seedBase + i * 37 + 9.41) * ANOMALY_GLYPHS.length);
+      return ANOMALY_GLYPHS[glyphIdx];
+    })
+    .join("");
+
+  return `${scrambled}${punct}`;
+}
+
+function AnomalyWordGlyph({
+  word,
+  seedIndex,
+  reduced,
+}: {
+  word: string;
+  seedIndex: number;
+  reduced: boolean;
+}) {
+  const spanRef = useRef<HTMLSpanElement>(null);
+  const [lockedWidth, setLockedWidth] = useState<number | undefined>(undefined);
+  const [glitchedText, setGlitchedText] = useState<string | null>(null);
+
+  useEffect(() => {
+    setGlitchedText(null);
+    const el = spanRef.current;
+    if (!el) return;
+    // Measure un-glitched word width so glitch swaps never shift surrounding words
+    const prevWidth = el.style.width;
+    el.style.width = "";
+    const width = el.getBoundingClientRect().width;
+    el.style.width = prevWidth;
+    if (width > 0) setLockedWidth(Math.ceil(width));
+  }, [word]);
+
+  useEffect(() => {
+    if (reduced) return;
+
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
+    const interval = setInterval(() => {
+      const tick = Math.floor(Date.now() / 180);
+      const triggerRoll = seededUnit(tick * 13 + seedIndex * 97);
+      if (triggerRoll > 0.62) return;
+
+      const burstSeed = tick * 31 + seedIndex * 131;
+      setGlitchedText(scrambleWord(word, burstSeed));
+
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        setGlitchedText(null);
+      }, 170);
+    }, 650 + (seedIndex % 3) * 150);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(resetTimer);
+    };
+  }, [reduced, seedIndex, word]);
+
+  return (
+    <span
+      ref={spanRef}
+      data-anomaly="true"
+      data-glitching={glitchedText ? "true" : undefined}
+      aria-label={word}
+      style={lockedWidth ? { display: "inline-block", width: `${lockedWidth}px`, textAlign: "center" } : undefined}
+    >
+      {glitchedText ?? word}
+    </span>
+  );
+}
+
+export function WordScrub({
+  text,
+  className,
+  steppedExit = false,
+  highlightWords = [],
+}: {
+  text: string;
+  className?: string;
+  steppedExit?: boolean;
+  highlightWords?: string[];
+}) {
   const root = useRef<HTMLParagraphElement>(null);
   const reduced = useReducedMotion();
   const parts = text.split(/(\s+)/u);
+
+  // <-- PASTE HERE (right after `parts`)
+  const highlightSet = useMemo(
+    () => new Set(highlightWords.map((w) => w.toLowerCase())),
+    [highlightWords]
+  );
 
   useEffect(() => {
     if (reduced) return;
@@ -146,9 +254,22 @@ export function WordScrub({ text, className, steppedExit = false }: { text: stri
     };
   }, [reduced, steppedExit, text]);
 
+  // <-- REPLACE `return (...)` WITH THIS
   return (
     <p ref={root} className={className}>
-      {parts.map((part, index) => index % 2 === 1 ? part : <span key={index} data-word>{part}</span>)}
+      {parts.map((part, index) => {
+        if (index % 2 === 1) return part;
+        const isAnomaly = highlightSet.has(normalizeToken(part));
+        return (
+          <span key={index} data-word>
+            {isAnomaly ? (
+              <AnomalyWordGlyph word={part} seedIndex={index} reduced={Boolean(reduced)} />
+            ) : (
+              part
+            )}
+          </span>
+        );
+      })}
     </p>
   );
 }

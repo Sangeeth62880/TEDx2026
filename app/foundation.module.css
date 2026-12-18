@@ -315,3 +315,35 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
 :global(html[data-footer-visible]) .merchChip { visibility: hidden; }
 
 .anomalyTarget button[aria-pressed="true"] > span { visibility: visible; }
+
+.statement [data-anomaly="true"] {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(235, 0, 40, 0.45);
+  transition: text-shadow 150ms ease, color 150ms ease;
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+  .statement [data-anomaly="true"],
+  .statement [data-anomaly="true"][data-glitching="true"] {
+    text-shadow: 0 0 10px rgba(235, 0, 40, 0.35);
+  }
+}
+
+.statement :global([data-anomaly="true"]) {
+  color: #EB0028 !important;
+  text-shadow: 0 0 14px rgba(235, 0, 40, 0.55), 0 0 2px rgba(235, 0, 40, 0.3);
+  transition: text-shadow 140ms ease, color 140ms ease;
+}
+
+.statement :global([data-anomaly="true"]) {
+  color: #EB0028 !important;
+  text-shadow: 0 0 14px rgba(235, 0, 40, 0.55), 0 0 2px rgba(235, 0, 40, 0.3);
+  transition: text-shadow 140ms ease, color 140ms ease;
+}
+
+.statement :global([data-anomaly="true"][data-glitching="true"]) {
+  color: #ff2a4b !important;
+  text-shadow: 0 0 24px rgba(235, 0, 40, 0.95), 0 0 8px rgba(255, 255, 255, 0.5);
+}

@@ -179,9 +179,11 @@ export const content: SiteContent = {
     ticketUrl: TODO,
     source: "docs/PLAN.md"
   },
+  
   about: {
-    statement: "TEDxCUSAT is a dynamic platform where the brightest minds of Cochin University of Science And Technology come together to share ideas that have the power to inspire meaningful change.",
-    source: "https://tedxcusat.in/#about"
+    statement: "A platform for bold ideas, fresh perspectives, and conversations that inspire change.",
+    anomalyWords: ["bold", "fresh", "change"],
+    source: "https://tedxcusat.in/#about",
   },
   editions: [
     {

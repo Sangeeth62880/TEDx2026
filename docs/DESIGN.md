@@ -459,3 +459,9 @@ Evidence: `scripts/pointer.spec.ts`, `scripts/shader.spec.ts`, `docs/critiques/n
 By the owner's request three hover effects return after the cursor cleanup: the cell dissolve on `PrimaryButton`, the letter scramble on `NavLink`, and the underline on `TextLink` (Explore speakers) that slices and joins into one line.
 They settle in place: no magnetic pull, press scale, arrow shift or cursor. They go through the shared anomaly lock, and reduced motion gets a plain colour change instead.
 Everything else in the entry above still holds. Evidence: `scripts/global.spec.ts`, `scripts/pointer.spec.ts`.
+
+## Calmer hero glitches
+By the owner's request the hero glitches less. The figure burst loses its full dropout and the stutter after it (about 380 ms down to about 130 ms), and tears at 35% of the old distance (`glitchStrength`).
+It now comes every 24-34 s instead of 9-13.5 s. Lettering effects come every 14-20 s instead of 6-9 s, and any two hero effects are at least 11 s apart instead of 6 s (`heroGap`).
+The ported hero shader and its resting output are unchanged; `scripts/shader.spec.ts` golden frames still match.
+Evidence: `docs/critiques/calm-hero/`, the first frames of a burst before and after.

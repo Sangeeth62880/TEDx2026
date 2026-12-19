@@ -13,6 +13,9 @@ export function heroHead(figure: Box) {
 
 const sequence = ["slice", "shedding", "slice", "scan"] as const;
 const duration = { slice: 120, shedding: 2500, scan: 600 };
+/** Quiet time between any two hero effects. */
+const heroGap = 11000;
+const letterDelay = () => 14000 + Math.random() * 6000;
 type Anomaly = typeof sequence[number];
 type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
 type Pass = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
@@ -203,12 +206,12 @@ export class HeroMaterials {
   private schedule(now: number, glyphs: HeroGlyphs, eligible: boolean) {
     if (!eligible || !canHoverWithMotion()) { this.pause(); return; }
     if (this.effect && now >= this.effect.end) this.settle();
-    if (this.next === Infinity) this.next = now + 6000 + Math.random() * 3000;
+    if (this.next === Infinity) this.next = now + letterDelay();
     if (now < this.next || this.effect || !this.canClaim(now)) return;
     const kind = sequence[this.slot++ % sequence.length];
     let letter: number | undefined;
     if (kind === "slice") letter = Math.floor(Math.random() * glyphs.letters.length);
-    this.next = now + 6000 + Math.random() * 3000;
+    this.next = now + letterDelay();
     const release = this.claimTimedAnomaly(now, this.settle);
     if (!release) return;
     this.effect = { kind, start: now, end: now + duration[kind], letter, release };
@@ -216,7 +219,7 @@ export class HeroMaterials {
   }
 
   private canClaim(now: number) {
-    return now - this.lastAnomaly >= 6000 && !hasActiveAnomaly();
+    return now - this.lastAnomaly >= heroGap && !hasActiveAnomaly();
   }
 
   claimTimedAnomaly = (now: number, settle: () => void) => {

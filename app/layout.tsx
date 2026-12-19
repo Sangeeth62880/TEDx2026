@@ -13,6 +13,16 @@ export const metadata: Metadata = {
     template: `%s | ${content.event.title}`,
   },
   description: content.about.statement,
+  // Built from the logo by scripts/favicon.py.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon-16.png", type: "image/png", sizes: "16x16" },
+      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

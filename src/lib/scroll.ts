@@ -80,6 +80,11 @@ export function connectGlobalMotion() {
     virtualScroll: data => {
       if (data.event.type !== "wheel") return true;
       if (data.event.shiftKey) return false;
+      if (settle?.held()) {
+        // Lenis leaves a refused event to the browser, which would scroll by it.
+        if (data.event.cancelable) data.event.preventDefault();
+        return false;
+      }
       data.deltaY *= settle?.dwell() ?? 1;
       return true;
     },

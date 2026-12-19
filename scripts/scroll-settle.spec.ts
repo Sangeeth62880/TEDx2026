@@ -101,6 +101,53 @@ test("A fling runs from the top to the footer without stopping", async ({ page }
   for (let i = 1; i < moving.length; i++) expect(moving[i][1] - moving[i - 1][1]).toBeGreaterThan(10);
 });
 
+test("A slow or medium scroll on its way to the footer stops at Past speakers, and only a fling passes", async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page);
+  const { past, footer } = await rests(page), vh = page.viewportSize()!.height;
+  const speed = async (action: () => Promise<void>) => {
+    await page.evaluate(() => {
+      const path: number[][] = (window as unknown as { path: number[][] }).path = [];
+      const note = () => { path.push([performance.now(), scrollY]); if (path.length < 400) requestAnimationFrame(note); };
+      note();
+    });
+    await action();
+    const end = await rest(page);
+    return { end, path: await page.evaluate(() => (window as unknown as { path: number[][] }).path) };
+  };
+  // Trackpad-like steps per frame: each gesture alone would end well past the section.
+  for (const [name, step, count] of [["slow", 8, 110], ["medium", 20, 44]] as const) {
+    await place(page, past - 500);
+    const { end, path } = await speed(() => roll(page, step, count));
+    expect(Math.abs(end - past), `${name} scroll`).toBeLessThanOrEqual(1);
+    expect(Math.max(...path.map(([, y]) => y)), `${name} scroll overshoots`).toBeLessThanOrEqual(past + 1);
+  }
+  // The next gesture goes on at once, and the footer is a stop of its own.
+  await page.waitForTimeout(250);
+  const from = await at(page);
+  await roll(page, 12, 5);
+  expect(await at(page) - from, "leaving is immediate").toBeGreaterThan(8);
+  await place(page, past + vh * .3);
+  await wheel(page, vh * .55);
+  expect(Math.abs(await rest(page) - footer)).toBeLessThanOrEqual(1);
+  // Never held for long: the same steady scroll gets through by itself.
+  await place(page, past - 200);
+  await roll(page, 8, 200);
+  expect(await at(page)).toBeGreaterThan(past + 100);
+  // Turning back takes over during the glide.
+  await place(page, past - 300);
+  await roll(page, 14, 30);
+  // Far enough to end outside the settle's reach.
+  await page.mouse.wheel(0, -vh * .4);
+  expect(await rest(page)).toBeLessThan(past - vh * config.captureDistance);
+  // Flings, also one that starts close by and is still speeding up.
+  for (const [from, step, count] of [[1000, 110, 18], [600, 110, 14], [600, 60, 20]]) {
+    await place(page, past - from);
+    await roll(page, step, count);
+    expect(await rest(page), `fling of ${step} px per frame from ${from}`).toBeGreaterThan(past + 400);
+  }
+});
+
 test("New input cancels a settle at once, and small steps always lead out of a section", async ({ page }) => {
   await open(page);
   const { about, countdown } = await rests(page);
@@ -208,7 +255,7 @@ test("Team keeps free scrolling and its link back lands on the section", async (
   expect(Math.abs(await rest(page) - await topOf(page, "speakers"))).toBeLessThanOrEqual(2);
 });
 
-test("The dwell slows a slow pass by less than a third and leaves a fast one alone", async ({ page }) => {
+test("The dwell slows a slow pass a little and leaves a fast one alone", async ({ page }) => {
   await open(page);
   const { about } = await rests(page);
   // Both passes end out of the settle's reach, so the distance covered is exactly what the wheel was allowed.
@@ -217,11 +264,11 @@ test("The dwell slows a slow pass by less than a third and leaves a fast one alo
     await roll(page, step, steps);
     return await rest(page) - from;
   };
-  const slow = await pass(about - 80, 5, 60), fast = await pass(about - 180, 45, 12);
-  console.log("slow", slow, "of 300, fast", fast, "of 540");
-  // About 108 px of the slow pass lie within the dwell's reach.
-  expect(slow).toBeLessThan(296);
-  expect(slow).toBeGreaterThan(300 - 108 / (1 - config.dwellMaxReduction) * config.dwellMaxReduction);
+  const slow = await pass(about - 80, 5, 80), fast = await pass(about - 180, 45, 12);
+  console.log("slow", slow, "of 400, fast", fast, "of 540");
+  const reach = 2 * config.dwellRange * page.viewportSize()!.height;
+  expect(slow).toBeLessThan(396);
+  expect(slow).toBeGreaterThan(400 - reach / (1 - config.dwellMaxReduction) * config.dwellMaxReduction);
   expect(Math.abs(fast - 540)).toBeLessThanOrEqual(2);
 });
 

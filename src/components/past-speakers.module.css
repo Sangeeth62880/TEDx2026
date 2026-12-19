@@ -11,7 +11,7 @@
   overflow-y: clip;
   background: var(--bg);
   border-block-start: 2px solid rgb(237 236 231 / calc(.12 * var(--rule, 1)));
-  padding-block: clamp(2.5rem, min(5vw, 8vh), 5.25rem);
+  padding-block: var(--section-pad-top) var(--section-pad-bottom);
 }
 .section:focus-visible { outline: 0; border-block-start-color: var(--red); }
 @media (forced-colors: active) {
@@ -22,7 +22,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block-end: clamp(1.2rem, 3vw, 2.5rem);
+  padding-block-end: var(--heading-gap);
 }
 .title { font-size: clamp(2.1rem, 6vw, 6.5rem); overflow: clip; padding-block: .06em .18em; margin-block: -.06em -.18em; }
 .title > span { display: inline-block; }

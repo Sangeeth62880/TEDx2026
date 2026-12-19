@@ -134,10 +134,10 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   display: grid;
   grid-template-columns: repeat(12, minmax(0,1fr));
   grid-template-rows: auto 1fr auto;
-  gap: clamp(1.5rem, 4vw, 4.5rem) 1rem;
+  gap: var(--heading-gap) 1rem;
   align-items: center;
   border-block-start: 1px solid var(--hair);
-  padding-block: var(--space-12) var(--space-8);
+  padding-block: var(--section-pad-top) var(--section-pad-bottom);
 }
 .aboutHold h2 { grid-column: 1 / -1; align-self: start; }
 .statement {
@@ -172,7 +172,7 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 .facts {
   grid-column: 1 / -1;
   min-width: 0;
-  padding: .95rem 0 0;
+  padding: var(--hairline-gap) 0 0;
   text-transform: none;
   border-block-start: 1px solid var(--hair);
   color: var(--muted);
@@ -213,7 +213,7 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   .bannerSet + .bannerSet, .bannerItem:last-child .bannerCross { display: none; }
 }
 @media (max-width: 47.99rem) {
-  .aboutHold { grid-template-rows: auto auto auto auto; gap: 1.75rem 0; padding-block: 2.75rem var(--space-8); }
+  .aboutHold { grid-template-rows: auto auto auto auto; gap: var(--heading-gap) 0; }
   .statement { grid-column: 1 / -1; font-size: clamp(1.625rem, 7.05vw, 3.2rem); max-width: 24ch; }
   .baselineField { grid-column: 1 / -1; grid-row: 3; margin-inline-start: 0; height: auto; aspect-ratio: 1; }
 }

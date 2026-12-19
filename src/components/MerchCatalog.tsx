@@ -17,6 +17,9 @@ function unavailable(item: MerchItem) {
   return /^(?:out[\s-]+of[\s-]+stock|sold[\s-]*out|unavailable)$/i.test(item.availability.trim());
 }
 
+/** Where a product is ordered: its own page, else the shared store. The store takes the order, not this site. */
+const orderUrl = (item: MerchItem) => item.url && item.url !== TODO ? item.url : content.merchUrl;
+
 function sizeRange(sizes: string[]) {
   if (!sizes.length) return TODO;
   return sizes.length > 1 ? `${sizes[0]} — ${sizes[sizes.length - 1]}` : sizes[0];
@@ -26,9 +29,9 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
   const [alternate, setAlternate] = useState(false);
   const [primary, secondary] = item.images;
   const sizes = "(max-width: 47.99rem) 100vw, 50vw";
-  const out = unavailable(item);
+  const out = unavailable(item), store = orderUrl(item);
 
-  return <li>
+  return <li data-sold-out={out || undefined}>
     <button type="button" className={styles.specimen}
       onPointerEnter={event => { if (event.pointerType !== "touch" && secondary) setAlternate(true); }}
       onPointerLeave={() => setAlternate(false)} onClick={open}>
@@ -55,6 +58,11 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
         </span>
       </span>
     </button>
+    <div className={styles.buy}>
+      {out ? <PrimaryButton disabled>{siteCopy.soldOut}</PrimaryButton>
+        : store ? <PrimaryButton href={store} newTab>{siteCopy.merchBuy}</PrimaryButton>
+        : <PrimaryButton href={`mailto:${content.contact.email}`}>{siteCopy.merchEnquire}</PrimaryButton>}
+    </div>
   </li>;
 }
 
@@ -90,7 +98,7 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
   const { item, index, opener, x, y } = opening;
   const out = unavailable(item);
   const availability = out ? siteCopy.merchUnavailable : tba(item.availability);
-  const store = item.url && item.url !== TODO ? item.url : content.merchUrl;
+  const store = orderUrl(item);
   const destination = store || `mailto:${content.contact.email}`;
 
   useLayoutEffect(() => {

@@ -115,7 +115,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       </div>
       <nav aria-label={copy.navigation}>
         <ul role="list">{links.map(key => <li key={key}>
-          <RouteLink href={key === "team" || key === "merch" || key === "ambassador" ? `/${key}` : `${home ? "" : "/"}#${key}`} onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
+          <RouteLink href={key === "team" || key === "merch" ? `/${key}` : `${home ? "" : "/"}#${key}`} onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
         </li>)}</ul>
       </nav>
       <div className={styles.follow}>

@@ -1,7 +1,8 @@
 export type FigureLook = { texture: WebGLTexture; pixels: Uint8Array; width: number; height: number };
 
-function arrivalAt(u: number, v: number) {
-  return .10 + .68 * (1 - v) + .04 * Math.abs(u * 2 - 1);
+function arrivalAt(u: number, v: number, jitter = .5) {
+  const radial = Math.min(1, Math.hypot(u - .5, v - .45) / .65);
+  return Math.max(0, Math.min(1, .20 * radial + .80 * jitter));
 }
 
 export function sampleFigureLook(look: FigureLook, count: number, random: () => number) {
@@ -38,7 +39,7 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
     const halo = pixels[lo * 4 + 3] < 104 ? 2.5 : .5;
     points[i * 3] = u - .5 + (random() - .5) * halo / width;
     points[i * 3 + 1] = .5 - v + (random() - .5) * halo / height;
-    arrival[i] = arrivalAt(u, v) + (random() - .5) * .12;
+    arrival[i] = arrivalAt(u, v, random());
     const cell = Math.floor(v * mapHeight) * mapWidth + Math.floor(u * mapWidth);
     splats[cell] += arrival[i];
     mass[cell]++;

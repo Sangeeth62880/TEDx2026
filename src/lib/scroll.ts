@@ -26,11 +26,13 @@ export function nextFrame(callback: (now: number) => void) {
   return () => { queued.delete(callback); running.delete(callback); };
 }
 
+const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
 const idle = { y: 0, progress: 0, velocity: 0 };
 let snapshot = idle;
 let scrollLocks = 0;
 let previousOverflow = "";
 let lenis: Lenis | undefined;
+let activeLenisInstances = 0;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -58,6 +60,10 @@ export function connectGlobalMotion() {
     if (typeof report === "function") report(ScrollTrigger.getAll().map(({ trigger, pin }) => ({ id: trigger?.id ?? "", pin: Boolean(pin) })));
   };
   const perfDebug = new URLSearchParams(location.search).has("perf");
+  const reportLenis = (event: Event) => {
+    (event as CustomEvent<(instances: number) => void>).detail(activeLenisInstances);
+  };
+  if (perfDebug) window.addEventListener("perf:lenis", reportLenis);
   if (perfDebug) window.addEventListener("perf:scroll-triggers", reportTriggers);
   const pointer = connectObserver();
   const perf = connectPerformance();
@@ -68,18 +74,31 @@ export function connectGlobalMotion() {
   void Promise.all([document.fonts.ready, ...Array.from(critical, image => image.decode().catch(() => {}))])
     .then(() => { if (!disposed) ScrollTrigger.refresh(); });
   let reduced = preference.matches;
-  const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
+  const scroller = new Lenis({
+    autoRaf: false, smoothWheel: !reduced, syncTouch: false, gestureOrientation: "vertical",
+    // Shift turns the wheel sideways, but some platforms still report it as vertical. It belongs to the native scroller.
+    virtualScroll: ({ event }) => !(event.type === "wheel" && event.shiftKey),
+  });
   lenis = scroller;
+  activeLenisInstances++;
   if (scrollLocks) scroller.stop();
 
   let lastY = scroller.scroll;
   const unlisten = scroller.on("scroll", () => ScrollTrigger.update());
   const resize = () => scroller.resize();
+  // Firefox starts key scrolling in steps too small for the drift check in frame().
+  const yieldToKeys = (event: KeyboardEvent) => {
+    if (scrollKeys.has(event.key) && scroller.isScrolling === "smooth") scroller.reset();
+  };
+  window.addEventListener("keydown", yieldToKeys);
   ScrollTrigger.addEventListener("refreshInit", resize);
 
   const frame = (time: number, deltaMs: number) => {
     perf.frame(time * 1000, deltaMs);
     renderStats.calls = renderStats.triangles = renderStats.particles = 0;
+    // A key press, scrollbar drag or focus moved the page while Lenis was still easing a wheel
+    // gesture. Yield to it, or the next raf would write the old target over that input.
+    if (scroller.isScrolling === "smooth" && Math.abs(scroller.actualScroll - scroller.animatedScroll) > 2) scroller.reset();
     scroller.raf(time * 1000);
     pointer.update(deltaMs);
     const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
@@ -109,6 +128,7 @@ export function connectGlobalMotion() {
 
   return () => {
     disposed = true;
+    if (perfDebug) window.removeEventListener("perf:lenis", reportLenis);
     if (perfDebug) window.removeEventListener("perf:scroll-triggers", reportTriggers);
     perf.destroy();
     gsap.ticker.remove(frame);
@@ -116,8 +136,10 @@ export function connectGlobalMotion() {
     ScrollTrigger.removeEventListener("refreshInit", resize);
     preference.removeEventListener("change", changePreference);
     document.removeEventListener("visibilitychange", visibility);
+    window.removeEventListener("keydown", yieldToKeys);
     unlisten();
     scroller.destroy();
+    activeLenisInstances--;
     pointer.destroy();
     settleAnomaly();
     if (lenis === scroller) lenis = undefined;
@@ -138,6 +160,19 @@ export function navigationEase(t: number) {
   return u * u * (3 - 2 * u);
 }
 
+/** Sections that enter through a scrubbed transition: links land where it has finished instead of inside it. */
+const rests = new Map<Element, () => number>();
+export function registerSectionRest(element: Element, position: () => number) {
+  rests.set(element, position);
+  return () => { if (rests.get(element) === position) rests.delete(element); };
+}
+
+/** An interruptible glide to a document position. Without smooth scrolling it jumps. */
+export function glideTo(y: number, duration: number) {
+  if (!lenis || prefersReducedMotion()) window.scrollTo({ top: y, behavior: "instant" });
+  else lenis.scrollTo(y, duration ? { duration, easing: navigationEase } : { immediate: true, force: true });
+}
+
 export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
   const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
   if (!lenis || prefersReducedMotion()) {
@@ -146,7 +181,7 @@ export function scrollToSection(element: HTMLElement, motion?: { duration: numbe
     arrive();
     return;
   }
-  lenis.scrollTo(motion?.toTop ? 0 : element, {
+  lenis.scrollTo(motion?.toTop ? 0 : rests.get(element)?.() ?? element, {
     ...(motion ?? { duration: 1.4, easing: navigationEase }),
     onComplete: arrive,
   });
@@ -170,9 +205,22 @@ export function lockScroll() {
   };
 }
 
-export function resetRouteScroll(section?: HTMLElement) {
+/** Jumps to a section, or to a saved position once the pins that give the page its height are back. */
+export function resetRouteScroll(target?: HTMLElement | number, refresh = true) {
+  if (typeof target === "number") {
+    refreshRouteScroll();
+    lenis?.resize();
+    if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
+    else window.scrollTo({ top: target, behavior: "instant" });
+    ScrollTrigger.update();
+    return;
+  }
+  const section = target;
   lenis?.resize();
-  if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
+  const rest = section && rests.get(section)?.();
+  if (lenis) lenis.scrollTo(rest ?? section ?? 0, { immediate: true, force: true });
   else window.scrollTo({ top: 0, behavior: "instant" });
-  ScrollTrigger.refresh();
+  if (refresh) refreshRouteScroll();
 }
+
+export const refreshRouteScroll = () => ScrollTrigger.refresh();

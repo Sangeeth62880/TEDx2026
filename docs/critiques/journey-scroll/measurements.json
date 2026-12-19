@@ -1,0 +1,291 @@
+{
+ "before": {
+  "chromium": {
+   "wheelFast": {
+    "status": "reached",
+    "years": "2019 2020 2023 2024 2025",
+    "sticks": [
+     {
+      "year": "2020",
+      "y": 2721,
+      "ms": 285,
+      "scrolledPx": 1223,
+      "thenJumpedPx": 3220
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelSlow": {
+    "status": "reached",
+    "years": "2019 2020 2021 2022 2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2020",
+      "y": 2258,
+      "ms": 84,
+      "scrolledPx": 86,
+      "thenJumpedPx": 428
+     },
+     {
+      "year": "2025",
+      "y": 4501,
+      "ms": 280,
+      "scrolledPx": 269,
+      "thenJumpedPx": 514
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelUp": {
+    "status": "reached",
+    "years": "2026 2025 2024 2023 2022 2021 2020 2019",
+    "sticks": [
+     {
+      "year": "2025",
+      "y": 4931,
+      "ms": 297,
+      "scrolledPx": -380,
+      "thenJumpedPx": 55
+     },
+     {
+      "year": "2020",
+      "y": 2692,
+      "ms": 274,
+      "scrolledPx": -102,
+      "thenJumpedPx": 610
+     }
+    ],
+    "wrongWayJumps": [
+     {
+      "year": "2025",
+      "y": 4530,
+      "dy": -21,
+      "dx": 55
+     },
+     {
+      "year": "2020",
+      "y": 2585,
+      "dy": -5,
+      "dx": 610
+     }
+    ],
+    "scrollReversals": 0
+   },
+   "trackpad": {
+    "status": "reached",
+    "years": "2019 2020 2021 2022 2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2020",
+      "y": 2252,
+      "ms": 296,
+      "scrolledPx": 131,
+      "thenJumpedPx": 257
+     },
+     {
+      "year": "2025",
+      "y": 4503,
+      "ms": 279,
+      "scrolledPx": 124,
+      "thenJumpedPx": 246
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "scrollbar": {
+    "status": "dragged",
+    "years": "2019 2020 2021 2022 2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2020",
+      "y": 2250,
+      "ms": 294,
+      "scrolledPx": 282,
+      "thenJumpedPx": 543
+     },
+     {
+      "year": "2025",
+      "y": 4506,
+      "ms": 284,
+      "scrolledPx": 282,
+      "thenJumpedPx": 554
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "keyboard": {
+    "status": "y=8760",
+    "years": "2019 2020 2021 2022 2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2025",
+      "y": 4517,
+      "ms": 273,
+      "scrolledPx": 803,
+      "thenJumpedPx": 1494
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "resize": {
+    "status": "reached",
+    "years": "2022 2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2025",
+      "y": 3802,
+      "ms": 294,
+      "scrolledPx": 512,
+      "thenJumpedPx": 950
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "reload": {
+    "status": "restored 3600->3600; reached",
+    "years": "2023 2024 2025 2026",
+    "sticks": [
+     {
+      "year": "2025",
+      "y": 4512,
+      "ms": 280,
+      "scrolledPx": 348,
+      "thenJumpedPx": 689
+     }
+    ],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "touch": {
+    "years": "2019 2020 2021 2022 2023 2024 2025 2026 TBA"
+   }
+  }
+ },
+ "after": {
+  "chromium": {
+   "wheelFast": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelSlow": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelUp": {
+    "status": "reached",
+    "years": "2024 2023 2022 2021 2019",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "trackpad": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "scrollbar": {
+    "status": "dragged",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "keyboard": {
+    "status": "y=7544",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "resize": {
+    "status": "reached",
+    "years": "2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "reload": {
+    "status": "restored 2925->2925; reached",
+    "years": "2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "touch": {
+    "years": "2019 2021 2022 2023 2024 2026"
+   }
+  },
+  "firefox": {
+   "wheelUp": {
+    "status": "reached",
+    "years": "2024 2023 2022 2021 2019",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelSlow": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "keyboard": {
+    "status": "y=7543.7998046875",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "trackpad": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "wheelFast": {
+    "status": "reached",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "scrollbar": {
+    "status": "dragged",
+    "years": "2019 2021 2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "resize": {
+    "status": "reached",
+    "years": "2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   },
+   "reload": {
+    "status": "restored 2925->2925; reached",
+    "years": "2022 2023 2024",
+    "sticks": [],
+    "wrongWayJumps": [],
+    "scrollReversals": 0
+   }
+  }
+ }
+}

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { canHoverWithMotion, hasActiveAnomaly } from "@/lib/motion";
 import { siteCopy } from "@/content/content";
-import { teamCursor } from "@/lib/teamCursor";
 import { observer } from "@/lib/observer";
 import styles from "./global.module.css";
 
@@ -36,7 +35,6 @@ function CursorOverlay() {
   useEffect(() => {
     const crosshair = mark.current!;
     const brackets = frame.current!;
-    const drag = crosshair.querySelector<HTMLElement>("[data-cursor-hint]")!;
     const caption = label.current!;
     const surface = canvas.current!;
     const ctx = surface.getContext("2d");
@@ -144,26 +142,22 @@ function CursorOverlay() {
     function update(time: number) {
       const pointer = observer.getPointer();
       if (dirtyTarget) focusedText = Boolean(hover?.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])"));
-      setActive(fineMotion && pointer.active && pointer.type !== "touch" && !focusedText);
+      setActive(fineMotion && pointer.active && pointer.type !== "touch" && !focusedText && !root.hasAttribute("data-ticket-lock") && !root.hasAttribute("data-ticket-boot"));
       if (!active) return;
 
       const { x, y } = pointer;
       const moved = lastX !== x || lastY !== y;
       if (moved) crosshair.style.transform = `translate3d(${x - 4.5}px, ${y - 4.5}px, 0)`;
       const scrolled = previousScroll !== window.scrollY;
-      const teamHit = teamCursor.overlay?.(x, y) ??
-        (hover?.closest("[data-site-header]") ? undefined : teamCursor.wall?.(x, y));
-      const hint = teamHit?.hint ?? "";
-      if (drag.textContent !== hint) drag.textContent = hint;
-      if (teamHit || dirtyTarget || pointer.x !== hoveredX || pointer.y !== hoveredY || scrolled || (target && !target.isConnected)) {
+      if (dirtyTarget || pointer.x !== hoveredX || pointer.y !== hoveredY || scrolled || (target && !target.isConnected)) {
         hoveredX = pointer.x;
         hoveredY = pointer.y;
         previousScroll = window.scrollY;
-        const hovered = teamHit ? null : scrolled ? document.elementFromPoint(x, y) : hover;
-        const next = teamHit ? teamHit.target : hovered?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
-        insideObserverScene = Boolean(teamHit || hovered?.closest("#hero, #about"));
-        if (next === target && target && (teamHit || scrolled || dirtyTarget) && !tween?.isActive()) {
-          const bounds = teamHit?.rect ?? target.getBoundingClientRect();
+        if (scrolled) hover = document.elementFromPoint(x, y);
+        const next = hover?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
+        insideObserverScene = Boolean(hover?.closest("#hero, #about"));
+        if (next === target && target && (scrolled || dirtyTarget) && !tween?.isActive()) {
+          const bounds = target.getBoundingClientRect();
           Object.assign(rect, { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
         }
         dirtyTarget = false;
@@ -171,7 +165,7 @@ function CursorOverlay() {
           tween?.kill();
           if (next) {
             if (!target) Object.assign(rect, { x: x - 4.5, y: y - 4.5, width: 9, height: 9 });
-            const bounds = teamHit?.rect ?? next.getBoundingClientRect();
+            const bounds = next.getBoundingClientRect();
             tween = gsap.to(rect, {
               x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
               duration: .35, ease: "expo.out", onComplete: resize,
@@ -190,6 +184,8 @@ function CursorOverlay() {
         brackets.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
         brackets.style.setProperty("--lock-width", `${rect.width}px`);
         brackets.style.setProperty("--lock-height", `${rect.height}px`);
+        // The label travels with the pointer. On the bracket corner it landed inside the fixed header.
+        caption.style.transform = `translate(${x - rect.x}px, ${y - rect.y}px) translate(${x > innerWidth - 96 ? "calc(-100% - .85rem)" : ".85rem"}, ${y > innerHeight - 48 ? "calc(-100% - .8rem)" : ".8rem"})`;
         clearTrail();
       } else {
         crosshair.hidden = false;
@@ -220,9 +216,9 @@ function CursorOverlay() {
   }, []);
 
   return (
-    <div className={styles.cursor} aria-hidden="true">
+    <div className={styles.cursor} data-cursor-overlay aria-hidden="true">
       <canvas className={styles.dust} ref={canvas} data-cursor-dust hidden aria-hidden="true" aria-label={siteCopy.cursorTrail} />
-      <div className={styles.crosshair} ref={mark} data-cursor-crosshair hidden><span className={styles.cursorHint} data-cursor-hint /></div>
+      <div className={styles.crosshair} ref={mark} data-cursor-crosshair hidden></div>
       <div className={styles.lock} ref={frame} data-cursor-lock hidden>
         <Corners />
         <span className={`label ${styles.cursorLabel}`} ref={label} />

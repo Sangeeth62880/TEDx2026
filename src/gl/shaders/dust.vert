@@ -9,19 +9,20 @@ layout(location=5) in float aLogoRed;
 layout(location=6) in vec3 aFigure;
 layout(location=7) in vec2 aFigureUV;
 layout(location=8) in float aArrival;
+layout(location=9) in float aEnd;
 uniform float uHeroAmbient;
 uniform float uFlight, uFlightProgress, uFlightTravel;
 uniform vec4 uBorderRect, uSkipRect;
 uniform float uSkip;
-uniform float uRestore, uBorder, uRise, uBudget;
+uniform float uBorder, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uAmbient, uThin, uDeparture, uObserver;
-uniform float uBaseline, uCollapse, uGravity, uDrift, uMarks, uAnomaly, uFound, uArchiveExit;
+uniform float uBaseline, uExit, uExitMode, uBend, uGravity, uMarks, uArchiveExit;
 out vec4 vColor;
 out vec2 vCross;
 out vec2 vFigureUV;
-out float vFlightMix, vTail;
+out float vFlightMix, vFlightDone, vArrival;
 float easeInOutCubic(float t) {
   return t < .5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)*.5;
 }
@@ -43,15 +44,15 @@ void main(){
     gl_PointSize = (1.15 + .75 * parallax + fract(aSeed) * .32) * uDpr;
     vColor = vec4(.71,.68,.65, alpha * uHeroAmbient);
     vCross = vFigureUV = vec2(0.);
-    vFlightMix = vTail = 0.;
+    vFlightMix = vFlightDone = vArrival = 0.;
     return;
   }
   vec3 start = vec3(aFrom.xy*uFromRect.zw+uFromRect.xy,aFrom.z);
   vec3 end = vec3(aTo.xy*uToRect.zw+uToRect.xy,aTo.z);
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
   if (uFlightTravel > .5 && uBurst < 0.) {
-    float launch = aArrival * .08;
-    float arrival = .35 + .65 * aArrival;
+    float launch = aArrival * .12;
+    float arrival = .60 + .40 * aArrival;
     t = clamp((uFlightProgress - launch) / (arrival - launch), 0., 1.);
   }
   float e = easeInOutCubic(t);
@@ -70,62 +71,38 @@ void main(){
   vec3 special = vec3(.88,.176,.176);
   vec3 color = mix(vec3(.93,.925,.905),special,mix(aTint,aLogoRed,uLogo));
   if(uBaseline > .5 && uBurst < 0.) {
-    bool odd = float(gl_VertexID) == uAnomaly;
+    // About X. Build: hero dust → X cells. Exit (uExitMode): X cells → first Journey node.
+    // Every particle keeps the hero's dust look (round point, size, colour, alpha); only its path changes.
     bool mark = float(gl_VertexID) < uMarks;
-    float scroll = min(1., uT / 1.51);
-    // In About's exit, collapse rows first and spread the columns into the dock.
-    if(uCollapse > 0.) {
-      start.xy += odd ? vec2(9.) : vec2(0.);
-      float vertical = smoothstep(0.,.78,uCollapse);
-      float horizontal = smoothstep(.16,1.,uCollapse);
-      vec2 baseline = vec2(end.x,uToRect.y);
-      pos.xy = vec2(mix(start.x,baseline.x,horizontal),mix(start.y,baseline.y,vertical));
-      pos.y += (end.y-uToRect.y)*smoothstep(.52,1.,uCollapse);
-      shape = 1.-smoothstep(.10,.82,uCollapse);
-      alpha = 1.;
+    bool leaving = uExitMode > .5;
+    float p = leaving ? uExit : min(1., uT / 1.51);
+    float tt = clamp((p - aDelay) / max(.04, aEnd - aDelay), 0., 1.);
+    e = easeInOutCubic(tt);
+    vec3 drift = mix(start, end, e);
+    float arc = sin(3.14159265 * e);
+    drift.xy += curlNoise(vec3(start.xy*.002, uTime*.1+aSeed)).xy * arc * uAmp;
+    drift.y += arc * uGravity;
+    pos = drift;
+    vec3 dust = color;
+    if (mark) {
+      // Normal dust motion first, then a noise-bent cubic Bézier into the target.
+      vec2 c1 = mix(start.xy, end.xy, .33) + curlNoise(vec3(start.xy*.004, aSeed)).xy * uBend;
+      vec2 c2 = mix(start.xy, end.xy, .67) + curlNoise(vec3(end.xy*.004, aSeed*1.7)).xy * uBend;
+      float v = 1. - e;
+      vec2 curve = v*v*v*start.xy + 3.*v*v*e*c1 + 3.*v*e*e*c2 + e*e*e*end.xy;
+      float lead = leaving ? .35 : .30;
+      pos.xy = mix(drift.xy, curve, smoothstep(lead, lead + .3, tt));
+      pos.z = mix(drift.z, end.z, smoothstep(lead, 1., tt));
+      color = leaving ? mix(special, dust, smoothstep(0., .35, tt)) : mix(dust, special, smoothstep(.8, 1., tt));
+      alpha = leaving ? smoothstep(0., .02, p - aDelay) * (1. - smoothstep(.96, 1., tt))
+        : smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.975, 1., tt));
     } else {
-      t = clamp((scroll-aDelay)/max(.05,.76*(1.-aDelay)),0.,1.);
-      e = easeInOutCubic(t);
-      end.xy += odd ? vec2(9.) : vec2(0.);
-      pos = mix(start,end,e);
-      float arc = sin(3.14159265*e);
-      pos.xy += curlNoise(vec3(start.xy*.002,uTime*.1+aSeed)).xy*arc*uAmp;
-      pos.y += arc*uGravity;
-      alpha = smoothstep(aDelay-.025,aDelay+.085,scroll);
-      if(!mark) alpha *= 1.-smoothstep(.42,.94,e);
-      shape = smoothstep(.63,.98,e);
+      alpha = leaving ? 0. : smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.42, .94, e));
     }
-    float fringe = mix(1., smoothstep(88.,220.,length(pos.xy-uMouse)), uObserver);
-    float phase = uTime * .62 + aSeed;
-    float noise = sin(phase) * (.68 + .32 * sin(phase*.83+aSeed));
-    float drift = odd ? 0. : noise * uDrift * fringe * shape;
-    pos.xy += vec2(cos(aSeed),sin(aSeed))*drift;
-    rotation = sin(aSeed)*drift*.075;
-    color = mix(vec3(.93,.925,.905),odd ? special : vec3(.69,.67,.64),shape);
-    float point = mix(3.8,4.5,fract(aSeed));
-    size = mix(size, mix(point,7.25*(odd ? 1.6 : 1.),shape),smoothstep(.08,.75,shape+uCollapse));
-    alpha *= mix(.78,odd ? mix(.82,1.,uFound) : .72,shape);
   }
   if(uBurst >= 0.) {
     float angle = aSeed*17.;
     pos.xy = uFromRect.xy + vec2(cos(angle),sin(angle))*(8.+fract(aSeed)*37.)*(1.-pow(1.-uBurst,2.));
-  }
-  if (uRestore > .5 && uBurst < 0.) {
-    float scroll = min(1., uT / 1.51);
-    bool mark = gl_VertexID < 120;
-    bool odd = gl_VertexID == 64;
-    if (odd) pos.xy += vec2(9.) * e;
-    pos.y -= sin(3.14159265 * e) * (100. + fract(aSeed) * 120.);
-    shape = mark ? smoothstep(.45, .97, e) : 0.;
-    color = mix(color, odd ? special : vec3(.61,.59,.57), shape);
-    size = mix(size, odd ? 13. : 9., shape);
-    alpha *= mark ? 1. : 1. - smoothstep(.48, .98, scroll);
-  }
-  if (uRise > 0. && uBurst < 0.) {
-    pos.y -= uRise * uRise * uSize.y * (.56 + fract(aSeed) * .35);
-    pos.x += sin(aSeed * .5) * uRise * 52.;
-    shape *= 1. - smoothstep(0., .24, uRise);
-    alpha *= 1. - uRise;
   }
   if (uBorder > .5) {
     vec2 sizeRect = uBorderRect.zw;
@@ -146,15 +123,16 @@ void main(){
     color = mix(color, mix(vec3(.93,.925,.905), special, aTint), uSkip);
   }
   bool flight = uFlight > .5 && uBurst < 0.;
-  if (flight) size = mix(size, 3.4, smoothstep(.55, .98, max(e, uSkip)));
+  if (flight) size = mix(size, 2.3, smoothstep(.45, .95, max(e, uSkip)));
   if (flight) color = mix(color, vec3(.93,.925,.905), smoothstep(0., .16, max(uFlightProgress, uSkip)));
   vFigureUV = aFigureUV;
-  vTail = step(.987,fract(aSeed));
   float colorProgress = uFlightTravel > .5 ? max(e, uSkip) : uSkip;
-  vFlightMix = flight ? smoothstep(.45, .95, colorProgress) : 0.;
+  vFlightMix = flight ? smoothstep(.20, .80, colorProgress) : 0.;
+  vFlightDone = flight ? colorProgress : 0.;
+  vArrival = aArrival;
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;
   vCross = vec2(shape,rotation);
   float budget = uBorder > .5 || float(gl_VertexID) < uBudget ? 1. : 1.-uThin;
-  vColor = vec4(color,budget*uOpacity*alpha*mix(mix(.38,.92,fract(aSeed*3.7)),1.,max(shape,smoothstep(.45,1.,uCollapse)))*mix(1.,.48,clamp(pos.z,0.,1.)));
+  vColor = vec4(color,budget*uOpacity*alpha*mix(mix(.38,.92,fract(aSeed*3.7)),1.,shape)*mix(1.,.48,clamp(pos.z,0.,1.)));
 }

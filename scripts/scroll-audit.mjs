@@ -31,7 +31,6 @@ try {
         return {
           y: scrollY, about: top("about"), journey: top("journey"), speakers: top("speakers"),
           team: top("team"), tickets: top("tickets"), footer: top("footer"),
-          hud: document.querySelector("[data-hud-section]")?.textContent,
           gather: document.getElementById("tickets").dataset.gather,
           restore: document.getElementById("footer").dataset.restore,
         };

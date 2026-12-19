@@ -124,18 +124,16 @@ test("Five round trips dispose route resources and preserve history and scrollin
   const samples: { home: Awaited<ReturnType<typeof mark>>; merch: Awaited<ReturnType<typeof mark>> }[] = [];
 
   for (let i = 0; i < 5; i++) {
-    if (i === 2) {
-      await page.locator("#team").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
-      await expect(page.locator('canvas[data-team-lens="wall"]')).toHaveAttribute("data-atlas", /x\d+$/, { timeout: 20000 });
-    }
     if (i === 0) await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     else if (i === 4) await page.evaluate(() => history.back());
-    else await page.getByRole("link", { name: siteCopy.merchLive }).click();
+    else await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     await expect(page.getByRole("heading", { name: siteCopy.merchTitle, level: 1 })).toBeVisible();
     await waitIdle(page);
     await expectNoFigure(page);
+    await expect(page.locator("main [data-dust-image] canvas")).toHaveCount(0);
     const merch = await mark();
-    expect(merch.triggers).toBe(2);
+    // The header, the MERCH title and the footer's two.
+    expect(merch.triggers).toBe(4);
     if (samples.length) expect(merch.canvases).toBe(samples[0].merch.canvases);
     expect(Object.values(merch.webgl)).toEqual(Object.values(merch.webgl).map(() => 0));
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -165,9 +163,9 @@ test("Five round trips dispose route resources and preserve history and scrollin
     samples.push({ home: returned, merch });
   }
   expect(await page.locator("main [data-hud-index][id]").evaluateAll(nodes => nodes.map(node => node.id)))
-    .toEqual(["hero", "about", "journey", "speakers", "team", "tickets", "footer"]);
-  await expect(page.locator("#tickets")).toHaveAttribute("data-hud-index", "06");
-  await expect(page.locator("#footer")).toHaveAttribute("data-hud-index", "07");
+    .toEqual(["hero", "about", "journey", "speakers", "past-speakers", "footer"]);
+  await expect(page.locator("#past-speakers")).toHaveAttribute("data-hud-index", "05");
+  await expect(page.locator("#footer")).toHaveAttribute("data-hud-index", "06");
   expect(await stage?.evaluate(node => node.isConnected)).toBe(true);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
   const directory = join(output, info.project.name);
@@ -176,14 +174,6 @@ test("Five round trips dispose route resources and preserve history and scrollin
 
   await page.addStyleTag({ content: "[data-perf-overlay] { display: none !important; }" });
   await page.mouse.move(0, 0);
-  for (const [name, position] of [["early", .68], ["mid", .40], ["resolved", .02]] as const) {
-    await page.locator("#tickets").evaluate((node, top) =>
-      scrollTo(0, scrollY + node.getBoundingClientRect().top - innerHeight * top), position);
-    await expect.poll(async () => Number(await page.locator("#tickets").getAttribute("data-gather")))
-      .toBeCloseTo(Math.min(1, (.84 - position) / .79), 1);
-    await page.waitForTimeout(180);
-    await page.screenshot({ path: join(directory, "tickets-" + name + ".jpg") });
-  }
   await page.locator("#about").evaluate(node => {
     const top = node.getBoundingClientRect().top + scrollY;
     scrollTo(0, top + 90);
@@ -223,7 +213,7 @@ test("Route dust frames register before and after the route commits @shots", asy
   await page.waitForTimeout(450);
   await page.clock.install();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 120)));
-  const chip = page.getByRole("link", { name: siteCopy.merchLive });
+  const chip = page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true });
   await chip.evaluate(node => {
     const box = node.getBoundingClientRect();
     node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, button: 0,

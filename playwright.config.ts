@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import chromiumFlags from "./scripts/chromium.json";
 
-const baseURL = "http://127.0.0.1:3100";
+const port = process.env.TEDX_PLAYWRIGHT_PORT ?? "3100";
+const baseURL = `http://127.0.0.1:${port}`;
 const serverScript = process.env.TEDX_PLAYWRIGHT_SERVER === "production" ? "start" : "dev";
 
 export default defineConfig({
@@ -29,7 +30,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run ${serverScript} -- --hostname 127.0.0.1 --port 3100`,
+    command: `npm run ${serverScript} -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
     reuseExistingServer: serverScript === "dev" && !process.env.CI,
   },

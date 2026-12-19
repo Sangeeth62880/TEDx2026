@@ -8,6 +8,8 @@
   gap: clamp(1rem,3.5vh,3rem);
   border-top: 1px solid var(--hair);
 }
+/* Firefox restores a reload before the pin exists, then anchoring adds the spacer's height to it. */
+.archive, :global(.pin-spacer):has(> .archive) { overflow-anchor: none; }
 .archive h2 { font-size: .78rem; }
 .window { overflow: clip; min-height: 0; min-width: 0; border-block: 1px solid var(--hair); }
 .strip { display: flex; height: 100%; }
@@ -23,18 +25,15 @@
   font: 450 clamp(4rem,min(10.8vw,18vh),14rem)/1 var(--font-mono),monospace;
   letter-spacing: -.09em; margin: -.05em 0 .1em;
 }
+.node { display: inline-block; }
 .images { display: flex; min-height: 0; border: 1px solid var(--hair); }
-.photo,.noise { display: block; position: relative; min-width: 0; flex: 1; background: #151317; }
+.photo { display: block; position: relative; min-width: 0; flex: 1; background: #151317; }
 .images > * + * { margin-left: 4px; }
-.photo span { position: absolute; left: 14px; bottom: 12px; color: var(--muted); font: .72rem var(--font-mono); letter-spacing: .09em; }
 .photo img,.photo canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.noise { width: 100%; height: 100%; image-rendering: pixelated; }
 .caption { padding-top: 1.2rem; min-height: clamp(6rem,13vh,9rem); }
 .caption h3 { font-size: clamp(1.65rem,3.8vw,5rem); margin: 0; }
 .caption p,.sheetBar { font: .78rem/1.5 var(--font-mono); }
 .caption p { color: var(--muted); margin-top: .65rem; }
-.caption a { position: relative; z-index: 2; }
-.frame[data-gap] .year { color: var(--muted); }
 .hit { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; cursor: pointer; }
 .hit:focus-visible { outline-offset: -3px; }
 .transport { padding: 2.5rem 4.75rem 1.4rem 0; border-top: 1px solid var(--hair); }
@@ -51,22 +50,6 @@
 .mobileHead { display: none; }
 .sheet { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: transparent; color: var(--ink); overflow: hidden; }
 .sheetSurface { height: 100%; padding: var(--gutter); background: var(--bg); overflow: auto; overscroll-behavior: contain; }
-.tick[data-offset-tick] { border-left-color: transparent; }
-.rulerCross {
-  position: absolute; z-index: 2; left: 0; top: 1px; translate: -50% -50%;
-  width: 36px; height: 36px; padding: 0; cursor: pointer; border: 0; background: transparent; color: var(--red);
-}
-.rulerCross > span { font-size: 0; }
-.rulerCross::before, .rulerCross > span::before {
-  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: currentColor;
-}
-.rulerCross::before { width: 1px; height: 13px; }
-.rulerCross > span::before { width: 9px; height: 1px; }
-.rulerFound {
-  position: absolute; z-index: 3; bottom: 24px; left: -12px; white-space: nowrap;
-  padding: .2rem .35rem; color: var(--ink); background: var(--bg); border-inline-start: 1px solid var(--red); pointer-events: none;
-}
-@media (max-width: 47.99rem) { .rulerCross { width: 44px; height: 44px; } }
 .sheet::backdrop { background: transparent; }
 .sheetBar { display:flex; align-items:center; justify-content:space-between; padding-bottom:1rem; border-bottom:1px solid var(--hair); }
 .sheetBar button { background:transparent; border:1px solid var(--hair); padding:.65rem 1rem; cursor:pointer; }
@@ -75,7 +58,6 @@
 .masonry { columns: 2; column-gap: 1rem; }
 .masonry .photo { break-inside:avoid; margin-bottom:1rem; }
 .masonry .photo img { position:static; height:auto; display:block; }
-.masonry .photo:has(span) { aspect-ratio:1.6; }
 .masonry canvas { image-rendering:pixelated; }
 @media (max-width:47.99rem), (prefers-reduced-motion:reduce) {
   .archive { height:auto; display:block; padding:2rem 0 4rem; }
@@ -93,17 +75,9 @@
   .masonry { columns:1; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .frame {
-    transform: translateY(var(--exit-y,0px)) scaleX(var(--exit-width,1));
-    opacity: var(--exit-opacity,1);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .transport,.mobileHead { opacity: var(--ruler-opacity,1); }
-}
-
+/* The Speakers intro takes the playhead over from here. */
+.archive[data-handoff] .head { visibility: hidden; }
+.archive[data-handoff] .hit { pointer-events: none; }
 
 @media (scripting: none) {
   .archive { height: auto; }
@@ -126,7 +100,4 @@
   bottom: 2.5rem;
   max-width: 28ch;
   font: 500 clamp(.85rem, 2vw, 1.5rem)/1.2 var(--font-mono), monospace;
-}
-@media (max-width: 47.99rem) {
-  .frame[data-frame="TBA"] { transform: none; opacity: 1; clip-path: none !important; }
 }

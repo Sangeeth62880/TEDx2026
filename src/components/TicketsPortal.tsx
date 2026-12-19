@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { artwork, content, siteCopy, tba } from "@/content/content";
+import { content, siteCopy, tba } from "@/content/content";
 import type { TicketFieldErrors, TicketFormField, TicketPublicSnapshot } from "@/lib/ticketsBackend";
-import { RouteLink } from "./RouteStage";
 import { SiteFooter } from "./SiteFooter";
+import { SiteHeader } from "./SiteHeader";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { SliceReveal } from "./global/TextEffects";
@@ -363,17 +362,7 @@ export function TicketsPortal() {
   return (
     <>
       <div className={styles.ground} aria-hidden="true" />
-      <header className={styles.masthead}>
-        <a className={`label ${styles.skip}`} href="#tickets-page">Skip to tickets</a>
-        <RouteLink className={styles.brand} href="/" aria-label={artwork.logo.alt}>
-          <Image {...artwork.logo} className={styles.logo} unoptimized />
-        </RouteLink>
-        <nav className={`label ${styles.mastheadNav}`} aria-label="Tickets navigation">
-          <RouteLink href="/" className={styles.mastheadLink} data-cursor="link">00 EVENT</RouteLink>
-          <RouteLink href="/merch" className={styles.mastheadLink} data-cursor="link">05 MERCH</RouteLink>
-          <span className={styles.mastheadActive} aria-current="page">06 TICKETS</span>
-        </nav>
-      </header>
+      <SiteHeader tickets />
 
       <main className={styles.page}>
         <section id="tickets-page" data-route-entry tabIndex={-1} className={styles.section} aria-labelledby="tickets-title">
@@ -769,7 +758,7 @@ export function TicketsPortal() {
             </div>
           </div>
         </section>
-        <SiteFooter topId="tickets-page" hideTicketEcho />
+        <SiteFooter tickets />
       </main>
 
       <div ref={announcerRef} aria-live="polite" className={styles.srOnly} />

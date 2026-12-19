@@ -37,17 +37,14 @@ test("Home #tickets routes to /tickets and preserves header/footer", async ({ pa
   await page.goto("/");
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
 
-  const ticketsSection = page.locator("#tickets");
-  await expect(ticketsSection).toContainText("25 Dec 2026");
-  await expect(ticketsSection).toContainText("Open Air Auditorium");
-  await expect(ticketsSection).toContainText("9:00 AM IST");
-  const ticketsLink = ticketsSection.locator("#ticket-border").getByRole("link", { name: siteCopy.openTickets });
+  if (info.project.name === "390") {
+    await page.locator("[data-site-header]").getByRole("button", { name: siteCopy.navigation.menu }).click();
+  }
+  const ticketsLink = page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.tickets, exact: true });
   await expect(ticketsLink).toHaveAttribute("href", "/tickets");
-
-  await ticketsLink.scrollIntoViewIfNeeded();
   await ticketsLink.click();
 
-  await expect(page).toHaveURL(/\/tickets$/);
+  await expect(page).toHaveURL(/\/tickets$/, { timeout: 30000 });
   await expect(page.getByRole("heading", { name: "TICKETS", level: 1 })).toBeVisible();
   await expect(page.locator("#tickets-page")).toBeFocused();
 });
@@ -64,14 +61,14 @@ test("Lock-on transition routes from #tickets to /tickets and back with motion e
 
   await page.goto("/");
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
-  const ticketsLink = page.locator("#tickets #ticket-border").getByRole("link", { name: siteCopy.openTickets });
-  await ticketsLink.scrollIntoViewIfNeeded();
+  if (info.project.name === "390") {
+    await page.locator("[data-site-header]").getByRole("button", { name: siteCopy.navigation.menu }).click();
+  }
+  const ticketsLink = page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.tickets, exact: true });
   await ticketsLink.click();
 
-  await expect(page.locator("[data-route-lock]")).not.toHaveAttribute("data-route-lock", "idle");
   await expect(page).toHaveURL(/\/tickets$/, { timeout: 10000 });
   await expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "", { timeout: 10000 });
-  await expect(page.locator("[data-route-lock]")).toHaveAttribute("data-route-lock", "idle");
   await expect(page.getByRole("heading", { name: "TICKETS", level: 1 })).toBeVisible();
 });
 
@@ -157,10 +154,8 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
   await expect(page.getByText("receipt.png")).toBeVisible();
 
   await page.waitForTimeout(700);
-  await page.locator("#footer-lattice").scrollIntoViewIfNeeded();
-  await expect(page.locator("#footer-navigation")).toBeVisible();
-  await expect(page.locator("#footer-lattice")).toHaveAttribute("data-lattice-active", "");
-  await expect(page.locator("canvas[data-hero-canvas][data-footer-rising]")).toBeVisible();
+  await page.locator("#footer").scrollIntoViewIfNeeded();
+  await expect(page.locator("#footer")).toBeVisible();
   await page.waitForTimeout(300);
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
@@ -216,14 +211,4 @@ test("Tickets page handles coming soon and closed backend states", async ({ page
   await page.goto("/tickets");
   await expect(page.getByText("Payment details will be announced soon.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Refresh status/i })).toBeVisible();
-});
-
-test("Merch footer lattice uses Home DustDirector shader on scroll without idle WebGL overhead", async ({ page }, info) => {
-  test.skip(info.project.name !== "1440", "Footer lattice animation verified on desktop.");
-  await page.goto("/merch");
-  await expect(page.getByRole("heading", { name: siteCopy.merchTitle, level: 1 })).toBeVisible();
-  await expect(page.locator("canvas[data-hero-canvas]")).toBeHidden();
-  await page.locator("#footer-lattice").scrollIntoViewIfNeeded();
-  await expect(page.locator("#footer-lattice")).toHaveAttribute("data-lattice-active", "");
-  await expect(page.locator("canvas[data-hero-canvas][data-footer-rising]")).toBeVisible();
 });

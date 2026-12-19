@@ -204,14 +204,11 @@ test("link slices, nav scrambles and cursor locks the link and media bounds", as
   expect(await page.evaluate(() => (window as Window & { shifts?: unknown[] }).shifts)).toEqual([]);
 });
 
-test("scroll tracks HUD frames and enters each text effect once", async ({ page }, info) => {
+test("scroll enters each text effect once", async ({ page }, info) => {
   await boot(page);
   const slice = page.getByRole("heading", { name: copy.slice });
   const word = page.locator("[data-word]");
   const wordBlock = word.first().locator("..");
-  const readout = page.locator("[data-hud-section]");
-  const frame = page.locator("[data-hud-frame] span");
-  await expect(readout).toHaveText("02 / BASELINE");
 
   await scrollToViewport(slice, 0.81);
   await page.clock.runFor(52);
@@ -222,16 +219,6 @@ test("scroll tracks HUD frames and enters each text effect once", async ({ page 
   await page.clock.runFor(520);
   await expect(slice).not.toHaveAttribute("data-slice", "moving");
   await capture(page, info, "slice-03-settled", [slice]);
-
-  if (info.project.name !== "390") {
-    await scrollToViewport(page.locator("#motion"), 0.47);
-    await page.clock.runFor(62);
-    await expect(readout).not.toHaveText("03 / MOTION");
-    await capture(page, info, "hud-01-scramble", [readout]);
-    await page.clock.runFor(240);
-    await expect(readout).toHaveText("03 / MOTION");
-    await capture(page, info, "hud-02-settled", [readout]);
-  }
 
   await scrollToViewport(wordBlock, 0.84);
   await page.clock.runFor(128);
@@ -246,10 +233,6 @@ test("scroll tracks HUD frames and enters each text effect once", async ({ page 
   await scrollToViewport(wordBlock, 0.24);
   await page.clock.runFor(300);
   await expect(word.last()).toHaveCSS("opacity", "1");
-  await expect(readout).toHaveText("03 / MOTION");
-  const digits = Number(await frame.textContent());
-  expect(digits).toBeGreaterThan(0);
-  expect(digits % 2).toBe(0);
   await capture(page, info, "words-03-settled", [wordBlock]);
   await capture(page, info, "hud-03-progress");
 
@@ -313,7 +296,6 @@ test("Lenis wheel and anchor scrolling share a velocity signal with ScrollTrigge
     return page.locator("html").getAttribute("data-test-anchor");
   }, { timeout: 15_000 }).toBe("motion");
   await page.clock.runFor(320);
-  await expect(page.locator("[data-hud-section]")).toHaveText("03 / MOTION");
   await expect(page.locator("#motion")).toBeFocused();
 });
 
@@ -337,8 +319,6 @@ test("keyboard focus is visible, and reduced motion retains static controls and 
   await capture(page, info, "reduced-01-static");
   await page.getByRole("link", { name: copy.scrollToMotion }).click();
   await page.clock.runFor(70);
-  await expect(page.locator("[data-hud-section]")).toHaveText("03 / MOTION");
-  await expect(page.locator("[data-hud-frame]")).toHaveText(/0000/);
   await expect(page.locator("[data-word]").first()).toHaveCSS("opacity", "1");
   await expect(page.getByRole("heading", { name: copy.slice })).not.toHaveAttribute("data-slice", "moving");
   await page.getByRole("button", { name: copy.replay }).click();
@@ -346,7 +326,7 @@ test("keyboard focus is visible, and reduced motion retains static controls and 
   await capture(page, info, "reduced-02-motion");
 });
 
-test("touch holds the last tap and shows only the mobile section label", async ({ page, isMobile }, info) => {
+test("touch holds the last tap and hides the HUD track", async ({ page, isMobile }, info) => {
   test.skip(!isMobile, "This check uses a coarse-pointer viewport.");
   await boot(page);
   const region = (await page.locator('[data-cursor="media"]').boundingBox())!;
@@ -360,8 +340,6 @@ test("touch holds the last tap and shows only the mobile section label", async (
   await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-u", (x / page.viewportSize()!.width).toFixed(3));
   await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-vx", "0.00");
   await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-vy", "0.00");
-  await expect(page.locator("[data-hud-section]")).toBeVisible();
-  await expect(page.locator("[data-hud-frame]")).toBeHidden();
   await expect(page.locator("[data-hud-track]")).toBeHidden();
   await capture(page, info, "touch");
 });

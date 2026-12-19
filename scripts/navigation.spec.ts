@@ -9,9 +9,6 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     window.addEventListener("anchor:arrive", event => {
       const section = (event as CustomEvent<HTMLElement>).detail;
       document.documentElement.dataset.testArrival = section.id;
-      queueMicrotask(() => {
-        document.documentElement.dataset.testHudArrival = document.querySelector("[data-hud-section]")?.textContent ?? "";
-      });
     });
   });
   await page.goto("/");
@@ -48,28 +45,28 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     const menu = page.getByRole("dialog");
     await expect(menu.getByRole("link", { name: siteCopy.navigation.about })).toHaveAttribute("aria-current", "location");
     await page.screenshot({ path: path("04-menu") });
-    await menu.getByRole("link", { name: siteCopy.navigation.team }).tap();
+    await menu.getByRole("link", { name: siteCopy.navigation.speakers }).tap();
   } else {
     const nav = header.getByRole("navigation", { name: siteCopy.navigation.label });
     await expect(nav.getByRole("link")).toHaveCount(6);
-    await nav.getByRole("link", { name: siteCopy.navigation.team }).click();
+    await nav.getByRole("link", { name: siteCopy.navigation.speakers }).click();
   }
 
-  await expect(page).toHaveURL(/#team$/);
+  await expect(page).toHaveURL(/#speakers$/);
   const root = page.locator("html");
   if (desktop) await page.mouse.move(0, 0);
-  await expect(root).not.toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
+  await expect(root).not.toHaveAttribute("data-test-arrival", "speakers", { timeout: 12_000 });
   await page.screenshot({ path: path("05-scroll") });
-  await expect(root).toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
-  const firstHudFrame = await root.getAttribute("data-test-hud-arrival");
-  expect(firstHudFrame).toMatch(/^05 \/ /);
-  expect(firstHudFrame).not.toBe("05 / OBSERVERS");
-  await expect(page.locator("[data-hud-section]")).toHaveText("05 / OBSERVERS");
-  await expect(page.locator("#team")).toBeFocused();
-  await expect(page.locator("[data-team-overlay]")).toHaveCount(0);
-  const arrivalTop = await page.locator("#team").evaluate(node => node.getBoundingClientRect().top);
-  expect(arrivalTop).toBeCloseTo(headerHeight + 1, 0);
-  if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.team })).toHaveAttribute("aria-current", "location");
+  await expect(root).toHaveAttribute("data-test-arrival", "speakers", { timeout: 12_000 });
+  await expect(page.locator("#speakers")).toBeFocused();
+  // On desktop the section holds a full screen, so a link lands once the scan line has revealed all of it.
+  const arrival = await page.locator("#speakers").evaluate(node => {
+    const view = node.firstElementChild as HTMLElement;
+    return { section: node.getBoundingClientRect().top, view: view.getBoundingClientRect().top, clip: view.style.clipPath };
+  });
+  if (desktop) expect(arrival).toMatchObject({ view: 0, clip: "" });
+  else expect(arrival.section).toBeCloseTo(headerHeight + 1, 0);
+  if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.speakers })).toHaveAttribute("aria-current", "location");
   await page.screenshot({ path: path("06-arrival") });
   if (desktop) {
     await scroll((await page.evaluate(() => scrollY)) - 20);

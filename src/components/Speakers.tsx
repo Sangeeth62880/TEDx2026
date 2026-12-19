@@ -1,318 +1,241 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import gsap from "gsap";
-import { siteCopy, tba, type Speaker } from "@/content/content";
-import { clampUnit } from "@/lib/baseline";
-import { claimAnomaly, hasFinePointer, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
-import { lockScroll, nextFrame } from "@/lib/scroll";
-import { scrambleText } from "@/lib/scramble";
-import { subjectsTransition } from "@/lib/subjectsTransition";
-import { documentBox } from "@/lib/documentBox";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { DustImage } from "./DustImage";
-import { TextLink } from "./global/Links";
+import { content, tba } from "@/content/content";
+import { speakers as lineup, speakersSection as config, subjectImage, type SpeakerEntry } from "@/data/speakers";
+import { SpeakerPanel } from "./SpeakerPanel";
+import { PortraitStage } from "./speakers/PortraitStage";
+import { createPassage, passageLengths, PINNED_MEDIA, type Passage, type PassageMode } from "./speakers/passage";
 import styles from "./speakers.module.css";
 
-const bars = [12, 8, 15, 10, 13, 9];
-type Subject = { speaker: Speaker; id: string };
+/** A pending value never reaches the page: unrevealed names get the announcement copy, other gaps stay empty. */
+const known = (value?: string) => tba(value) === "TBA" ? "" : value!;
+const speakers: SpeakerEntry[] = lineup.map((speaker, index) => speaker.revealed
+  ? { ...speaker, name: tba(speaker.name), role: known(speaker.role), talkTitle: known(speaker.talkTitle), bio: known(speaker.bio) }
+  // Nothing about an unannounced speaker may reach the page, so their own photo and links are dropped too.
+  : { id: `subject-${index + 1}`, name: config.copy.unrevealed, role: "", image: subjectImage, imageAlt: config.copy.unrevealed, revealed: false });
+const count = speakers.length;
+const lengths = passageLengths(count);
+const lastEdition = Math.max(...content.editions.map(edition => edition.year));
+const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
 
-function Redaction({ length }: { length: number }) {
-  const label = useRef<HTMLSpanElement>(null);
-  const cancel = useRef<() => void>(undefined);
-  const blocks = "█".repeat(length);
-
-  useEffect(() => {
-    const glyphs = label.current!;
-    const row = glyphs.closest("li")!;
-    let hovered = false;
-    function enter(event: globalThis.PointerEvent) {
-      if (hovered || event.pointerType === "touch" || !hasFinePointer() || prefersReducedMotion()) return;
-      hovered = true;
-      cancel.current?.();
-      cancel.current = scrambleText(glyphs, blocks, motionPriority.interaction, 15, true);
-    }
-    const leave = () => { hovered = false; };
-    row.addEventListener("pointermove", enter);
-    row.addEventListener("pointerleave", leave);
-    return () => {
-      row.removeEventListener("pointermove", enter);
-      row.removeEventListener("pointerleave", leave);
-      cancel.current?.();
-    };
-  }, [blocks]);
-
-  return <div className={styles.redaction} data-redaction>
-    <span className={styles.sr}>{siteCopy.redacted}</span>
-    <span className={styles.blocks} ref={label} aria-hidden="true" style={{ width: length + "ch" }}>{blocks}</span>
-  </div>;
+function Portrait({ speaker }: { speaker: SpeakerEntry }) {
+  const single = /\.\w+$/.test(speaker.image);
+  const set = (format: string) => config.imageWidths.map(width => `${speaker.image}-${width}.${format} ${width}w`).join(", ");
+  const sizes = "(max-width: 47.99rem) 92vw, 36vw";
+  return <picture>
+    {!single && <><source type="image/avif" srcSet={set("avif")} sizes={sizes} /><source type="image/webp" srcSet={set("webp")} sizes={sizes} /></>}
+    <img src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
+      loading="lazy" decoding="async" data-unrevealed={!speaker.revealed || undefined} />
+  </picture>;
 }
 
-function FitName({ name }: { name: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const span = ref.current!;
-    const cell = span.parentElement!;
-    function fit() {
-      span!.style.fontSize = "";
-      const natural = span!.getBoundingClientRect().width;
-      if (natural > cell.clientWidth) {
-        const base = parseFloat(getComputedStyle(span!).fontSize);
-        span!.style.fontSize = base * cell.clientWidth / natural * .995 + "px";
-      }
-    }
-    const resize = new ResizeObserver(fit);
-    resize.observe(cell);
-    document.fonts.addEventListener("loadingdone", fit);
-    fit();
-    return () => { resize.disconnect(); document.fonts.removeEventListener("loadingdone", fit); };
-  }, [name]);
-  return <span className={styles.nameCell}><span ref={ref} className={`display ${styles.name}`}>{name}</span></span>;
-}
+export function Speakers() {
+  const holder = useRef<HTMLElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const names = useRef<HTMLUListElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLDivElement>(null);
+  const glow = useRef<HTMLDivElement>(null);
+  const flag = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLCanvasElement>(null);
+  const passage = useRef<Passage | null>(null);
+  const mode = useRef<PassageMode>("flow");
+  const opener = useRef<HTMLButtonElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const stopGuard = useRef<(() => void) | null>(null);
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const speaker = speakers[active];
 
-function SubjectDialog({ current, next, close, navigate }: {
-  current: Subject;
-  next?: Subject;
-  close: () => void;
-  navigate: (subject: Subject) => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const { speaker } = current;
-  const [leaving, setLeaving] = useState(false);
-  const pending = useRef<(() => void) | undefined>(undefined);
-  function leave(action: () => void) {
-    if (pending.current) return;
-    if (!speaker.photo || prefersReducedMotion()) { action(); return; }
-    pending.current = action;
-    setLeaving(true);
-  }
-  function finish() {
-    const action = pending.current;
-    pending.current = undefined;
-    setLeaving(false);
-    action?.();
-  }
-  useEffect(() => {
-    const dialog = ref.current!;
-    const unlock = lockScroll();
-    dialog.showModal();
-    return () => { dialog.close(); unlock(); };
+  // The role opens under the active name, so the names below it move by its height. Transforms only.
+  const arrange = useCallback((index: number) => {
+    const items = [...names.current!.querySelectorAll<HTMLElement>("[data-speaker-item]")];
+    const details = items.map(item => item.querySelector<HTMLElement>("[data-speaker-detail]")?.offsetHeight ?? 0);
+    names.current!.style.setProperty("--detail", Math.max(0, ...details) + "px");
+    items.forEach((item, i) => { item.style.setProperty("--shift", (i > index ? details[index] : 0) + "px"); });
+    mark.current!.style.setProperty("--mark", items[index].offsetTop + "px");
+    if (mode.current !== "pinned") {
+      const list = names.current!, item = items[index];
+      list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2, behavior: mode.current === "flow" ? "smooth" : "instant" });
+    }
   }, []);
-  return <dialog ref={ref} className={styles.dialog} data-lenis-prevent aria-labelledby="subject-title"
-    onCancel={event => { event.preventDefault(); leave(close); }}
-    onKeyDown={event => {
-      if (event.key !== "Tab") return;
-      const focusable = [...ref.current!.querySelectorAll<HTMLElement>("button, a[href]")];
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    }}>
-    <header className={`label ${styles.dialogHead}`}>
-      <span>{siteCopy.subjects}</span>
-      <button type="button" autoFocus onClick={() => leave(close)}>{siteCopy.close} ×</button>
-    </header>
-    <div className={styles.subjectView}>
-      {speaker.photo && <DustImage key={current.id} photo={speaker.photo} className={`${styles.portrait} ${styles.subjectPhoto}`} transition="interaction" active={!leaving} onExit={finish} />}
-      <div className={styles.subjectCopy}>
-        <p className="label">{tba([speaker.role, speaker.org].filter(Boolean).map(value => tba(value)).join(" / "))}</p>
-        <h2 className={styles.subjectName} id="subject-title"><FitName name={tba(speaker.name)} /></h2>
-        <p className={styles.talk}>{tba(speaker.talk)}</p>
-        <p className={styles.bio} title={tba(speaker.bio)}>{tba(speaker.bio)}</p>
-        {next && <div onClick={event => {
-          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          leave(() => navigate(next));
-        }}><TextLink href={`/#${next.id}`}>{siteCopy.nextSubject}</TextLink></div>}
+  const current = useRef(0);
+  useLayoutEffect(() => { current.current = active; arrange(active); }, [active, arrange]);
+
+  const close = useCallback((restore = true) => {
+    setOpen(false);
+    passage.current?.hold(false);
+    if (restore) opener.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    const media = gsap.matchMedia();
+    media.add({ pinned: PINNED_MEDIA, reduced: "(prefers-reduced-motion: reduce)", all: "all" }, context => {
+      mode.current = context.conditions?.pinned ? "pinned" : context.conditions?.reduced ? "reduced" : "flow";
+      let disposed = false;
+      const stage = new PortraitStage(canvas.current!, mode.current === "reduced");
+      stage.set(current.current);
+      const images = [...frame.current!.querySelectorAll("img")];
+      const control = passage.current = createPassage({
+        mode: mode.current, count, stage,
+        holder: holder.current!, view: view.current!, frame: frame.current!,
+        line: line.current!, glow: glow.current!, flag: flag.current!, grid: grid.current!,
+        cell: matchMedia("(max-width: 47.99rem)").matches ? config.portrait.mobileCellPx : config.portrait.cellPx,
+        onActive: index => { setActive(index); setMessage([speakers[index].name, speakers[index].role].filter(Boolean).join(", ")); },
+        onEscape: () => close(),
+      });
+      const near = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        images.forEach((image, index) => {
+          image.loading = "eager";
+          // A portrait that fails to load leaves the bare grid in the frame.
+          void image.decode().then(() => { if (!disposed) stage.load(index, image, speakers[index].revealed); }, () => {});
+        });
+      }, { rootMargin: "100% 0px" });
+      near.observe(document.getElementById("journey") ?? holder.current!);
+      near.observe(holder.current!);
+      let settle: ReturnType<typeof setTimeout> | undefined, first = true;
+      const resize = new ResizeObserver(() => {
+        if (first) { first = false; return; }
+        clearTimeout(settle);
+        settle = setTimeout(() => { arrange(current.current); control.measure(); }, config.resizeDebounceMs);
+      });
+      resize.observe(frame.current!);
+      void document.fonts.ready.then(() => { if (!disposed) { arrange(current.current); control.measure(); } });
+      return () => {
+        disposed = true;
+        clearTimeout(settle);
+        near.disconnect();
+        resize.disconnect();
+        control.destroy();
+        stage.destroy();
+        passage.current = null;
+      };
+    });
+    return () => { stopGuard.current?.(); media.revert(); };
+  }, [arrange, close]);
+
+  /** The first scroll gesture over an open panel closes it, and the rest of that gesture goes nowhere. */
+  function guard() {
+    stopGuard.current?.();
+    if (mode.current !== "pinned") return;
+    let closing = false, idle: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      clearTimeout(idle);
+      window.removeEventListener("wheel", wheel, true);
+      window.removeEventListener("touchmove", wheel, true);
+      window.removeEventListener("keydown", key, true);
+      stopGuard.current = null;
+    };
+    const dismiss = () => { if (!closing) { closing = true; close(); } };
+    function wheel(event: Event) {
+      const panel = !closing && event.target instanceof Element ? event.target.closest("[data-speaker-panel]") : null;
+      if (panel && panel.scrollHeight > panel.clientHeight + 1) return;
+      if (event.cancelable) event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss();
+      clearTimeout(idle);
+      idle = setTimeout(stop, 180);
+    }
+    function key(event: globalThis.KeyboardEvent) {
+      if (!scrollKeys.has(event.key) || (event.key === " " && event.target instanceof Element && event.target.closest("a, button"))) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss();
+      stop();
+    }
+    window.addEventListener("wheel", wheel, { capture: true, passive: false });
+    window.addEventListener("touchmove", wheel, { capture: true, passive: false });
+    window.addEventListener("keydown", key, true);
+    stopGuard.current = stop;
+  }
+
+  function openProfile() {
+    if (!speaker.revealed) return;
+    setOpen(true);
+    passage.current?.hold(true);
+    guard();
+  }
+  function closeProfile() {
+    stopGuard.current?.();
+    close();
+  }
+
+  function keys(event: KeyboardEvent) {
+    if (open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+    const next = (passage.current?.target ?? active) + (event.key === "ArrowDown" ? 1 : -1);
+    // Past either end the key scrolls the page as usual.
+    if (next < 0 || next >= count) return;
+    event.preventDefault();
+    event.stopPropagation();
+    passage.current?.goTo(next);
+    if (document.activeElement?.closest("[data-speaker-item]"))
+      names.current!.querySelectorAll<HTMLElement>("[data-speaker-item] > button")[next].focus({ preventScroll: true });
+  }
+
+  function swiped(event: TouchEvent) {
+    const start = swipe.current, touch = event.changedTouches[0];
+    swipe.current = null;
+    if (!start || mode.current === "pinned" || open) return;
+    const x = touch.clientX - start.x, y = touch.clientY - start.y;
+    if (Math.abs(x) < config.mobile.swipePx || Math.abs(x) < Math.abs(y) * 1.4) return;
+    passage.current?.goTo((passage.current.target) + (x < 0 ? 1 : -1));
+  }
+
+  return <section id="speakers" ref={holder} tabIndex={-1} className={styles.holder} aria-labelledby="speakers-heading"
+    data-hud-index="04" data-hud-name={config.copy.index.toUpperCase()} onKeyDown={keys}
+    style={{ "--speakers-run": lengths.reveal + lengths.slices + lengths.leave, "--name-ms": `${config.change.nameMs}ms` } as CSSProperties}>
+    <div ref={view} className={styles.view}>
+      <h2 id="speakers-heading" className="label" data-scan="late">{config.label}</h2>
+      <p className={`display ${styles.headline}`} data-scan="late">{config.headline}</p>
+      <div className={styles.body}>
+        <i className={styles.hair} data-scan="late" aria-hidden="true" />
+        <div className={styles.index}>
+          <ul ref={names} role="list" aria-label={config.copy.index}>
+            {speakers.map((entry, index) => <li key={entry.id} data-speaker-item data-scan data-active={index === active || undefined}>
+              <button type="button" className="display" aria-current={index === active || undefined} data-cursor="link"
+                onFocus={event => { if (event.currentTarget.matches(":focus-visible") && passage.current?.target !== index) passage.current?.goTo(index); }}
+                onClick={() => { if (open) closeProfile(); passage.current?.goTo(index); }}>{entry.name}</button>
+              {(entry.role || entry.talkTitle) && <p className={styles.detail} data-speaker-detail>
+                {entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}
+              </p>}
+            </li>)}
+            <li className={styles.markSlot} aria-hidden="true" role="presentation"><span ref={mark} className={styles.mark} data-scan /></li>
+          </ul>
+        </div>
+        <div className={styles.side}>
+          <div className={styles.portrait}>
+            <div ref={frame} className={styles.frame} onTouchStart={event => { swipe.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={swiped}>
+              {speakers.map((entry, index) => <figure key={entry.id} aria-hidden={index !== active}>
+                <Portrait speaker={entry} />
+                <figcaption><strong>{entry.name}</strong>{entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}{entry.bio && <span>{entry.bio}</span>}</figcaption>
+              </figure>)}
+              <canvas ref={canvas} aria-hidden="true" />
+              <span className={styles.corners} aria-hidden="true"><i /><i /><i /><i /></span>
+              {speaker.revealed && <button type="button" className={styles.hit} tabIndex={-1} aria-hidden="true" data-cursor="link" onClick={openProfile} />}
+            </div>
+            <div className={styles.caption} data-scan>
+              <p><span>{speaker.name}</span>{speaker.role && <span className={styles.captionRole}>{speaker.role}</span>}</p>
+              <button ref={opener} type="button" data-cursor="link" aria-haspopup="dialog" hidden={!speaker.revealed} onClick={openProfile}>{config.copy.viewProfile}</button>
+            </div>
+          </div>
+          <SpeakerPanel speaker={speaker} open={open} close={closeProfile} />
+        </div>
+        <i className={styles.hair} data-scan aria-hidden="true" />
       </div>
     </div>
-  </dialog>;
-}
-
-export function Speakers({ speakers }: { speakers: Speaker[] }) {
-  const root = useRef<HTMLElement>(null);
-  const floating = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const origin = useRef("");
-  const previewPoint = useRef({ x: 0, y: 0 });
-  const reduced = useReducedMotion();
-  const visible = speakers.map((speaker, i): Subject => {
-    const slug = (speaker.slug || speaker.name).normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-    return { speaker, id: "subject-" + encodeURIComponent(slug || String(i + 1)) };
-  });
-  const entries = visible.length ? visible : bars.map(() => null);
-  const [active, setActive] = useState<string>();
-  const [preview, setPreview] = useState<{ subject: Subject; leaving: boolean }>();
-  const current = visible.find(subject => subject.id === active && !subject.speaker.hidden);
-  const announced = visible.filter(subject => !subject.speaker.hidden);
-  const pending = visible.length === 0 || visible.some(subject => subject.speaker.hidden);
-  const next = current && announced.length > 1
-    ? announced[(announced.indexOf(current) + 1) % announced.length] : undefined;
-
-  useEffect(() => {
-    function sync() { setActive(location.hash.slice(1)); }
-    sync();
-    window.addEventListener("hashchange", sync);
-    window.addEventListener("popstate", sync);
-    return () => {
-      window.removeEventListener("hashchange", sync);
-      window.removeEventListener("popstate", sync);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduced) return;
-    const section = root.current!;
-    const frames = [...document.querySelectorAll<HTMLElement>("#journey [data-frame]")];
-    const archive = document.getElementById("journey")!;
-    const lastRedaction = section.querySelector<HTMLElement>("li:last-child [data-redaction]");
-    const sectionBox = documentBox(section), redactionBox = lastRedaction ? documentBox(lastRedaction) : undefined;
-    const measure = () => { sectionBox.measure(); redactionBox?.measure(); };
-    ScrollTrigger.addEventListener("refresh", measure);
-    let lastStep = -1;
-    let last = -1;
-    let interrupted = false;
-    let release: (() => void) | undefined;
-    function settle() { release?.(); release = undefined; }
-    function interrupt() { interrupted = true; settle(); }
-    function scrub() {
-      if (lastRedaction && redactionBox) {
-        const position = redactionBox.read().top / innerHeight;
-        const step = Math.floor(clampUnit((.86 - position) / .37) * 5);
-        if (step !== lastStep) {
-          lastStep = step;
-          lastRedaction.toggleAttribute("data-breakup", step > 0);
-          if (step) lastRedaction.style.setProperty("--redaction-pixel", `${[0, 8, 17, 28, 44, 64][step]}px`);
-        }
-      }
-      const measured = subjectsTransition(sectionBox.read().top);
-      if (measured === 0 || measured === 1) { settle(); interrupted = false; }
-      else if (!release && !interrupted) {
-        release = claimAnomaly(motionPriority.reveal, interrupt);
-        interrupted = !release;
-      }
-      const progress = interrupted ? 1 : measured;
-      section.toggleAttribute("data-transition-interrupted", interrupted);
-      if (progress === last) return;
-      last = progress;
-      const wipe = clampUnit((progress - .24) / .76);
-      section.style.setProperty("--wipe", String(wipe));
-      archive.style.setProperty("--ruler-opacity", String(1 - clampUnit((progress - .12) / .65)));
-      frames.forEach((frame, i) => {
-        const collapse = clampUnit((progress - i * .024) / .57);
-        frame.style.setProperty("--exit-width", String(1 - collapse * .98));
-        if (collapse > .1 && collapse < 1) {
-          const width = 10 * (1 - clampUnit((collapse - .1) / .7) * .98);
-          const points = Array.from({ length: 5 }, (_, band) => {
-            const center = 10 + band * 20;
-            return `${center - width}% 0%, ${center - width}% 100%, ${center + width}% 100%, ${center + width}% 0%`;
-          });
-          frame.style.clipPath = `polygon(${points.join(",")})`;
-        } else frame.style.clipPath = "";
-        frame.style.setProperty("--exit-y", collapse * collapse * 150 + "px");
-        frame.style.setProperty("--exit-opacity", String(1 - clampUnit((collapse - .56) / .44)));
-      });
-    }
-    gsap.ticker.add(scrub);
-    scrub();
-    return () => {
-      gsap.ticker.remove(scrub);
-      ScrollTrigger.removeEventListener("refresh", measure);
-      settle();
-      section.removeAttribute("data-transition-interrupted");
-      lastRedaction?.removeAttribute("data-breakup");
-      lastRedaction?.style.removeProperty("--redaction-pixel");
-      section.style.removeProperty("--wipe");
-      archive.style.removeProperty("--ruler-opacity");
-      frames.forEach(frame => { frame.style.clipPath = ""; });
-      frames.forEach(frame => ["--exit-width","--exit-y","--exit-opacity"].forEach(property => frame.style.removeProperty(property)));
-    };
-  }, [reduced]);
-
-  const previewId = preview?.subject.id;
-  useEffect(() => {
-    const plane = floating.current;
-    if (!plane || !previewId || reduced) return;
-    const { x: startX, y: startY } = previewPoint.current;
-    let x = startX, y = startY;
-    function track() {
-      const point = previewPoint.current;
-      x += (point.x - x) * .12;
-      y += (point.y - y) * .12;
-      const left = Math.max(16, Math.min(innerWidth - plane!.offsetWidth - 16, x + 24));
-      const top = Math.max(16, Math.min(innerHeight - plane!.offsetHeight - 16, y - plane!.offsetHeight * .52));
-      plane!.style.transform = `translate3d(${left}px,${top}px,0)`;
-    }
-    gsap.ticker.add(track);
-    track();
-    return () => { gsap.ticker.remove(track); };
-  }, [previewId, reduced]);
-
-  function open(subject: Subject, button: HTMLButtonElement) {
-    opener.current = button;
-    origin.current = location.hash;
-    const bounds = button.getBoundingClientRect();
-    window.dispatchEvent(new CustomEvent("dust:burst", { detail: {
-      x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2,
-    } }));
-    setPreview(undefined);
-    history.pushState(null, "", "#" + subject.id);
-    setActive(subject.id);
-  }
-  function close() {
-    history.replaceState(null, "", location.pathname + location.search + origin.current);
-    setActive(undefined);
-    nextFrame(() => (opener.current ?? root.current)?.focus({ preventScroll: true }));
-  }
-  function move(event: PointerEvent<HTMLButtonElement>) {
-    previewPoint.current = { x: event.clientX, y: event.clientY };
-  }
-  function show(subject: Subject) {
-    if (subject.speaker.photo && !current && hasFinePointer() && !prefersReducedMotion() && innerWidth >= 768) setPreview({ subject, leaving: false });
-  }
-  function hide(subject: Subject) {
-    setPreview(value => value?.subject.id === subject.id ? { ...value, leaving: true } : value);
-  }
-
-  return <section className={styles.section} ref={root} id="speakers" tabIndex={-1} aria-labelledby="speakers-heading"
-    data-hud-index="04" data-hud-name={siteCopy.subjectsName}>
-    <h2 id="speakers-heading" className="label">{siteCopy.subjects}</h2>
-    <ol className={styles.index}>
-      {entries.map((subject, i) => {
-        const code = siteCopy.subjectPrefix + String(i + 1).padStart(2, "0");
-        const speaker = subject?.speaker;
-        return <li key={subject?.id ?? i} className={styles.row}>
-          {subject && speaker && !speaker.hidden ?
-            <button className={styles.entry} type="button" data-cursor="media" data-cursor-label={siteCopy.view}
-              onPointerEnter={event => { if (event.pointerType !== "touch") { move(event); show(subject); } }}
-              onPointerMove={move} onPointerLeave={() => hide(subject)}
-              onFocus={event => {
-                if (!event.currentTarget.matches(":focus-visible")) return;
-                const r = event.currentTarget.getBoundingClientRect();
-                previewPoint.current = { x: r.left + r.width * .64, y: r.top + r.height / 2 };
-                show(subject);
-              }}
-              onBlur={() => hide(subject)} onClick={event => open(subject, event.currentTarget)}>
-              <span className={styles.code}>{code}</span>
-              <FitName name={tba(speaker.name)} />
-              <span className={styles.role}>{tba(speaker.role)}<span>{tba(speaker.org)}</span></span>
-            </button> : <div className={styles.entry}>
-              <span className={styles.code}>{code}</span>
-              <Redaction length={bars[i % bars.length]} />
-            </div>}
-        </li>;
-      })}
-    </ol>
-    {pending && <p className={`label ${styles.status}`}>{tba(siteCopy.lineupStatus)}</p>}
-    {preview && !current && !reduced && createPortal(
-      <div ref={floating} className={styles.preview} aria-hidden="true">
-        {preview.subject.speaker.photo && <DustImage key={preview.subject.id} photo={preview.subject.speaker.photo} className={styles.portrait} transition="interaction" active={!preview.leaving} onExit={() => setPreview(undefined)} />}
-      </div>, document.body)}
-    {current && createPortal(
-      <SubjectDialog current={current} next={next} close={close} navigate={subject => {
-        history.replaceState(null, "", "#" + subject.id);
-        setActive(subject.id);
-      }} />, document.body)}
+    <div className={styles.overlay} aria-hidden="true">
+      <canvas ref={grid} className={styles.grid} hidden />
+      <div ref={glow} className={styles.glow} hidden />
+      <div ref={line} className={styles.line} hidden />
+      <div ref={flag} className={styles.flag} data-year={lastEdition} hidden>{config.intro.flag}</div>
+    </div>
+    <p className={styles.sr} aria-live="polite">{message}</p>
   </section>;
 }

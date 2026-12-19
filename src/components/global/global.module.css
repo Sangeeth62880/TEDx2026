@@ -20,8 +20,6 @@
 }
 
 .crosshair { width: 9px; height: 9px; color: #EDECE7; contain: layout style; will-change: transform; }
-.cursorHint:empty { display: none; }
-.cursorHint { position: absolute; left: .85rem; top: .8rem; background: var(--bg); padding: .15rem .25rem; font: .65rem/1 var(--font-mono), monospace; }
 .crosshair::before,
 .crosshair::after {
   content: "";
@@ -67,10 +65,12 @@
   position: absolute;
   top: 0;
   left: 0;
-  transform: translate(calc(var(--lock-width) - 100%), calc(-100% - .4rem));
+  padding: .15rem .25rem;
+  background: var(--bg);
   white-space: nowrap;
   font-size: .75rem;
 }
+.cursorLabel:empty { display: none; }
 
 .hud {
   --hud-inset: var(--space-5);
@@ -82,15 +82,6 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.hudSection, .hudFrame {
-  position: absolute;
-  bottom: max(var(--hud-inset), env(safe-area-inset-bottom));
-  padding: .2rem .38rem;
-  background: var(--bg);
-  white-space: nowrap;
-}
-.hudSection { left: calc(var(--gutter) - .38rem); }
-.hudFrame { right: calc(var(--gutter) - .38rem); }
 .hudTrack {
   position: absolute;
   top: var(--hud-inset);
@@ -233,7 +224,7 @@
 }
 
 @media (max-width: 47.99rem) {
-  .hudFrame, .hudTrack { display: none; }
+  .hudTrack { display: none; }
 }
 
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
@@ -254,14 +245,6 @@
   .focusCorners { display: none; }
 }
 
-.hudFound {
-  --hud-inset: var(--space-5);
-  position: fixed;
-  bottom: calc(max(var(--hud-inset), env(safe-area-inset-bottom)) + 1.35rem);
-  left: calc(var(--gutter) - .38rem);
-  color: var(--ink);
-  font-size: .625rem;
-}
 :global(body:has(.calibration)) .hud { visibility: hidden; }
 
 .primary[data-wide-primary] { width: 100%; font: 750 clamp(2rem,7.7vw,10rem)/.92 var(--font-display),sans-serif; text-transform: none; letter-spacing: -.065em; }
@@ -275,19 +258,3 @@
 .slimLabel { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; }
 .fill > .slimLabel { padding-inline: var(--primary-padding-inline, var(--space-6)); }
 :global(html[data-footer-visible]) .hud { visibility: hidden; }
-
-.huntMark { touch-action: manipulation; }
-.huntMark[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red), transparent 48%);
-}
-.huntMark:focus-visible {
-  outline: 0;
-}
-.huntMark > .focusCorners { color: var(--ink); inset: 2px; }
-.huntMark:focus-visible > .focusCorners { opacity: 1; }
-html[data-loading] .hudFound { visibility: hidden; }
-.hudFound { z-index: 90; pointer-events: none; padding: .2rem .38rem; background: var(--bg); }
-
-@media (forced-colors: active) {
-  .huntMark:focus-visible { outline: 2px solid Highlight; }
-}

@@ -61,6 +61,7 @@ body:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"]))
 }
 
 .canvas[hidden] { display: none; }
+.canvas[data-ticket-field]:not([data-ticket-field-painted]) { visibility: hidden; }
 
 .debug { min-block-size: 100svh; }
 
@@ -83,20 +84,6 @@ body:not(:has(canvas[data-hero-lettering])) .glyph::selection { color: var(--ink
 .frameInstruments, .subject::after { position: absolute; inset: -1px; pointer-events: none; z-index: 3; }
 body:has(canvas[data-hero-background]) .subject { border-color: transparent; }
 body:has(canvas[data-hero-background]) .subject::after { content: ""; border: 1px solid var(--hair); }
-.subject [data-field-seam-label] {
-  position: absolute;
-  z-index: 3;
-  top: 68px;
-  left: clamp(9px, calc(var(--field-lead) + 7px), calc(100% - 145px));
-  color: var(--ink);
-  font-size: 10px;
-  opacity: .5;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.subject [data-field-seam-label][data-field-from-right] {
-  left: clamp(9px, calc(var(--field-lead) - 143px), calc(100% - 145px));
-}
 .frameInstruments { display: none; color: var(--ink); }
 body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameInstruments { display: block; }
 .ticksTop, .ticksRight { position: absolute; opacity: .08; }
@@ -121,7 +108,6 @@ body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameI
 .frameCross:nth-of-type(2) { left: 100%; }
 .frameCross:nth-of-type(3) { top: 100%; }
 .frameCross:nth-of-type(4) { top: 100%; left: 100%; }
-.frameLabel { position: absolute; right: 10px; top: clamp(46px, 14%, 110px); writing-mode: vertical-rl; opacity: .24; font-size: 9px; }
 body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 
 .explore {
@@ -137,29 +123,46 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   padding-inline: var(--gutter);
 }
 
-.about, .anchor {
+.anchor {
   border-block-start: 1px solid var(--hair);
   padding-block: var(--space-12);
 }
 
-.about {
+.about { position: relative; }
+.aboutHold {
   min-height: 100svh;
   display: grid;
   grid-template-columns: repeat(12, minmax(0,1fr));
   grid-template-rows: auto 1fr auto;
   gap: clamp(1.5rem, 4vw, 4.5rem) 1rem;
   align-items: center;
-  padding-block-end: max(5rem, 9vh);
+  border-block-start: 1px solid var(--hair);
+  padding-block: var(--space-12) max(5rem, 9vh);
 }
-.about h2 { grid-column: 1 / -1; align-self: start; }
+/* Desktop hold: the section is taller than the viewport and its content sticks (no scroll hijack). */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .about { height: calc(100svh + var(--about-hold, 60vh)); }
+  .aboutHold { position: sticky; top: 0; height: 100svh; min-height: 0; }
+}
+.aboutHold h2 { grid-column: 1 / -1; align-self: start; }
 .statement {
-  grid-column: 1 / 9;
+  grid-column: 1 / 8;
   grid-row: 2;
   max-width: 21ch;
-  font-size: clamp(2rem, 3.87vw, 4.9rem);
-  line-height: 1.105;
+  font-size: clamp(2.25rem, 3.6vw, 4.25rem);
+  line-height: .95;
   text-wrap: pretty;
 }
+/* Line reveal masks. The padding keeps ascenders and descenders inside the clip. */
+.lineMask {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: top;
+  padding-block: .06em .18em;
+  margin-block: -.06em -.18em;
+}
+.lineWord { display: inline-block; }
+.markX { color: var(--red); }
 .baselineField {
   grid-column: 8 / -1;
   grid-row: 2;
@@ -170,40 +173,7 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   margin-inline-start: clamp(1rem, 2vw, 2rem);
   border-block: 1px solid var(--hair);
 }
-.anomalyTarget {
-  position: absolute;
-  left: var(--cross-x);
-  top: var(--cross-y);
-  display: grid;
-  place-items: center;
-  width: 0;
-  height: 0;
-}
-.anomalyTarget button {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  color: var(--red);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.anomalyTarget button > span { visibility: hidden; }
-.anomalyLabel {
-  position: absolute;
-  inset: 13px 0 auto auto;
-  pointer-events: none;
-  color: var(--ink);
-  background: var(--bg);
-  white-space: nowrap;
-  padding: .3rem .45rem;
-  font-size: .6875rem;
-  border-inline-start: 1px solid var(--red);
-}
+.fieldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .facts {
   grid-column: 1 / -1;
   display: flex;
@@ -217,35 +187,15 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   color: var(--muted);
   font-size: .6875rem;
 }
-.staticDesktop, .staticMobile { display: none; }
-.staticDesktop, .staticMobile {
-  position: absolute; inset: 0; width: 100%; height: 100%; color: var(--muted); opacity: .6; pointer-events: none;
-}
 @media (max-width: 47.99rem) {
-  .about { grid-template-rows: auto auto 1fr auto; gap: 1.75rem 0; padding-block: 2.75rem 4rem; }
+  .aboutHold { grid-template-rows: auto auto auto auto; gap: 1.75rem 0; padding-block: 2.75rem 4rem; }
   .statement { grid-column: 1 / -1; font-size: clamp(1.625rem, 7.05vw, 3.2rem); max-width: 24ch; }
-  .baselineField { grid-column: 1 / -1; grid-row: 3; margin-inline-start: 0; height: clamp(10.5rem, 47vw, 14rem); }
+  .baselineField { grid-column: 1 / -1; grid-row: 3; margin-inline-start: 0; height: auto; aspect-ratio: 1; }
   .facts { flex-wrap: wrap; justify-content: flex-start; row-gap: .55rem; }
-  .anomalyTarget { left: var(--cross-x-mobile); top: var(--cross-y-mobile); }
-  .anomalyTarget button { width: 44px; height: 44px; }
-  .anomalyLabel { inset: 16px 0 auto auto; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .anomalyTarget button > span { visibility: visible; }
-  .staticDesktop { display: block; }
-}
-@media (prefers-reduced-motion: reduce) and (max-width: 47.99rem) {
-  .staticDesktop { display: none; }
-  .staticMobile { display: block; }
-}
-body:not(:has(canvas[data-hero-ready])) .anomalyTarget button > span { visibility: visible; }
-@media (min-width: 48rem) {
-  body:not(:has(canvas[data-hero-ready])) .staticDesktop { display: block; }
-}
-@media (max-width: 47.99rem) {
-  body:not(:has(canvas[data-hero-ready])) .staticMobile { display: block; }
-}
+/* Reduced motion: a plain 300 ms fade, no line masks moving. */
+.about[data-reduced] :is([data-about-reveal], [data-about-text]) { opacity: 0; transition: opacity .3s linear; }
+.about[data-reduced][data-visible] :is([data-about-reveal], [data-about-text]) { opacity: 1; }
 
 @media (prefers-reduced-motion: no-preference) {
   .subject[data-erosion] { overflow: clip; }
@@ -286,32 +236,3 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
   :global(.calibration) { display: none; }
   body:has(:global(.calibration)) .page { --entry: 1; }
 }
-
-.merchChip {
-  position: fixed;
-  z-index: 12;
-  right: var(--gutter);
-  bottom: max(2.65rem, env(safe-area-inset-bottom));
-  padding: .55rem .72rem;
-  background: var(--bg);
-  color: var(--ink);
-  text-decoration: none;
-  font-size: .7rem;
-}
-.merchChip > span { position: absolute; inset: 0; pointer-events: none; color: var(--muted); }
-.merchChip:is(:hover, :focus-visible) > span { color: var(--red); }
-@media (max-width: 47.99rem) {
-  .merchChip { bottom: max(1.15rem, env(safe-area-inset-bottom)); }
-}
-.merchChip > span > span { position: absolute; width: 5px; height: 5px; border: solid currentColor; border-width: 0; }
-.merchChip > span > span:nth-child(1) { inset: 0 auto auto 0; border-width: 1px 0 0 1px; }
-.merchChip > span > span:nth-child(2) { inset: 0 0 auto auto; border-width: 1px 1px 0 0; }
-.merchChip > span > span:nth-child(3) { inset: auto 0 0 auto; border-width: 0 1px 1px 0; }
-.merchChip > span > span:nth-child(4) { inset: auto auto 0 0; border-width: 0 0 1px 1px; }
-:global(html[data-loading]) .merchChip { visibility: hidden; pointer-events: none; }
-
-.canvas[data-merch-dust] { z-index: 3; }
-.canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
-:global(html[data-footer-visible]) .merchChip { visibility: hidden; }
-
-.anomalyTarget button[aria-pressed="true"] > span { visibility: visible; }

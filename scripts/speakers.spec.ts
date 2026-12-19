@@ -1,55 +1,41 @@
-import { enterExperience } from "./intro";
-import { expect, test, type Page } from "@playwright/test";
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { siteCopy } from "../src/content/content";
+import { content } from "../src/content/content";
+import { speakers, speakersSection } from "../src/data/speakers";
 
 const output = process.env.TEDX_SPEAKERS_DIR ?? "test-results/speakers";
 const production = process.env.TEDX_PLAYWRIGHT_SERVER === "production";
+const genesis = content.editions.find(edition => edition.name === "Genesis")!;
 
-async function skipIntro(page: Page) {
-  await enterExperience(page);
-  await expect(page.locator(".calibration")).toHaveCount(0);
-}
-
-test("T3 and live redacted subjects", async ({ page }, info) => {
-  const dir = join(output, "live", info.project.name);
-  await mkdir(dir, { recursive: true });
+test("the current announcement links to readable Genesis speaker cards", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await skipIntro(page);
-  await page.mouse.move(2, 2);
-  const speakers = page.locator("#speakers");
-  await expect(speakers.getByRole("listitem")).toHaveCount(6);
-  await expect(speakers.getByText(siteCopy.lineupStatus)).toBeVisible();
-  await expect(page.getByText("MOCK SPEAKER", { exact: false })).toHaveCount(0);
-  const transition = async (ratio: number) => speakers.evaluate((node, fraction) => {
-    window.scrollTo(0, scrollY + node.getBoundingClientRect().top - innerHeight * fraction);
-  }, ratio);
-  for (const [stage, ratio] of [["entry", .92], ["collapse", .61], ["slices", .51], ["wipe", .31]] as const) {
-    await transition(ratio);
-    await page.waitForTimeout(130);
-    if (stage === "slices") {
-      const frame = page.locator('#journey [data-frame="TBA"]');
-      if (info.project.name !== "390") await expect(frame).toHaveCSS("clip-path", /^polygon/);
-      const wipe = Number(await speakers.evaluate(node => node.style.getPropertyValue("--wipe")));
-      expect(wipe).toBeGreaterThan(0);
-      expect(wipe).toBeLessThan(1);
-    }
-    await page.screenshot({ path: join(dir, `t3-${stage}.jpg`) });
+  await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
+  const section = page.locator("#speakers");
+  const archive = page.locator("#past-speakers");
+  await expect(section.getByRole("heading", { name: speakersSection.label })).toBeVisible();
+  await expect(section.getByRole("list", { name: speakersSection.copy.index }).getByRole("button")).toHaveCount(speakers.length);
+  await expect(section.getByText("MOCK SPEAKER", { exact: false })).toHaveCount(0);
+  await expect(page.locator("#speakers + #countdown + #past-speakers + #footer")).toHaveCount(1);
+  await expect(page.locator("main #tickets, main #venue, #footer [data-footer-ticket-status]")).toHaveCount(0);
+
+  await section.evaluate(node => node.scrollIntoView({ block: "start" }));
+  await page.screenshot({ path: join(output, info.project.name, "lineup.jpg") });
+  await expect(archive.getByText(genesis.date)).toBeVisible();
+  const cards = archive.getByRole("listitem");
+  await expect(cards).toHaveCount(genesis.speakers.length);
+  for (const [i, speaker] of genesis.speakers.entries()) {
+    const card = cards.nth(i);
+    await expect(card.getByRole("heading", { name: speaker.name })).toBeVisible();
+    await expect(card.getByText(speaker.bio)).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await card.locator("img").evaluate((image: HTMLImageElement) => image.decode());
   }
-  await transition(0);
-  await expect.poll(() => speakers.evaluate(node => node.style.getPropertyValue("--wipe"))).toBe("1");
-  await page.screenshot({ path: join(dir, "redacted.jpg") });
-  if (info.project.name === "390") return;
-  const block = speakers.locator('span[aria-hidden="true"]').first();
-  const locked = await block.textContent();
-  expect(locked).toBe("█".repeat(12));
-  await block.hover();
-  await expect(block).toHaveAttribute("data-scrambling", "");
-  expect(await block.textContent()).not.toBe(locked);
-  await page.screenshot({ path: join(dir, "scrambling.jpg") });
-  await expect(block).toHaveText(locked!);
-  await page.screenshot({ path: join(dir, "settled.jpg") });
+  await archive.evaluate(node => node.scrollIntoView({ block: "start" }));
+  await page.screenshot({ path: join(output, info.project.name, "archive.jpg") });
+  await expect(archive.locator("canvas")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("production bundles exclude the mock roster", async ({}, info) => {

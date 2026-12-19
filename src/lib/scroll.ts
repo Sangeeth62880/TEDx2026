@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { prefersReducedMotion, settleAnomaly } from "./motion";
 import { connectPerformance, renderStats } from "./performance";
+import { createScrollSettle, type ScrollSettle } from "./scrollSettle";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -31,6 +32,7 @@ let snapshot = idle;
 let scrollLocks = 0;
 let previousOverflow = "";
 let lenis: Lenis | undefined;
+let settle: ScrollSettle | undefined;
 let activeLenisInstances = 0;
 const listeners = new Set<() => void>();
 
@@ -75,9 +77,15 @@ export function connectGlobalMotion() {
   const scroller = new Lenis({
     autoRaf: false, smoothWheel: !reduced, syncTouch: false, gestureOrientation: "vertical",
     // Shift turns the wheel sideways, but some platforms still report it as vertical. It belongs to the native scroller.
-    virtualScroll: ({ event }) => !(event.type === "wheel" && event.shiftKey),
+    virtualScroll: data => {
+      if (data.event.type !== "wheel") return true;
+      if (data.event.shiftKey) return false;
+      data.deltaY *= settle?.dwell() ?? 1;
+      return true;
+    },
   });
   lenis = scroller;
+  const settler = settle = createScrollSettle(scroller, scrollKeys);
   activeLenisInstances++;
   if (scrollLocks) scroller.stop();
 
@@ -106,6 +114,7 @@ export function connectGlobalMotion() {
     lastY = y;
     const progress = scroller.limit > 0 ? gsap.utils.clamp(0, 1, y / scroller.limit) : 0;
     setScroll(y, progress, speed);
+    settler.frame(y, speed);
   };
 
   function changePreference() {
@@ -135,6 +144,8 @@ export function connectGlobalMotion() {
     document.removeEventListener("visibilitychange", visibility);
     window.removeEventListener("keydown", yieldToKeys);
     unlisten();
+    settler.destroy();
+    if (settle === settler) settle = undefined;
     scroller.destroy();
     activeLenisInstances--;
     settleAnomaly();
@@ -165,11 +176,13 @@ export function registerSectionRest(element: Element, position: () => number) {
 
 /** An interruptible glide to a document position. Without smooth scrolling it jumps. */
 export function glideTo(y: number, duration: number) {
+  settle?.yieldToJump();
   if (!lenis || prefersReducedMotion()) window.scrollTo({ top: y, behavior: "instant" });
   else lenis.scrollTo(y, duration ? { duration, easing: navigationEase } : { immediate: true, force: true });
 }
 
 export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
+  settle?.yieldToJump();
   const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
   if (!lenis || prefersReducedMotion()) {
     if (motion?.toTop) window.scrollTo({ top: 0, behavior: "instant" });
@@ -203,6 +216,7 @@ export function lockScroll() {
 
 /** Jumps to a section, or to a saved position once the pins that give the page its height are back. */
 export function resetRouteScroll(target?: HTMLElement | number, refresh = true) {
+  settle?.yieldToJump();
   if (typeof target === "number") {
     refreshRouteScroll();
     lenis?.resize();

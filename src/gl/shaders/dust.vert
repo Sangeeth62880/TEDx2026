@@ -13,7 +13,7 @@ uniform float uHeroAmbient;
 // Loader formation: seconds since it began, then sweep, travel and grain in seconds (see formation.ts).
 uniform float uFlight;
 uniform vec4 uFlightTime;
-uniform float uHandover, uSweep;
+uniform float uLead, uHandover, uSweep;
 uniform vec4 uBorderRect;
 uniform float uBorder, uBudget;
 uniform vec2 uSize;
@@ -115,7 +115,9 @@ void main(){
   if (uFlight > .5 && uBurst < 0.) {
     // A line sweeps down the figure. Each grain waits in the logo for it, then flies straight to its place.
     float launch = uFlightTime.y * aStagger + uFlightTime.w * fract(aSeed * 5.3);
-    float travel = clamp((uFlightTime.x - launch) / uFlightTime.z, 0., 1.);
+    // The left end of the logo flies furthest, so it leaves first. Landing times are the same across a row.
+    float wait = uLead * clamp(aFrom.x + .5, 0., 1.);
+    float travel = clamp((uFlightTime.x - launch - wait) / (uFlightTime.z + uLead - wait), 0., 1.);
     e = .5 - .5 * cos(3.14159265 * travel);
     pos.xy = mix(start.xy, end.xy, e);
     pos.z = 0.;

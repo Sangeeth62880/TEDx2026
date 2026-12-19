@@ -58,7 +58,7 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
  * `loosen` blurs both rankings, so neighbours mingle instead of moving as one sheet.
  * Returns the source index for each target index.
  */
-export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .4) {
+export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .12) {
   const count = target.length / 3, rows = Math.max(1, Math.round(Math.sqrt(count)));
   const ranked = (shape: Float32Array) => {
     const points = shape.slice();

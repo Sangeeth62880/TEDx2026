@@ -89,7 +89,7 @@ async function installProbe(page: Page) {
     gl.drawArrays = function (mode, first, count) {
       if (mode !== this.POINTS && screen.get(this) && (reveal.get(this) ?? 0) > 0) {
         const start = performance.getEntriesByName("calibration:visible").at(-1)?.startTime;
-        if (start !== undefined && performance.now() - start < 4600) probe.earlyHeroDraws++;
+        if (start !== undefined && performance.now() - start < 4822) probe.earlyHeroDraws++;
       }
       draw.call(this, mode, first, count);
     };
@@ -211,8 +211,8 @@ test("paint-by-paint startup profiles and real timing", async ({ page }) => {
   await writeFile(join(out, "profiles.json"), JSON.stringify(results, null, 2));
   for (const row of results) {
     expect(row.protectedFrames, row.name).toBeGreaterThanOrEqual(40);
-    expect(Math.abs(row.visibleToNav - 5959), row.name).toBeLessThanOrEqual(150);
-    expect(Math.abs(row.visibleToRelease - 6159), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToNav - 6082), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToRelease - 6282), row.name).toBeLessThanOrEqual(150);
     expect(row.pageBeforeHandoff, row.name).toBe(0);
     expect(row.redBeforeDust, row.name).toBe(0);
     expect(row.earlyHeroDraws, row.name).toBe(0);
@@ -387,7 +387,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     .flip().resize(width, height, { fit: "fill" }).raw().toBuffer();
   const reference = await sharp(look, { raw: { width, height, channels: 4 } }).removeAlpha().raw().toBuffer();
   const nearest = (at: number) => {
-    const candidates = at >= 6159 ? observed.filter(frame => frame.time >= 6159) : observed;
+    const candidates = at >= 6282 ? observed.filter(frame => frame.time >= 6282) : observed;
     return candidates.reduce((a, b) => Math.abs(b.time - at) < Math.abs(a.time - at) ? b : a);
   };
   const crop = (frame: Frame) => sharp(frame.bytes).extract({ left: x, top: y, width, height }).removeAlpha().raw().toBuffer();
@@ -414,7 +414,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     plateau = item.coverage > .8 && item.redness < .15 ? plateau + 100 : 0;
     longest = Math.max(longest, plateau);
   }
-  const lastProtectedFrame = observed.findLast(frame => frame.time < 5959)!;
+  const lastProtectedFrame = observed.findLast(frame => frame.time < 6082)!;
   const preHandoff = await crop(lastProtectedFrame);
   // The face's glitch streaks run live from the first faded row, so they have left the still reference by now.
   // Compare what holds still: the hair (which also sets the alignment), and the neck and shoulders.

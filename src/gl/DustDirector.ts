@@ -440,6 +440,7 @@ export class DustDirector {
     const flight = Boolean(this.figureLook) && this.introTime !== undefined && this.to === "introFigure";
     this.scalar("uFlight", Number(flight));
     gl.uniform4f(this.location("uFlightTime"), this.flightTime, FORMATION.sweep, FORMATION.travel, FORMATION.grain);
+    this.scalar("uLead", FORMATION.lead);
     this.scalar("uHandover", this.handover);
     this.scalar("uSweep", revealSweep);
     gl.activeTexture(gl.TEXTURE0);

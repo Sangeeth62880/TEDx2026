@@ -374,3 +374,11 @@ The playhead runs past the archive to the event month, turns into a horizontal s
 Speakers uses the CSS sticky hold from About instead of a GSAP pin, because it overlaps Journey by one screen. One ScrollTrigger supplies the snap. Navigation links land after the intro through `registerSectionRest`. A resize keeps the current speaker.
 No ANOMALY speaker is confirmed, so three unrevealed slots ship. The page drops every field of an unrevealed entry, the photo included. `NEXT_PUBLIC_SPEAKERS_PREVIEW=genesis` builds a layout preview from past speakers and must stay off the live site.
 This retires the Journey frame collapse, its dust exit and the lineup status copy. The drifting band holds the shared anomaly lock at the lowest priority and freezes while another effect runs.
+
+## Countdown: the grid counts down
+
+A countdown sits in Team's old place, after Speakers and before Past Speakers. Its digits are red "×" cells turned inside the About "+" grid, and a tick flips only the cells that change. All tunables are in `src/data/countdown.ts`; the 09:00 and 18:00 IST event times are placeholders.
+The Speakers outro no longer clears as a red wave. Its lattice eases onto the countdown's cells as the section scrolls in, then scrolls with them. `gridLanding` holds the scroll position where the two coincide, so exactly one canvas draws each mark and no cross-fade or pin is needed.
+Ticks set cell states and scroll only scales them, so the two never fight. The flips are the clock itself, not an ambient anomaly, so they do not claim the shared anomaly lock.
+The shared marks moved to `src/lib/grid/` (About renders byte-identical), and the unused `eventInterlude.ts` countdown is deleted.
+Evidence: `docs/critiques/countdown/{before,after}`, `scripts/countdown.spec.ts`.

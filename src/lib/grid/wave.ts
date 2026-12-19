@@ -1,7 +1,7 @@
-import { ANOMALY_X, gridTier } from "./anomalyX";
-import { clampUnit } from "./baseline";
-import { glyphSprite } from "./plusGrid";
-import { nextFrame } from "./scroll";
+import { ANOMALY_X, gridTier } from "../anomalyX";
+import { clampUnit } from "../baseline";
+import { glyphSprite } from "./glyphs";
+import { nextFrame } from "../scroll";
 
 /** The diagonal "+" wave: full screen between home and Team. */
 export const GRID_WAVE = {

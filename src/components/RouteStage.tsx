@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { artwork, content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
-import { GridWave } from "@/lib/gridWave";
+import { GridWave } from "@/lib/grid/wave";
 import { Corners } from "./global/Cursor";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 

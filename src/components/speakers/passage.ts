@@ -2,12 +2,15 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { clampUnit } from "@/lib/baseline";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
+import { gridLanding } from "@/lib/grid/landing";
 import { glideTo, registerSectionRest } from "@/lib/scroll";
+import { countdownSection } from "@/data/countdown";
 import { speakersSection as config } from "@/data/speakers";
 import { BaselineGrid } from "./BaselineGrid";
 import type { PortraitStage } from "./PortraitStage";
 
 const { intro, outro, pin, snap, change, mobile } = config;
+const { joinAt, clearBy } = countdownSection.intro;
 const easeInOut = gsap.parseEase("power3.inOut"), easeIn = gsap.parseEase("power2.inOut");
 
 /** Document lengths in viewport heights. The section's CSS height comes from the same numbers. */
@@ -43,7 +46,7 @@ type Parts = {
 type Text = { node: HTMLElement; top: number; from: number; to: number; last: number };
 
 /**
- * One controller for Journey → Speakers → the next section. Every value is a function of the scroll position, so both transitions
+ * One controller for Journey → Speakers → the countdown. Every value is a function of the scroll position, so both transitions
  * reverse exactly, and frames only read geometry cached on ScrollTrigger refresh.
  */
 export function createPassage(parts: Parts) {
@@ -59,7 +62,7 @@ export function createPassage(parts: Parts) {
   const head = dock?.querySelector<HTMLElement>("[data-journey-head]") ?? null;
   const lastYear = flag.dataset.year ?? "";
   const g = {
-    vh: innerHeight, vw: 0, gutter: 0, top: 0, height: 0, introStart: 0, introEnd: 0, outroStart: 0, outroEnd: 0, end: 1,
+    vh: innerHeight, vw: 0, gutter: 0, top: 0, height: 0, introStart: 0, introEnd: 0, outroStart: 0, outroEnd: 0, join: 1, end: 1,
     stage: { x: 0, y: 0, width: 0, height: 0 }, next: 0,
     head: { x: 0, end: 0, y: 0, height: 35 }, flag: { width: 0, height: 0 },
   };
@@ -91,10 +94,12 @@ export function createPassage(parts: Parts) {
     g.introEnd = g.top + lengths.reveal / 100 * vh;
     g.outroStart = g.introEnd + lengths.slices / 100 * vh;
     g.outroEnd = g.outroStart + outro.vh / 100 * vh;
-    // A short last section cannot scroll a whole screen, so the grid clears by the end of the page instead.
-    g.end = pinned ? Math.max(g.outroEnd + 1, Math.min(g.outroEnd + outro.clearVh / 100 * vh, document.documentElement.scrollHeight - vh)) : holderBox.bottom + y;
     g.stage = { x: frameBox.left, y: frameBox.top - viewBox.top, width: frameBox.width, height: frameBox.height };
     g.next = next ? next.getBoundingClientRect().top + y : Infinity;
+    // The countdown scrolls in while the grid moves onto its lattice, then the two travel together.
+    g.join = holderBox.bottom + y - joinAt * vh;
+    g.end = pinned ? holderBox.bottom + y - clearBy * vh : holderBox.bottom + y;
+    if (pinned) gridLanding.joinY = g.join;
     const names = [...view.querySelectorAll<HTMLElement>("[data-speaker-item]")];
     texts = [...view.querySelectorAll<HTMLElement>("[data-scan]")].map(node => {
       // Outro order: the index clears from its last name up, then the caption, then the label and headline.
@@ -232,15 +237,15 @@ export function createPassage(parts: Parts) {
 
   // --- Speakers → next section -------------------------------------------------------------------------------------------
 
-  function drawOutro(o: number, arrive: number) {
+  function drawOutro(o: number, y: number) {
     const leave = clampUnit(o / outro.textOut), spread = clampUnit((o - outro.textOut) / (1 - outro.textOut));
     frame.style.setProperty("--corners", String(1 - clampUnit(spread / .4)));
     if (spread <= 0) grid.hide();
     else {
       const handover = clampUnit((spread - .5) / .15);
       stage.breakUp(clampUnit(spread / .5), 1 - handover);
-      if (arrive >= 1) grid.hide();
-      else if (arrive > 0) grid.clear(arrive);
+      if (y >= g.end) grid.hide();
+      else if (y > g.outroEnd) grid.land((y - g.outroEnd) / (g.join - g.outroEnd), (y - g.join) / (g.end - g.join), y, g.join, gridLanding.field);
       else grid.spread(clampUnit((spread - .5) / .5), handover);
     }
     return { leave, broken: spread > 0 };
@@ -259,7 +264,7 @@ export function createPassage(parts: Parts) {
     // The line meets the bottom edge at lineFadeFrom; the rest carries the last rows home.
     const scan = p >= 1 ? limit : sweep <= intro.lineFadeFrom ? sweep / intro.lineFadeFrom * g.vh
       : g.vh + (sweep - intro.lineFadeFrom) / (1 - intro.lineFadeFrom) * intro.trailPx;
-    const { leave, broken } = drawOutro(o, clampUnit((y - g.outroEnd) / (g.end - g.outroEnd)));
+    const { leave, broken } = drawOutro(o, y);
     reveal(scan, limit);
     paintText(scan, leave);
     if (p >= 1 && !broken && !stage.changing) stage.rest();
@@ -304,10 +309,7 @@ export function createPassage(parts: Parts) {
     } else {
       const now = performance.now();
       if (mode === "flow") flow(now, y);
-      else if (g.top - y < g.vh * .8) {
-        view.style.opacity = "";
-        if (next && g.next - y < g.vh * .8) next.style.opacity = "";
-      }
+      else if (g.top - y < g.vh * .8) view.style.opacity = "";
       if (y + g.vh < g.top || y > g.end) { rest(); return; }
     }
     const now = performance.now();
@@ -367,8 +369,7 @@ export function createPassage(parts: Parts) {
     if (next) next.style.opacity = "0";
   } else if (mode === "reduced") {
     view.style.opacity = "0";
-    if (next) next.style.opacity = "0";
-    for (const node of [view, next]) if (node) node.style.transition = `opacity ${change.crossfadeMs}ms linear`;
+    view.style.transition = `opacity ${change.crossfadeMs}ms linear`;
   }
   measure();
   ScrollTrigger.addEventListener("refresh", settleResize);
@@ -392,6 +393,7 @@ export function createPassage(parts: Parts) {
       clearTimeout(anchorTimer);
       for (const type of ["wheel", "touchstart", "keydown"]) window.removeEventListener(type, release, true);
       unregister?.();
+      gridLanding.joinY = undefined;
       trigger?.kill();
       changeLock?.();
       releaseBand();

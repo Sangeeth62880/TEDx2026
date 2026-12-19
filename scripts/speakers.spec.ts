@@ -17,7 +17,7 @@ test("the current announcement links to readable Genesis speaker cards", async (
   await expect(section.getByRole("heading", { name: speakersSection.label })).toBeVisible();
   await expect(section.getByRole("list", { name: speakersSection.copy.index }).getByRole("button")).toHaveCount(speakers.length);
   await expect(section.getByText("MOCK SPEAKER", { exact: false })).toHaveCount(0);
-  await expect(page.locator("#speakers + #past-speakers + #footer")).toHaveCount(1);
+  await expect(page.locator("#speakers + #countdown + #past-speakers + #footer")).toHaveCount(1);
   await expect(page.locator("main #tickets, main #venue, #footer [data-footer-ticket-status]")).toHaveCount(0);
 
   await section.evaluate(node => node.scrollIntoView({ block: "start" }));

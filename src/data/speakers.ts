@@ -67,17 +67,16 @@ export const speakersSection = {
   change: { ms: 600, spread: .6, crossfadeMs: 200, nameMs: 350 },
   band: { height: .06, ms: 8000, opacity: .9 },
   /**
-   * Speakers into whatever section follows. `textOut` is a fraction of `vh`, the held part of the transition. Then the
-   * full grid clears diagonally while the next section scrolls in over `clearVh`.
+   * Speakers into the countdown. `textOut` is a fraction of `vh`, the held part of the transition. Then the full grid
+   * moves onto the countdown's cells as that section scrolls in (its windows are `intro` in countdown.ts).
    */
   outro: {
     vh: 126,
     textOut: .5,
-    clearVh: 100,
     cellRatio: 2,
     glyphPx: 9,
     ringPx: 160,
-    /** Share of the diagonal wave each mark spends clearing. */
+    /** Share of the diagonal wave each mark spends fading. */
     soft: .22,
   },
   mobile: { introMs: 900, outroMs: 700, swipePx: 40 },

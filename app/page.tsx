@@ -4,6 +4,7 @@ import { PastSpeakers } from "@/components/PastSpeakers";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Speakers } from "@/components/Speakers";
+import { Countdown } from "@/components/Countdown";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
@@ -66,6 +67,7 @@ export default async function Home({
       <div className={styles.continuation}>
         <About />
         <Speakers />
+        <Countdown />
         {speakerArchive && <PastSpeakers edition={speakerArchive} />}
         <SiteFooter home index={speakerArchive ? "06" : "05"} />
       </div>

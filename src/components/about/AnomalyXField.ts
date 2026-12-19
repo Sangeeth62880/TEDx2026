@@ -2,7 +2,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { observer } from "@/lib/observer";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
-import { baselineRotation, glyphSprite as sprite } from "@/lib/plusGrid";
+import { baselineRotation, blitGlyph, cursorDecay, cursorPull, glyphSet } from "@/lib/grid/glyphs";
 import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
@@ -34,7 +34,7 @@ export class AnomalyXField {
   private readonly changedAt = new Float32Array(this.capacity);
   private readonly lum = new Float32Array(this.capacity);
   private layout?: XLayout;
-  private sprites?: { plus: HTMLCanvasElement; plusRed: HTMLCanvasElement; cross: HTMLCanvasElement; size: number };
+  private sprites?: ReturnType<typeof glyphSet>;
   private dpr = 1;
   private width = 0;
   private height = 0;
@@ -81,12 +81,7 @@ export class AnomalyXField {
     anomalyX.measure();
     const styles = getComputedStyle(this.panel);
     const ink = styles.getPropertyValue("--ink").trim(), red = styles.getPropertyValue("--red").trim();
-    // Glyphs keep ~40% of each cell clear so dense tiers read as marks, not a mesh.
-    const glyph = Math.min(C.glyph.size, layout.cell * C.glyph.maxCell);
-    this.sprites = {
-      plus: sprite(ink, this.dpr, false, glyph), plusRed: sprite(red, this.dpr, false, glyph), cross: sprite(red, this.dpr, true, glyph),
-      size: glyph + 4,
-    };
+    this.sprites = glyphSet(ink, red, this.dpr, layout.cell);
     const { cols, cell, padX, padY } = layout;
     for (let i = 0; i < cols * layout.rows; i++) {
       this.x[i] = padX + (i % cols + .5) * cell;
@@ -171,7 +166,7 @@ export class AnomalyXField {
       this.pointer.x += (raw.x - panel!.left - this.pointer.x) * C.cursor.lerp;
       this.pointer.y += (raw.y - panel!.top - this.pointer.y) * C.cursor.lerp;
     }
-    const decay = Math.exp(-dt / (C.cursor.recoverMs / 3));
+    const decay = cursorDecay(dt);
     const photoMix = this.photoMix(now);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -185,7 +180,7 @@ export class AnomalyXField {
       let x = this.x[i], y = this.y[i];
       const dx = x - this.pointer.x, dy = y - this.pointer.y;
       const distance = Math.hypot(dx, dy);
-      const influence = observing ? smooth(C.cursor.radius, 0, distance) : 0;
+      const influence = observing ? cursorPull(distance) : 0;
       this.progress[i] = Math.max(influence, this.progress[i] * decay);
       const k = this.progress[i];
 
@@ -222,7 +217,7 @@ export class AnomalyXField {
         this.scale[i] = scale;
         this.opacity[i] = alpha;
         this.rotation[i] = 0;
-        this.blit(s.cross, x, y, 0, scale, alpha, half, dpr);
+        blitGlyph(ctx, s.cross, x, y, 0, scale, alpha, half, dpr);
         continue;
       }
 
@@ -235,17 +230,10 @@ export class AnomalyXField {
       const rotation = baselineRotation(col, row, t, k, motion);
       this.rotation[i] = rotation;
       this.scale[i] = 1;
-      if (k < .99) this.blit(s.plus, x, y, rotation, 1, alpha * (1 - k), half, dpr);
-      if (k > .01) this.blit(s.plusRed, x, y, rotation, 1, alpha * k, half, dpr);
+      if (k < .99) blitGlyph(ctx, s.plus, x, y, rotation, 1, alpha * (1 - k), half, dpr);
+      if (k > .01) blitGlyph(ctx, s.plusRed, x, y, rotation, 1, alpha * k, half, dpr);
     }
     ctx.globalAlpha = 1;
-  }
-
-  private blit(image: HTMLCanvasElement, x: number, y: number, rotation: number, scale: number, alpha: number, half: number, dpr: number) {
-    const cos = Math.cos(rotation) * scale * dpr, sin = Math.sin(rotation) * scale * dpr;
-    this.ctx.globalAlpha = alpha;
-    this.ctx.setTransform(cos, sin, -sin, cos, x * dpr, y * dpr);
-    this.ctx.drawImage(image, -half, -half, half * 2, half * 2);
   }
 
   /** Optional archive layer: luminance per X cell, crossfaded with a diagonal wipe. Returns whether it applies. */

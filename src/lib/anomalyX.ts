@@ -99,25 +99,30 @@ function inside(x: number, y: number, poly: readonly number[]) {
   return hit;
 }
 
+/** The red X as one flag per cell: square, `side` rows tall and centred in the grid. */
+export function xMask(cols: number, rows: number, side: number) {
+  const bar = ANOMALY_X.mask.thickness * side * Math.SQRT2;
+  const ox = (cols - side) / 2, oy = (rows - side) / 2;
+  const a = [0, 0, bar, 0, side, side, side - bar, side];
+  const b = [side - bar, 0, side, 0, bar, side, 0, side];
+  const mask = new Uint8Array(cols * rows);
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+    const x = col + .5 - ox, y = row + .5 - oy;
+    if (x < 0 || y < 0 || x > side || y > side || !(inside(x, y, a) || inside(x, y, b))) continue;
+    mask[row * cols + col] = 1;
+  }
+  return mask;
+}
+
 let version = 0;
 export function computeLayout(width: number, height: number, viewportWidth: number): XLayout {
   const tier = gridTier(viewportWidth);
   const { cols, rows, mask } = ANOMALY_X.grid[tier];
   const cell = Math.max(1, Math.min(width / cols, height / rows));
   const padX = (width - cols * cell) / 2, padY = (height - rows * cell) / 2;
-  // The mask is square, `mask` rows tall and centred in the grid.
-  const side = mask, bar = ANOMALY_X.mask.thickness * side * Math.SQRT2;
-  const ox = (cols - side) / 2, oy = (rows - side) / 2;
-  const a = [0, 0, bar, 0, side, side, side - bar, side];
-  const b = [side - bar, 0, side, 0, bar, side, 0, side];
-  const anomaly = new Uint8Array(cols * rows);
+  const anomaly = xMask(cols, rows, mask);
   const list: number[] = [];
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    const x = col + .5 - ox, y = row + .5 - oy;
-    if (x < 0 || y < 0 || x > side || y > side || !(inside(x, y, a) || inside(x, y, b))) continue;
-    anomaly[row * cols + col] = 1;
-    list.push(row * cols + col);
-  }
+  for (let i = 0; i < anomaly.length; i++) if (anomaly[i]) list.push(i);
   const cap = tier === "mobile" ? ANOMALY_X.particles.capMobile : ANOMALY_X.particles.capDesktop;
   const perCell = Math.max(1, Math.min(ANOMALY_X.particles.perCell, Math.floor(cap / Math.max(1, list.length))));
   const cells = Uint16Array.from(list);

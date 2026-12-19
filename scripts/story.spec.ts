@@ -1,23 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { content, siteCopy, TODO } from "../src/content/content";
-import { countdown, eventInterlude } from "../src/lib/eventInterlude";
 import { enterExperience } from "./intro";
-
-test("the venue beat requires a valid date and venue and counts by local day", () => {
-  // Exercise the complete-data path with an archived event from content.ts.
-  const edition = content.editions.find(item => item.year === 2026)!;
-  const archived = { ...edition, calendarDate: "2026-01-31" };
-  const schedule = eventInterlude(archived)!;
-  expect(schedule.numerals).toBe("31 / 01");
-  expect(schedule.start).toBe(Date.parse("2026-01-30T18:30:00Z"));
-  expect(countdown(schedule.start - 1001, schedule.start, schedule.end)).toBe("T-000:00:00:02");
-  expect(countdown(schedule.start, schedule.start, schedule.end)).toBe(siteCopy.interludeLive);
-  expect(countdown(schedule.end, schedule.start, schedule.end)).toBe(siteCopy.interludeArchived);
-  expect(eventInterlude({ ...archived, date: TODO })).toBeUndefined();
-  expect(eventInterlude({ ...archived, venue: TODO })).toBeUndefined();
-
-});
 
 test("the archive cover returns to its frame and sheet photographs resolve through dust", async ({ page }, info) => {
   const out = `test-results/story/${info.project.name}`;

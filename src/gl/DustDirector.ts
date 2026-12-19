@@ -442,7 +442,6 @@ export class DustDirector {
     gl.uniform4f(this.location("uFlightTime"), this.flightTime, FORMATION.launch, FORMATION.land, FORMATION.stagger);
     this.scalar("uHandover", this.handover);
     this.scalar("uSweep", revealSweep);
-    this.scalar("uHaze", Math.min(220, innerWidth * .28));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.figureLook ?? null);
     gl.uniform1i(this.location("uFigureRT"), 0);

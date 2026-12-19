@@ -503,3 +503,7 @@ Golden frames still differ by 0 pixels. Timing: `src/gl/formation.ts`.
 ### Loader outro: one stream to the right, formed from the top down
 By the owner's request the haze no longer spreads both ways. The dust leaves the logo heading right and arrives still heading right (`c1` and `c2` in `dust.vert`), then settles into the figure.
 It forms clearly from the crown to the shoulders: landing takes 1.2 s from top to bottom instead of .6 s, dust for the head leaves first, and the real figure fades in behind it in the same order. The loader runs 7.45 s.
+
+### Loader outro: back to one short, straight move
+The owner wanted the original single motion, not a curved flight: the stream read as an S shape before going right. The curve, drift and haze are gone. Every grain now flies straight from its place in the logo to its place in the figure (`dust.vert`), as in the 12 December version.
+The move takes 1.3 s. The head lands at .85 s and the shoulders .45 s later, and the real figure fades in behind them in the same order. Paired points and the pause-free fade stay. The loader runs 5.75 s, down from 7.45 s. Timing: `src/gl/formation.ts`.

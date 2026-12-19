@@ -13,7 +13,7 @@ uniform float uHeroAmbient;
 // Loader formation: seconds since it began, then launch, land and stagger in seconds (see formation.ts).
 uniform float uFlight;
 uniform vec4 uFlightTime;
-uniform float uHaze, uHandover, uSweep;
+uniform float uHandover, uSweep;
 uniform vec4 uBorderRect;
 uniform float uBorder, uBudget;
 uniform vec2 uSize;
@@ -113,21 +113,12 @@ void main(){
   vFigureUV = aFigureUV;
   vFlightMix = 0.;
   if (uFlight > .5 && uBurst < 0.) {
-    // A current picks the logo up, the head's dust and the right end first. It lands strictly from the head down.
-    float patchy = .5 + .25 * (sin(start.x * .021 + 1.7 * sin(start.y * .05)) + sin(start.y * .06 - start.x * .013));
-    float launch = uFlightTime.y * clamp(.5 * aStagger + .25 * (.5 - aFrom.x) + .1 * patchy + .15 * fract(aSeed * 5.3), 0., 1.);
+    // Every grain flies straight from its place in the logo to its place in the figure. The head lands first.
+    float launch = uFlightTime.y * (.7 * aStagger + .3 * fract(aSeed * 5.3));
     float land = uFlightTime.z + uFlightTime.w * aStagger;
     float travel = clamp((uFlightTime.x - launch) / (land - launch), 0., 1.);
     e = .5 - .5 * cos(3.14159265 * travel);
-    float spin = aSeed * 17.;
-    vec2 loose = vec2(cos(spin), sin(spin)) * (.25 + .75 * fract(aSeed * 7.1));
-    // Leave heading right and arrive still heading right: one stream that lifts, fans out and settles.
-    vec2 c1 = start.xy + vec2(1.05, -.3) * uHaze + curlNoise(vec3(start.xy * .007, 2.)).xy * uHaze * .4 + loose * uHaze * .35;
-    vec2 c2 = end.xy - vec2(.6, .12) * uHaze + curlNoise(vec3(end.xy * .005, 5.)).xy * uHaze * .4 + loose.yx * uHaze * .35;
-    float left = 1. - e;
-    pos.xy = left*left*left * start.xy + 3.*left*left*e * c1 + 3.*left*e*e * c2 + e*e*e * end.xy;
-    // A slow live drift: zero at the logo, gone before the target.
-    pos.xy += curlNoise(vec3(start.xy * .01, uTime * .6 + aSeed * .05)).xy * uHaze * .3 * smoothstep(0., .4, e) * left * left;
+    pos.xy = mix(start.xy, end.xy, e);
     pos.z = 0.;
     float late = smoothstep(.4, .95, travel);
     size = mix(size, 2.3, late);

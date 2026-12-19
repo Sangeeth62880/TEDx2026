@@ -89,7 +89,7 @@ async function installProbe(page: Page) {
     gl.drawArrays = function (mode, first, count) {
       if (mode !== this.POINTS && screen.get(this) && (reveal.get(this) ?? 0) > 0) {
         const start = performance.getEntriesByName("calibration:visible").at(-1)?.startTime;
-        if (start !== undefined && performance.now() - start < 5590) probe.earlyHeroDraws++;
+        if (start !== undefined && performance.now() - start < 4840) probe.earlyHeroDraws++;
       }
       draw.call(this, mode, first, count);
     };
@@ -211,8 +211,8 @@ test("paint-by-paint startup profiles and real timing", async ({ page }) => {
   await writeFile(join(out, "profiles.json"), JSON.stringify(results, null, 2));
   for (const row of results) {
     expect(row.protectedFrames, row.name).toBeGreaterThanOrEqual(40);
-    expect(Math.abs(row.visibleToNav - 7250), row.name).toBeLessThanOrEqual(150);
-    expect(Math.abs(row.visibleToRelease - 7450), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToNav - 5550), row.name).toBeLessThanOrEqual(150);
+    expect(Math.abs(row.visibleToRelease - 5750), row.name).toBeLessThanOrEqual(150);
     expect(row.pageBeforeHandoff, row.name).toBe(0);
     expect(row.redBeforeDust, row.name).toBe(0);
     expect(row.earlyHeroDraws, row.name).toBe(0);
@@ -387,7 +387,7 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     .flip().resize(width, height, { fit: "fill" }).raw().toBuffer();
   const reference = await sharp(look, { raw: { width, height, channels: 4 } }).removeAlpha().raw().toBuffer();
   const nearest = (at: number) => {
-    const candidates = at >= 7450 ? observed.filter(frame => frame.time >= 7450) : observed;
+    const candidates = at >= 5750 ? observed.filter(frame => frame.time >= 5750) : observed;
     return candidates.reduce((a, b) => Math.abs(b.time - at) < Math.abs(a.time - at) ? b : a);
   };
   const crop = (frame: Frame) => sharp(frame.bytes).extract({ left: x, top: y, width, height }).removeAlpha().raw().toBuffer();
@@ -414,14 +414,14 @@ test("screencast flight coverage, colour and alignment", async ({ page }) => {
     plateau = item.coverage > .8 && item.redness < .15 ? plateau + 100 : 0;
     longest = Math.max(longest, plateau);
   }
-  const lastProtectedFrame = observed.findLast(frame => frame.time < 7250)!;
+  const lastProtectedFrame = observed.findLast(frame => frame.time < 5550)!;
   const preHandoff = await crop(lastProtectedFrame);
   const similarity = ssim(preHandoff, reference, width, height);
   const alignment = imageOffset(preHandoff, reference, look, width, height, scale);
   const delta = { x: m.plane.x - m.probe.initial!.x, y: m.plane.y - m.probe.initial!.y };
   await writeFile(join(out, "flight.json"), JSON.stringify({ curve, plateauMs: longest, preHandoffSSIM: similarity, preHandoffPaintMs: lastProtectedFrame.time, alignment, delta, lastPaintMs: observed.at(-1)?.time }, null, 2));
   const cellWidth = 236, cellHeight = 148;
-  const times = [4000, 4400, 4800, 5100, 5400, 5700, 6000, 6300, 6700, 7000, 7300, 7700];
+  const times = [4000, 4200, 4400, 4550, 4700, 4850, 5000, 5150, 5300, 5500, 5800, 7700];
   const cells = await Promise.all(times.map(async (time, i) => ({
     input: await sharp(nearest(time).bytes).resize(cellWidth, cellHeight).png().toBuffer(),
     left: i % 4 * cellWidth, top: Math.floor(i / 4) * (cellHeight + 20),

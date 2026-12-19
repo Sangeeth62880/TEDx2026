@@ -33,6 +33,8 @@ export function PersistentStage({ className }: { className: string }) {
 function HomeStage({ className, active }: { className: string; active: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
+      // Some privacy settings hide the page's own marks. Without this the server's loader would never be taken down.
+      document.documentElement.dataset.loading === "1" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
         performance.getEntriesByName("calibration:released").length === 0)));
 

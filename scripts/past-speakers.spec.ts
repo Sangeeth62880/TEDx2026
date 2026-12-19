@@ -174,7 +174,7 @@ test("the footer builds with the scroll, reverses, and leaves the triggers alone
   });
   const hidden = await state();
   expect(hidden.hair).toBe(0);
-  expect(hidden.columns).toEqual(Array(siteFooter.venue.mapEmbedUrl ? 4 : 3).fill(0));
+  expect(hidden.columns).toEqual(Array(4).fill(0));
   expect(Math.min(...hidden.letters)).toBeGreaterThan(100);
   expect(hidden.above).toEqual([1, 0]);
   for (let i = 0; i < 2; i++) {

@@ -1,34 +1,42 @@
-/* A whole screen: details, site row, then the word on the bottom edge. It grows past the screen when they need more room. */
+/* A whole screen: details, site row, then the word on the bottom edge, which takes any spare height above it. It grows past the screen when they need more room. */
 .footer { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; overflow-y: clip; background: var(--bg); color: var(--ink); font: .75rem/1.6 var(--font-mono), monospace; font-variant-ligatures: none; }
 .hair { display: block; flex: none; height: 1px; background: var(--hair); transform-origin: 0 50%; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer address { font-style: normal; }
+.contact address { display: contents; }
 .footer a:not([class]) { color: inherit; text-decoration: underline transparent 1px; text-underline-offset: .35em; transition: text-decoration-color .2s linear, color .2s linear; }
 .footer a:not([class]):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .muted { color: var(--muted); }
 
-/* Takes the spare height, so the site row always rests on the word. */
-.details { --column-gap: clamp(1.5rem, 2.5vw, 3rem); flex: 1 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: clamp(1.5rem, 2vw, 2.25rem); }
-.contact { padding-inline-end: var(--column-gap); border-inline-end: 1px solid var(--hair); }
+/* As tall as its content. Both columns end on one line: the left one spreads its three parts over the map's height. */
+.details { --column-gap: clamp(1.5rem, 2.5vw, 3rem); flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: clamp(1.25rem, 3vh, 2rem) 3vh; }
+.contact { display: grid; align-content: space-between; row-gap: 1.5rem; padding-inline-end: var(--column-gap); border-inline-end: 1px solid var(--hair); }
 .venue { padding-inline-start: var(--column-gap); }
 .heading { font-size: clamp(2rem, 3.5vw, 3.5rem); }
 .name { font-size: clamp(1.25rem, 1.8vw, 1.75rem); line-height: 1.15; letter-spacing: -.03em; }
-.footer .people { display: grid; gap: clamp(1.75rem, 2.5vw, 3rem); margin-block: clamp(1.5rem, 2.5vw, 3rem); }
-.rule { display: block; width: 3rem; height: 1px; margin-block: .75rem .6rem; background: var(--hair); }
+.footer .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.footer .people[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.people .name { margin-block-end: .5rem; }
+.rule { display: block; width: 3rem; height: 1px; margin-block: 1rem; background: var(--hair); }
 .phone, .external { color: inherit; text-decoration: none; transition: color .2s linear; }
 .phone:is(:hover, :focus-visible), .external:is(:hover, :focus-visible) { color: var(--red); }
 .external { text-transform: uppercase; white-space: nowrap; }
 .date { margin-block: .75rem 1rem; }
 .parking { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.5rem; }
-.map { margin-block-start: .6rem; aspect-ratio: 16 / 9; border: 1px solid var(--hair); }
+.map { margin-block-start: 1rem; aspect-ratio: 16 / 9; border: 1px solid var(--hair); }
 .map iframe { display: block; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.9) contrast(.9); }
+/* The baseline "+" at its usual 9px size and 1.25px stroke, on a 32px grid rounded to whole cells. */
+.soon { position: relative; display: grid; place-items: center; height: 100%; color: var(--muted); text-transform: uppercase; }
+.soon::before { content: ""; position: absolute; inset: 0; opacity: .14; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M11.5 16h9M16 11.5v9' stroke='%23edece7' stroke-width='1.25'/%3E%3C/svg%3E") 0 0 / 32px 32px round; }
+.soon span { position: relative; padding: .25rem .75rem; background: var(--bg); }
 
-.site { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem clamp(1.5rem, 2.5vw, 3rem); padding-block: 1rem; border-block-start: 1px solid var(--hair); }
+.site { display: grid; flex: none; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: center; gap: 1.5rem clamp(1.5rem, 2.5vw, 3rem); padding-block: 3vh 4vh; border-block-start: 1px solid var(--hair); }
 .brand { display: flex; align-items: center; gap: 1.25rem; }
+.brand p { max-width: 22.5rem; text-wrap: balance; }
 /* The logo file carries clear space. The negative margin lines its letters up with the text. */
 .logo { --w: 9rem; display: block; flex: none; width: var(--w); height: auto; margin: calc(var(--w) * -.063); margin-inline-end: 0; }
 .site ul { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; }
-.site nav ul { flex-wrap: nowrap; }
+.site nav ul, .follow ul { flex-wrap: nowrap; }
 .follow { display: flex; align-items: center; justify-content: flex-end; gap: 1.5rem; }
 .follow ul { justify-content: flex-end; }
 
@@ -67,13 +75,29 @@
   .footer[data-reduced][data-seen] { opacity: 1; }
 }
 
+/* Closer together, so the licence keeps to two lines down to 1280px. */
+@media (min-width: 80rem) and (max-width: 87.49rem) {
+  .site { column-gap: 1.25rem; }
+  .site ul { column-gap: .7rem; }
+  .brand, .follow { gap: .9rem; }
+  .logo { --w: 8rem; }
+}
+
+/* Too narrow for one line: the links drop under the logo and the socials. */
+@media (max-width: 79.99rem) {
+  .site { grid-template-columns: minmax(0, 1fr) auto; }
+  .site nav { grid-row: 2; grid-column: 1 / -1; }
+}
+
 @media (max-width: 63.99rem) {
   .details { flex: none; grid-template-columns: minmax(0, 1fr); padding-block: 2rem; }
   .contact { padding: 0 0 2rem; border-inline-end: 0; border-block-end: 1px solid var(--hair); }
+  .footer .people, .footer .people[data-many] { grid-template-columns: minmax(0, 1fr); }
   .venue { padding: 2rem 0 0; }
   .site { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; padding-block: 2rem; }
   .brand { flex-direction: column; align-items: flex-start; gap: .75rem; }
-  .site nav ul { flex-wrap: wrap; }
+  .site nav { grid-area: auto; }
+  .site nav ul, .follow ul { flex-wrap: wrap; }
   .follow { flex-direction: column; align-items: flex-start; }
   .follow ul { justify-content: flex-start; }
   /* The word is too small here to carry two lines of type, so they sit above it. */

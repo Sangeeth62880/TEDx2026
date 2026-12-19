@@ -75,14 +75,16 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       <section className={styles.contact} aria-labelledby="footer-contact" data-footer-column>
         <h2 id="footer-contact" className={`display ${styles.heading}`}>{copy.contactHeading}</h2>
         <address>
-          <ul role="list" className={styles.people}>{contacts.map((person, index) => <li key={index}>
+          <ul role="list" className={styles.people} data-many={contacts.length > 2 || undefined}>{contacts.map((person, index) => <li key={index}>
             <p className={`display ${styles.name}`}>{person.name}</p>
             <p className={styles.muted}>{person.role}</p>
             <i className={styles.rule} aria-hidden="true" />
             <a className={styles.phone} href={`tel:${person.phone.replace(/\s/g, "")}`}>{person.phone}</a>
           </li>)}</ul>
-          <p className={styles.muted}>{copy.write}</p>
-          <a href={`mailto:${email}`}>{email}</a>
+          <div>
+            <p className={styles.muted}>{copy.write}</p>
+            <a href={`mailto:${email}`}>{email}</a>
+          </div>
         </address>
       </section>
       <section className={styles.venue} aria-labelledby="footer-venue">
@@ -98,9 +100,11 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
             </div>
           </address>
         </div>
-        {venue.mapEmbedUrl && <div className={styles.map} data-footer-column>
-          <iframe src={venue.mapEmbedUrl} title={copy.map} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-        </div>}
+        <div className={styles.map} data-footer-column>
+          {venue.mapEmbedUrl
+            ? <iframe src={venue.mapEmbedUrl} title={copy.map} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+            : <p className={styles.soon}><span>{copy.mapSoon}</span></p>}
+        </div>
       </section>
     </div>
     <div className={styles.site} data-footer-column>

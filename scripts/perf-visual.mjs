@@ -47,12 +47,21 @@ process.on("exit", () => server.kill());
 for (let i = 0; i < 100; i++) { try { if ((await fetch(url)).ok) break; } catch { /* Starting */ } await wait(150); }
 const browser = await chromium.launch({ ...(option("chrome") ? { executablePath: option("chrome") } : { channel: "chrome" }), headless: true, args: ["--use-angle=metal", "--enable-gpu"] });
 
-async function open(path) {
+const passed = (page, name) => page.evaluate(name => performance.getEntriesByName(name).length > 0, name);
+async function open(path, held = false) {
   const page = await browser.newPage({ viewport: { width, height } });
   await page.addInitScript(() => { Math.random = () => .5; });
   await page.clock.install({ time: new Date("2026-12-20T12:00:00+05:30") });
+  // The fake clock drops the page's marks, and the intro reads them.
+  await page.addInitScript(() => {
+    const marks = [];
+    performance.mark = (name, options) => { const mark = { name, entryType: "mark", startTime: options?.startTime ?? performance.now() }; marks.push(mark); return mark; };
+    performance.getEntriesByName = name => marks.filter(mark => mark.name === name);
+  });
+  // Held from the start, for the intro: otherwise it has ended by the time the clock stops.
+  if (held) await page.clock.pauseAt(new Date("2026-12-20T12:00:01+05:30"));
   await page.goto(url + path, { waitUntil: "load" });
-  await page.clock.pauseAt(new Date("2026-12-20T12:00:30+05:30")).catch(() => {});
+  if (!held) await page.clock.pauseAt(new Date("2026-12-20T12:00:30+05:30")).catch(() => {});
   return page;
 }
 /** Frames one by one, so the GPU and the decoders keep up with the fake clock. */
@@ -64,8 +73,9 @@ async function home() {
   const page = await open("/");
   await wait(800);
   // The intro waits for its assets, so its own marks give the time.
-  const passed = name => page.evaluate(name => performance.getEntriesByName(name).length > 0, name);
-  for (let i = 0; i < 400 && !await passed("calibration:released"); i++) await frames(page, 4);
+  for (let i = 0; i < 400 && !await passed(page, "calibration:visible"); i++) { await frames(page, 1); await wait(10); }
+  for (let i = 0; i < 400 && !await passed(page, "calibration:released"); i++) await frames(page, 4);
+  if (!await passed(page, "calibration:released")) throw new Error("The intro never ended.");
   await frames(page, 30);
   await wait(900);
   await frames(page, 30);
@@ -91,9 +101,9 @@ async function home() {
 }
 
 async function loader() {
-  const page = await open("/");
+  const page = await open("/", true);
   await wait(1200);
-  for (let i = 0; i < 200 && !await page.evaluate(() => performance.getEntriesByName("calibration:visible").length); i++) { await frames(page, 1); await wait(30); }
+  for (let i = 0; i < 400 && !await passed(page, "calibration:visible"); i++) { await frames(page, 1); await wait(10); }
   await frames(page, 20);
   for (let step = 0; step < 13; step++) { await wait(60); await shot(page, `loader-${String(step).padStart(2, "0")}`); await frames(page, 30); }
   await page.close();

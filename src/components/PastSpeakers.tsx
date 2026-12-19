@@ -83,7 +83,7 @@ export function PastSpeakers() {
       observer.observe(element);
       return observer;
     };
-    const observers = [watch(root.querySelector("header")!, entrance.headAt, "data-head-seen"),
+    const observers = [watch(root, entrance.headAt, "data-head-seen"),
       watch(scroller.current!, entrance.rowAt, "data-row-seen")];
     return () => observers.forEach(observer => observer.disconnect());
   }, []);

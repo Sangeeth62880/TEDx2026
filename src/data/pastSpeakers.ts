@@ -35,10 +35,10 @@ export const pastSpeakersSection = {
   settleMs: 140,
   hoverMs: 300,
   switchEdition: { outMs: 200, inMs: 300, staggerMs: 40 },
-  /** Plays once. Positions are the share of the viewport height above which the element starts it. */
+  /** Plays once. The title starts as the section's top passes `headAt`, the cards as the row's top passes `rowAt`, in viewport heights. */
   entrance: {
     /** The top rule draws in with the scroll, as the section top passes these viewport heights. */
     rule: { from: 1, to: .8 },
-    headAt: .72, rowAt: .82, headMs: 500, photoMs: 400, scaleFrom: .98, staggerMs: 40, textMs: 400, textShiftPx: 8,
+    headAt: .95, rowAt: .95, headMs: 500, photoMs: 400, scaleFrom: .98, staggerMs: 40, textMs: 400, textShiftPx: 8,
   },
 } as const;

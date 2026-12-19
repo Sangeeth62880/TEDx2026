@@ -12,6 +12,16 @@ const smooth = (t: number) => { const x = clampUnit(t); return x * x * (3 - 2 * 
 const out = gsap.parseEase("power2.out"), drop = gsap.parseEase("power2.inOut");
 export const STACKED_MEDIA = "(max-width: 47.99rem)";
 
+const within = (value: number, window: { from: number; to: number }) => clampUnit((value - window.from) / (window.to - window.from));
+
+/**
+ * How far a part has left, 0 to 1. `edge` is its lower edge inside the section and `top` the section's place in the
+ * viewport. Parts that already rest inside the band wait until the section has passed its full-screen position.
+ */
+export function leaving(edge: number, top: number, band: number) {
+  return top < 0 && edge > 0 ? clampUnit(1 - (edge + top) / Math.min(band, edge)) : 0;
+}
+
 /**
  * The countdown's grid of "+" marks, with the digits (or the red X) drawn by turning cells to "×". A tick decides each
  * cell's state, while the scroll windows only scale what those states show, so the two never compete. Runs on the
@@ -40,12 +50,16 @@ export class CountdownField {
   private spriteKey = "";
   private width = 0;
   private floor = 0;
+  /** The grid's top inside the section. */
+  private offset = 0;
   private cell = 1;
   private dpr = 1;
   private running = false;
   /** Set by the section from its scroll windows. */
   wave = 1;
-  fall = 0;
+  /** The section's top edge in the viewport, and the outro band's lower edge, in px. */
+  top = 0;
+  band = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly beforeDraw: () => void) {
     this.ctx = canvas.getContext("2d")!;
@@ -93,7 +107,9 @@ export class CountdownField {
     this.cell = this.width / cols;
     const width = Math.round(this.width * dpr), box = frame.getBoundingClientRect();
     // The canvas reaches down to the section's end, so the rows can drop onto its bottom edge.
-    this.floor = Math.max(this.cell * rows, view.getBoundingClientRect().bottom - box.top);
+    const around = view.getBoundingClientRect();
+    this.offset = box.top - around.top;
+    this.floor = Math.max(this.cell * rows, around.bottom - box.top);
     const height = Math.round(this.floor * dpr);
     this.canvas.style.height = `${this.floor}px`;
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
@@ -168,19 +184,26 @@ export class CountdownField {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const t = now * baseline.noiseStep, half = sprites.size / 2, boldHalf = (cell * digit.size + 4) / 2, boldFrom = (sprites.size - 4) / (cell * digit.size);
     const { cols, rows } = this.layout, total = cols * rows;
-    const { staggerMs } = intro.wave, waveTime = this.wave * (this.lastOrder * staggerMs + flip.ms);
+    const { staggerMs } = intro.wave, waveMs = this.lastOrder * staggerMs + flip.ms;
+    const line = Math.min(floor, this.band - this.top - this.offset);
+    let wave = 1, waveTime = 0, dropped = 0, cy = 0;
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
-      const x = (col + .5) * cell, home = (row + .5) * cell;
-      const dropped = this.fall ? clampUnit((this.fall - outro.rowLag * (rows - 1 - row) / (rows - 1)) / (1 - outro.rowLag)) : 0;
+      if (!col) {
+        const left = leaving(this.offset + (row + 1) * cell, this.top, this.band), home = (row + .5) * cell;
+        wave = Math.min(this.wave, 1 - within(left, outro.unwind));
+        waveTime = wave * waveMs;
+        dropped = within(left, outro.fall);
+        cy = home + (line - home) * drop(dropped);
+      }
       if (dropped >= 1) continue;
-      const cy = home + (floor - home) * drop(dropped);
+      const x = (col + .5) * cell;
       const on = this.on[i];
       if (this.mix[i] !== on) {
         const passed = clampUnit((now - this.startAt[i]) / flip.ms);
         this.mix[i] = passed >= 1 ? on : this.from[i] + (on - this.from[i]) * out(passed);
       }
-      const shown = this.wave >= 1 ? 1 : out(clampUnit((waveTime - this.order[i] * staggerMs) / flip.ms));
+      const shown = wave >= 1 ? 1 : out(clampUnit((waveTime - this.order[i] * staggerMs) / flip.ms));
       const k = this.mix[i] * shown, quiet = this.quiet[i] * shown;
       const fade = 1 - smooth((dropped - 1 + outro.fade) / outro.fade);
       const field = baseline.opacity + (digit.fieldOpacity - baseline.opacity) * quiet;

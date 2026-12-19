@@ -12,6 +12,7 @@ import { anomalyX, figureErosion, wordErosion } from "@/lib/anomalyX";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
+import { FieldPointer } from "./FieldPointer";
 
 /** The hero shader's pointer input at rest. The site no longer feeds it the mouse. */
 const idle = { x: 0.5, y: 0.5, hover: 0 };
@@ -83,6 +84,7 @@ export class Experience {
   private shader?: HeroShader;
   private materials?: HeroMaterials;
   private field?: AttentionField;
+  private readonly fieldPointer = new FieldPointer();
   private fieldBootAt = -Infinity;
   private readonly heroFrame?: HTMLElement;
   entry = 1;
@@ -199,6 +201,7 @@ export class Experience {
     this.measureLayout();
     this.mountShader();
     this.resizeObserver.observe(this.canvas);
+    if (this.heading) this.fieldPointer.connect();
     this.resizeObserver.observe(this.plane);
     if (this.heading) this.resizeObserver.observe(this.heading);
     window.addEventListener("resize", this.measureLayout);
@@ -509,11 +512,13 @@ export class Experience {
     const frame = this.heroFrame && this.box(this.heroFrame);
     if (this.field && frame && this.baseline) {
       const plane = this.box(this.plane);
+      const pointer = this.fieldPointer.sample(now);
       this.field.draw({
         now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
         intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
         lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane),
-        opacity: heroColor.fieldOpacity, portrait, viewport, word: materials.wordMask(heading, this.surface),
+        pointer, overFigure: this.fieldPointer.over(plane),
+        opacity: heroColor.fieldOpacity, light: heroColor.fieldLight, portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }
     materials.drawWord(now, heading, this.surface, this.entry, wordErosion(this.dissolveAmount), still,
@@ -559,6 +564,7 @@ export class Experience {
   destroy() {
     this.disposed = true;
     if (this.gpuFence) this.gl.deleteSync(this.gpuFence);
+    this.fieldPointer.destroy();
     this.dust?.destroy();
     this.stopFrame();
     this.resizeObserver.disconnect();

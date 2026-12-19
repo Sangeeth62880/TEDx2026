@@ -590,3 +590,9 @@ Evidence: `docs/critiques/final-polish/{before,after}` (`scripts/polish-capture.
 
 ### Merch: products and BUY on one screen
 By the owner's request the photos give way to the buttons: their height is capped at what the window leaves after the header, title, text and button, so both products end 32px above the fold from 720px tall up. Below that the photo keeps 11rem and the page scrolls. Evidence: `scripts/merch.spec.ts`, `docs/critiques/final-polish/after/*-merch.jpg`.
+
+## Hero lines: brighter, and they follow the mouse again
+By the owner's request the Attention Field's lines are 30% more opaque (`fieldOpacity` .09 to .117) and 25% lighter (`fieldLight` 1.25), both in `src/config/heroColor.ts`. The figure now outshines the brightest line about 5 to 1 instead of 6 to 1, so the limit in `hero-field.spec.ts` moved with it.
+The lines turn toward the mouse, lengthen and brighten around it, with the shader terms from before "Remove the custom cursor and all pointer reactions" (`2a12aec`). This is the one exception to that entry. `src/gl/FieldPointer.ts` serves the field only: mouse only, off with reduced motion, and read only while the hero is drawn.
+The figure's shader, position and size are unchanged: the owner chose to keep them as they are.
+Evidence: `docs/critiques/hero-lines/{before,after}`, `scripts/hero-field.spec.ts`.

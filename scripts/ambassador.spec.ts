@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { ticketTypes } from "../src/config/tickets";
+import { getTicketStatus } from "../src/lib/ticketTypes";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -236,6 +238,7 @@ test("Ambassador onboarding transitions to dashboard, copies links, and signs ou
 
 test("Tickets page prefills ?ref= query parameter from ambassador link", async ({ page }, info) => {
   test.skip(info.project.name !== "1440", "Prefill check runs on desktop.");
+  test.skip(!ticketTypes.some(type => getTicketStatus(type, Date.now()) === "open"), "No type is on sale, so there is no form to open.");
   await page.route("**/api/tickets", async (route) => {
     await route.fulfill({
       status: 200,

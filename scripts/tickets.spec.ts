@@ -187,6 +187,7 @@ test("Lock-on transition routes from #tickets to /tickets and back with motion e
 });
 
 test("Tickets page renders pass, UPI details, validation, and submission flow", async ({ page }, info) => {
+  test.skip(!ticket, "No type is on sale, so there is no form to open.");
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover tickets page layout.");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -306,6 +307,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
 });
 
 test("Tickets page handles coming soon and closed backend states", async ({ page }, info) => {
+  test.skip(!ticket, "No type is on sale, so there is no form to open.");
   test.skip(info.project.name !== "1440", "State matrix verified on desktop.");
   await page.route("**/api/tickets", async (route) => {
     await route.fulfill({

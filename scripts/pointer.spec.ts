@@ -21,7 +21,8 @@ async function sweep(page: Page, root: string) {
     await page.mouse.move(x, y, { steps: 4 });
     expect(await page.evaluate(([left, top]) => getComputedStyle(document.elementFromPoint(left, top)!).cursor, [x, y])).not.toBe("none");
   }
-  await page.waitForTimeout(350);
+  // Longer than the 420 ms photo swap on Merch.
+  await page.waitForTimeout(800);
   expect(await layout(page, root)).toEqual(rest);
 }
 

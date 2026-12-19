@@ -9,9 +9,36 @@ const triggers = (page: Page) => page.evaluate(() => new Promise<number>(resolve
 const topOf = (page: Page, id: string) => page.locator("#" + id).evaluate(node => node.getBoundingClientRect().top);
 const home = async (page: Page) => { await page.goto("/?perf&quality=low"); await enterExperience(page); await idle(page); };
 
+/** Logs every phase of the route dust with how long it played, and what Team shows while it is still covered. */
+const record = (page: Page) => page.evaluate(() => {
+  const dust = document.querySelector<HTMLElement>("canvas[data-route-dust]")!;
+  const log: string[] = [], held: unknown[] = [];
+  const photosInView = () => {
+    const photos = [...document.querySelectorAll("[data-photo]")].filter(photo => photo.getBoundingClientRect().top < innerHeight);
+    return photos.length > 0 && photos.every(photo => getComputedStyle(photo).opacity === "1" && photo.querySelector("img")!.naturalWidth > 0);
+  };
+  Object.assign(window, { routeLog: log, teamHeld: held });
+  new MutationObserver(() => {
+    const phase = dust.dataset.routeDust!;
+    if (log.at(-1)?.split(" ")[0] === phase) return;
+    log.push(phase === "cover" || phase === "reveal" ? phase : `${phase} ${dust.dataset.dustElapsed}`);
+    const total = document.querySelector("[data-team-total]");
+    if (phase === "reveal" && total) held.push([total.textContent, getComputedStyle(total).animationPlayState, photosInView()]);
+  }).observe(dust, { attributeFilter: ["data-route-dust"] });
+});
+const recorded = (page: Page) => page.evaluate(() => {
+  const { routeLog, teamHeld } = window as unknown as { routeLog: string[]; teamHeld: unknown[] };
+  return { log: routeLog, held: teamHeld };
+});
+/** A 600 ms cover and a 700 ms reveal, or 150 ms each on Back and Forward. Merch and Tickets then keep their own calm dust. */
+const dustTrip = (path: string, quick = false) => {
+  const rest = path === "/merch" || path === "/tickets" ? "ambient" : "idle";
+  return ["cover", `covered ${quick ? 150 : 600}`, "reveal", `${rest} ${quick ? 150 : 700}`];
+};
+
 test.beforeEach(({}, info) => { test.skip(info.project.name !== "1440", "Desktop only."); });
 
-test("TEAM opens through the grid and Back restores the home scroll", async ({ page }) => {
+test("TEAM opens through the dust and Back restores the home scroll", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   page.on("pageerror", error => errors.push(error.message));
@@ -21,22 +48,16 @@ test("TEAM opens through the grid and Back restores the home scroll", async ({ p
   const target = await page.locator("#past-speakers").evaluate(node => Math.round(node.getBoundingClientRect().top + scrollY + 120));
   await page.evaluate(y => scrollTo({ top: y, behavior: "instant" }), target);
   await page.waitForTimeout(400);
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    Object.assign(window, { seenPhases: seen });
-    new MutationObserver(() => seen.push(document.querySelector<HTMLElement>("canvas[data-route-grid]")!.dataset.routeGrid!))
-      .observe(document.querySelector("canvas[data-route-grid]")!, { attributeFilter: ["data-route-grid"] });
-  });
   // Scroll up a little so the header returns.
   await page.mouse.move(700, 500);
   await page.mouse.wheel(0, -60);
   await page.waitForTimeout(1500);
   const left = await page.evaluate(() => scrollY);
   await expect(nav(page, "Team")).toHaveAttribute("href", "/team");
+  await record(page);
   await nav(page, "Team").click();
   await expect(page).toHaveURL(/\/team$/);
   await idle(page);
-  expect(await page.evaluate(() => [...new Set((window as unknown as { seenPhases: string[] }).seenPhases)])).toEqual(["cover", "clear", "idle"]);
   await expect(nav(page, "Team")).toHaveAttribute("aria-current", "location");
   await expect(page).toHaveTitle(teamPage.title);
   await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
@@ -50,6 +71,42 @@ test("TEAM opens through the grid and Back restores the home scroll", async ({ p
   await page.goBack();
   await idle(page);
   await expect.poll(() => triggers(page)).toBe(before);
+  expect((await recorded(page)).log).toEqual([dustTrip("/team"), dustTrip("/", true), dustTrip("/team", true), dustTrip("/", true)].flat());
+  expect(errors).toEqual([]);
+});
+
+// Merch to Tickets is the reference: every leg with Team in it must log the same trip.
+for (const [from, to, link] of [
+  ["/merch", "/tickets", "Tickets"], ["/", "/team", "Team"], ["/team", "/", "TEDxCUSAT"], ["/team", "/#speakers", "Speakers"],
+  ["/team", "/merch", "Merch"], ["/merch", "/team", "Team"], ["/tickets", "/team", "Team"], ["/team", "/tickets", "Tickets"],
+  ["/merch", "/team", "footer Team"],
+] as const) test(`${from} to ${to} by the ${link} link plays the shared dust`, async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/api/tickets", route => route.fulfill({ json: { ok: true, snapshot: {
+    state: "closed", eventName: "TEDxCUSAT", dateTime: null, dateTimeIso: null, venue: null, admissionText: null, ticketPrice: null, upiId: null,
+    qrDataUrl: null, contactEmail: "outreach@tedxcusat.in", statusMessage: null, statusDetail: null, csrfToken: null, paymentQuote: null } } }));
+  if (from === "/") await home(page);
+  else { await page.goto(from); await page.waitForTimeout(600); }
+  await record(page);
+  const header = page.locator("[data-site-header]");
+  await (link === "footer Team" ? page.locator("footer").getByRole("link", { name: "Team", exact: true })
+    : header.getByRole("link", { name: link, exact: true })).click();
+  await expect(page).toHaveURL(new RegExp(to.replace("/", "\\/") + "$"));
+  await idle(page);
+  const { log, held } = await recorded(page);
+  expect(log).toEqual(dustTrip(to));
+  // The photos are in place before the dust clears. Team's header entrance waits for it, then runs.
+  expect(held).toEqual(to === "/team" ? [["00", "paused", true]] : []);
+  if (to === "/team") {
+    await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
+    // Groups further down still reveal their tiles on the way.
+    await expect(page.locator("#tech")).not.toHaveAttribute("data-seen");
+    await page.locator("#tech").scrollIntoViewIfNeeded();
+    await expect(page.locator("#tech")).toHaveAttribute("data-seen", "");
+    await expect(page.locator("#tech [data-photo]").last()).toHaveCSS("opacity", "1");
+  }
   expect(errors).toEqual([]);
 });
 
@@ -70,8 +127,8 @@ for (const [name, id] of [["About", "about"], ["Journey", "journey"], ["Speakers
 
 test("A direct visit skips the overlay; names and roles always show; hover colours one tile; the index follows the page", async ({ page }) => {
   await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
-    const sheet = document.querySelector("canvas[data-route-grid]")!;
-    new MutationObserver(() => { document.documentElement.dataset.overlayPlayed = ""; }).observe(sheet, { attributes: true });
+    const sheet = document.querySelector<HTMLElement>("canvas[data-route-dust]")!;
+    new MutationObserver(() => { if (sheet.dataset.routeDust !== "idle") document.documentElement.dataset.overlayPlayed = ""; }).observe(sheet, { attributeFilter: ["data-route-dust"] });
   }));
   await page.goto("/team");
   await page.waitForTimeout(1500);
@@ -112,7 +169,7 @@ test("A direct visit skips the overlay; names and roles always show; hover colou
   await expect.poll(look).toEqual(members.map(() => still));
 });
 
-test("Reduced motion fades between the pages without the grid", async ({ page }) => {
+test("Reduced motion fades between the pages without the dust", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?quality=low");
   await idle(page);
@@ -120,7 +177,7 @@ test("Reduced motion fades between the pages without the grid", async ({ page })
   await nav(page, "Team").click();
   await expect(page).toHaveURL(/\/team$/);
   await idle(page);
-  await expect(page.locator("canvas[data-route-grid]")).toHaveAttribute("data-route-grid", "idle");
+  await expect(page.locator("canvas[data-route-dust]")).toHaveAttribute("data-route-dust", "idle");
   await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
   await expect(page.locator("#faculty [data-photo]").first()).toHaveCSS("opacity", "1");
 });

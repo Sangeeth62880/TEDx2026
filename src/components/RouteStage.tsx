@@ -5,12 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { artwork, content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
-import { GridWave } from "@/lib/grid/wave";
 import { Corners } from "./global/Corners";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 
-const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "grid", "/ambassador": "dust" } as const;
-const variantFor = (path: string): "dust" | "lock" | "grid" | undefined => routeVariants[path as keyof typeof routeVariants];
+const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "dust", "/ambassador": "dust" } as const;
+const variantFor = (path: string): "dust" | "lock" | undefined => routeVariants[path as keyof typeof routeVariants];
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { refreshRouteScroll, connectGlobalMotion, lockScroll, nextFrame, resetRouteScroll } from "@/lib/scroll";
 
@@ -57,8 +56,6 @@ type Trip = {
   covered: boolean;
   revealing?: boolean;
   lock?: boolean;
-  /** Home and Team trade places through the baseline grid. Leaving Team runs it from the bottom right. */
-  grid?: { reversed: boolean };
   /** Back and Forward return to where the visitor left the page. */
   restore?: number;
   readyAt?: number;
@@ -81,8 +78,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
   const caption = useRef<HTMLSpanElement>(null);
   const lockOn = useRef<TicketLockOn | null>(null);
   const layer = useRef<HTMLCanvasElement>(null);
-  const sheet = useRef<HTMLCanvasElement>(null);
-  const wave = useRef<GridWave | null>(null);
   const saveScroll = useRef<(() => void) | undefined>(undefined);
   const director = useRef<RouteDustDirector | null>(null);
   const trip = useRef<Trip | null>(null);
@@ -94,7 +89,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
   useLayoutEffect(() => {
     const dust = new RouteDustDirector(layer.current!);
     director.current = dust;
-    const grid = wave.current = new GridWave(sheet.current!);
     const effect = new TicketLockOn(page.current!, overlay.current!, mask.current!, brackets.current!, caption.current!, dust);
     lockOn.current = effect;
     const disconnect = connectGlobalMotion();
@@ -108,8 +102,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       current?.release?.();
       lockOn.current = null;
       director.current = null;
-      wave.current = null;
-      grid.hide();
       dust.destroy();
       disconnect();
     };
@@ -122,16 +114,13 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     const destinationLock = variantFor(pathname) === "lock";
     const sourceLock = variantFor(mountedPath.current) === "lock";
     const lock = !reduced && (destinationLock || sourceLock);
-    const toGrid = variantFor(pathname) === "grid", fromGrid = variantFor(mountedPath.current) === "grid";
-    const grid = !reduced && !lock && (toGrid || fromGrid) ? { reversed: fromGrid } : undefined;
     if (!historyTravel) saveScroll.current?.();
     const current: Trip = {
       path: pathname, reduced, duration: reduced ? 100 : historyTravel ? 150 : 600,
-      covered: false, lock, grid, restore: historyTravel ? savedScroll(history.state) : undefined, unlock: lockScroll(), release: claimAnomaly(motionPriority.route, () => {}),
+      covered: false, lock, restore: historyTravel ? savedScroll(history.state) : undefined, unlock: lockScroll(), release: claimAnomaly(motionPriority.route, () => {}),
     };
     trip.current = current;
     document.documentElement.dataset.routeChanging = "";
-    if (grid) document.documentElement.dataset.routeWave = "";
     if (lock) document.documentElement.dataset.ticketLock = destinationLock ? "arrive" : "depart";
     window.dispatchEvent(new Event("route:leaving"));
     if (document.activeElement instanceof HTMLElement) {
@@ -217,8 +206,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       void transition.ready.catch(() => {});
       void transition.finished.then(finish, finish);
     } else {
-      const covered = grid && wave.current ? wave.current.play("cover", grid.reversed) : dust.play("cover", { x, y }, current.duration, reduced);
-      void covered.then(commitCovered);
+      void dust.play("cover", { x, y }, current.duration, reduced).then(commitCovered);
     }
   }
 
@@ -227,10 +215,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     clearTimeout(current.timeout);
     trip.current = null;
     current.cancel?.();
-    if (current.grid) wave.current?.hide();
     delete document.documentElement.dataset.routeChanging;
-    delete document.documentElement.dataset.routeClearing;
-    delete document.documentElement.dataset.routeWave;
     delete document.documentElement.dataset.ticketLock;
     delete document.documentElement.dataset.ticketFrame;
     delete document.documentElement.dataset.lockElapsed;
@@ -257,15 +242,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     current.revealing = true;
     clearTimeout(current.timeout);
     if (current.snapshotReady) { current.snapshotReady(); return; }
-    if (current.grid && wave.current) {
-      // The page answers again as soon as its cells start to clear.
-      document.documentElement.dataset.routeClearing = "";
-      if (page.current) page.current.inert = false;
-      current.unlock();
-      window.dispatchEvent(new Event("route:clearing"));
-      void wave.current.play("clear", current.grid.reversed).then(() => finishTrip(current, arrived));
-      return;
-    }
     const duration = current.duration === 600 ? 700 : current.duration;
     void director.current?.play("reveal", { x: innerWidth / 2, y: innerHeight / 2 }, duration, current.reduced)
       .then(() => finishTrip(current, arrived));
@@ -484,6 +460,5 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       </div>
     </div>
     <canvas ref={layer} data-route-dust="idle" aria-hidden="true" />
-    <canvas ref={sheet} data-route-grid="idle" aria-hidden="true" />
   </Navigation.Provider>;
 }

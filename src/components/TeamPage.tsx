@@ -23,10 +23,7 @@ const variables = {
 } as CSSProperties;
 
 /** False while a route transition still covers the page. */
-const uncovered = () => {
-  const { routeChanging, routeClearing } = document.documentElement.dataset;
-  return routeChanging === undefined || routeClearing !== undefined;
-};
+const uncovered = () => !document.documentElement.hasAttribute("data-route-changing");
 
 function Portrait({ photo, alt, focus, eager }: { photo: NonNullable<TeamMember["photo"]>; alt: string; focus: string; eager: boolean }) {
   const set = (format: string) => [480, 800].map(edge =>
@@ -75,24 +72,21 @@ function Group({ group, first }: { group: typeof teamGroups[number]; first: bool
         image.addEventListener("error", show, { signal: ready.signal });
       }
     }
-    let seen: IntersectionObserver | undefined;
-    const watch = () => {
-      seen = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        seen?.disconnect();
-        // The wave runs along the diagonals of whatever grid this breakpoint uses.
-        const across = getComputedStyle(list).gridTemplateColumns.split(" ").length;
-        [...list.children].forEach((tile, index) => {
-          (tile as HTMLElement).style.setProperty("--order", String(index % across + Math.floor(index / across)));
-        });
-        section.dataset.seen = "";
-      }, { threshold: tiles.threshold });
-      seen.observe(section);
-    };
-    if (uncovered()) watch();
-    else for (const event of ["route:clearing", "route:revealed"])
-      window.addEventListener(event, () => { if (!seen) watch(); }, { signal: ready.signal });
-    return () => { ready.abort(); seen?.disconnect(); };
+    const seen = new IntersectionObserver(entries => {
+      const entry = entries.at(-1)!, covered = !uncovered();
+      if (!entry.isIntersecting || (!covered && entry.intersectionRatio < tiles.threshold)) return;
+      seen.disconnect();
+      // Under the route dust the photos are simply in place, so the dust uncovers them instead of empty tiles.
+      if (covered) { section.dataset.seen = "covered"; return; }
+      // The wave runs along the diagonals of whatever grid this breakpoint uses.
+      const across = getComputedStyle(list).gridTemplateColumns.split(" ").length;
+      [...list.children].forEach((tile, index) => {
+        (tile as HTMLElement).style.setProperty("--order", String(index % across + Math.floor(index / across)));
+      });
+      section.dataset.seen = "";
+    }, { threshold: [0, tiles.threshold] });
+    seen.observe(section);
+    return () => { ready.abort(); seen.disconnect(); };
   }, [reduced]);
 
   return <section ref={root} id={group.id} tabIndex={-1} className={styles.group} aria-labelledby={`${group.id}-heading`} data-team-group>
@@ -175,11 +169,10 @@ export function TeamPage() {
       });
     };
     node.textContent = pad(0);
-    const events = ["route:clearing", "route:revealed"];
     if (uncovered()) start();
-    else events.forEach(event => window.addEventListener(event, start));
+    else window.addEventListener("route:revealed", start);
     return () => {
-      events.forEach(event => window.removeEventListener(event, start));
+      window.removeEventListener("route:revealed", start);
       tween?.kill();
       node.textContent = total;
     };

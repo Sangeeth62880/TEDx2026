@@ -4,6 +4,8 @@ export const countdownSection = {
   eventStart: "2027-01-10T09:00:00+05:30",
   eventEnd: "2027-01-10T18:00:00+05:30",
   labels: { days: "DAYS", hours: "HOURS", minutes: "MINUTES", seconds: "SECONDS" },
+  /** Numbered like the other section labels: "04 - UNTIL ANOMALY". */
+  index: "04",
   copy: {
     eyebrow: "UNTIL ANOMALY",
     /** The part before the first " · " is the line shown without JavaScript. */
@@ -14,7 +16,6 @@ export const countdownSection = {
   flags: {
     /** Development builds only: `?countdownNow=2027-01-10T08:59:50+05:30` starts the clock at that instant. */
     SIMULATED_NOW: true,
-    CURSOR: true,
   },
   /** Cells around and between the 5 × 7 digits. `stacked` (below 768px) puts DD HH over MM SS. */
   grid: {
@@ -23,6 +24,11 @@ export const countdownSection = {
     wide: { marginX: 4, marginY: 4, mask: 13 },
     stacked: { marginX: 2, marginY: 3, rowGap: 2, mask: 17 },
   },
+  /**
+   * Legibility. Digit marks are far heavier than the field: arm length and stroke as shares of a cell. The "+" marks
+   * around the digits drop to `fieldOpacity`.
+   */
+  digit: { size: 1.16, stroke: .27, fieldOpacity: .13 },
   /** One cell turning between "+" and "×". Cells changed by a tick start 10ms later per row. */
   flip: { ms: 180, rowStaggerMs: 10 },
   /** Digits giving way to the red X, or back: the whole diagonal wave. */
@@ -34,12 +40,25 @@ export const countdownSection = {
   intro: {
     joinAt: .5,
     clearBy: .15,
-    /** Idle rotation and cursor ease in over this distance after joining, so no mark jumps. */
+    /** Idle rotation eases in over this distance after joining, so no mark jumps. */
     settle: .2,
     wave: { from: .36, to: .08, staggerMs: 20 },
     text: { from: .2, to: 0, shiftPx: 8, duration: .3, stagger: .06 },
   },
-  /** The section bottom's distance from the top of the viewport. Baseline rows go first, bottom to top, digits last. */
-  outro: { from: .92, to: .52, baselineBy: .65, digitsFrom: .6 },
+  /**
+   * The section bottom's distance from the top of the viewport, in viewport heights. The digits and text unwind the way
+   * they came, then the rows drop, lowest first, onto the rule that opens the next section. `held` applies where the
+   * section sticks for `holdVh`; `flow` is for phones.
+   */
+  holdVh: 70,
+  outro: {
+    held: { unwind: { from: 1.42, to: 1.12 }, fall: { from: 1.16, to: .62 } },
+    flow: { unwind: { from: .92, to: .7 }, fall: { from: .74, to: .35 } },
+    /** Share of the fall by which the top row trails the bottom row, and the share of its drop a row spends fading out. */
+    rowLag: .5,
+    fade: .3,
+  },
+  /** The next section rises out of that rule. Positions are its top (or a card's) in viewport heights. */
+  arrival: { rule: { from: 1, to: .8 }, head: { from: .9, to: .6 }, card: { from: .98, to: .7, shiftPx: 32, columnLag: .04 } },
   maxDpr: 2,
 } as const;

@@ -149,7 +149,7 @@
   .frame figcaption { display: grid; gap: .35rem; padding-block-start: .75rem; }
 }
 
-.archive { border-block-start: 2px solid var(--hair); padding-block: clamp(2.5rem, 5vw, 5.25rem); }
+.archive { border-block-start: 2px solid rgb(237 236 231 / calc(.12 * var(--rule, 1))); padding-block: clamp(2.5rem, 5vw, 5.25rem); }
 .archive:focus-visible { outline: 0; border-block-start-color: var(--red); }
 @media (forced-colors: active) {
   .archive:focus-visible { border-block-start-color: Highlight; }
@@ -161,7 +161,8 @@
   gap: 1.5rem;
   padding-block-end: clamp(1.2rem, 3vw, 2.5rem);
 }
-.archiveTitle { font-size: clamp(2.1rem, 6vw, 6.5rem); }
+.archiveTitle { font-size: clamp(2.1rem, 6vw, 6.5rem); overflow: clip; padding-block: .06em .18em; margin-block: -.06em -.18em; }
+.archiveTitle > span { display: inline-block; }
 .edition { display: grid; gap: .35rem; text-align: right; color: var(--muted); }
 .edition strong { color: var(--ink); font-weight: 600; }
 .edition strong::before { content: ""; display: inline-block; width: .9rem; height: 1px; vertical-align: middle; margin-inline-end: .5rem; background: var(--red); }

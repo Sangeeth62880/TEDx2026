@@ -382,3 +382,9 @@ The Speakers outro no longer clears as a red wave. Its lattice eases onto the co
 Ticks set cell states and scroll only scales them, so the two never fight. The flips are the clock itself, not an ambient anomaly, so they do not claim the shared anomaly lock.
 The shared marks moved to `src/lib/grid/` (About renders byte-identical), and the unused `eventInterlude.ts` countdown is deleted.
 Evidence: `docs/critiques/countdown/{before,after}`, `scripts/countdown.spec.ts`.
+
+### Countdown: bolder digits, no hover, and a collapse into Past Speakers
+
+By the owner's feedback the digits were too thin to read. Their "×" marks now fill most of a cell, the "+" marks around them drop to 13% opacity, and the unit labels are larger and off-white. The grid no longer reacts to the cursor; do not bring that back.
+The section sticks for 70vh from 48rem up. The digits and text unwind, then the grid rows drop onto the rule that opens Past Speakers, whose heading and cards rise with the scroll. This replaces the plain fade. Phones run the same beats without the hold, and reduced motion has none of it.
+The label is numbered like the other sections: "04 - UNTIL ANOMALY". Past Speakers is now a client component with eight scrubbed ScrollTriggers, so the home total goes from 6 to 14 and stays there across route trips. Evidence: `docs/critiques/countdown/outro`.

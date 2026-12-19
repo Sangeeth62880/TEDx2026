@@ -1,18 +1,16 @@
 import gsap from "gsap";
 import { ANOMALY_X, xMask } from "@/lib/anomalyX";
 import { clampUnit } from "@/lib/baseline";
-import { baselineRotation, blitGlyph, cursorDecay, cursorPull, glyphSet } from "@/lib/grid/glyphs";
+import { baselineRotation, blitGlyph, glyphSet, glyphSprite } from "@/lib/grid/glyphs";
 import { DIGIT_COLS, DIGIT_ROWS, digitFont, digitLayout, type DigitLayout } from "@/lib/grid/digits";
 import { gridLanding } from "@/lib/grid/landing";
-import { hasFinePointer } from "@/lib/motion";
-import { observer } from "@/lib/observer";
 import { countdownSection as config } from "@/data/countdown";
 import type { Phase, Reading } from "./clock";
 
-const { baseline, anomaly, cursor } = ANOMALY_X;
-const { flip, intro, outro } = config;
+const { baseline } = ANOMALY_X;
+const { flip, intro, outro, digit } = config;
 const smooth = (t: number) => { const x = clampUnit(t); return x * x * (3 - 2 * x); };
-const out = gsap.parseEase("power2.out");
+const out = gsap.parseEase("power2.out"), drop = gsap.parseEase("power2.inOut");
 export const STACKED_MEDIA = "(max-width: 47.99rem)";
 
 /**
@@ -26,34 +24,33 @@ export class CountdownField {
   private layout!: DigitLayout;
   private dayDigits = 0;
   private xCells = new Uint8Array(0);
-  /** Flat per-cell state: target, flip amount now, flip amount when it started, start time, cursor turn, wave delay. */
+  /** Flat per-cell state: target, flip amount now, flip amount when it started, start time, wave delay. */
   private on = new Uint8Array(0);
   private mix = new Float32Array(0);
   private from = new Float32Array(0);
   private startAt = new Float64Array(0);
-  private hover = new Float32Array(0);
   private order = new Uint8Array(0);
+  /** 1 for the cells around the digits, where the field steps back. */
+  private quiet = new Uint8Array(0);
   private lastOrder = 1;
   private shown: number[] = [];
   private readonly next: number[] = [];
   private phase: Phase | undefined;
   private sprites?: ReturnType<typeof glyphSet>;
+  private bold?: HTMLCanvasElement;
   private spriteKey = "";
   private width = 0;
+  private floor = 0;
   private cell = 1;
   private dpr = 1;
   private box = { left: 0, top: 0 };
-  private pointer = { x: -1e4, y: -1e4 };
-  private lastTime = 0;
   private running = false;
-  private readonly fine: boolean;
   /** Set by the section from its scroll windows. */
   wave = 1;
-  leave = 0;
+  fall = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly beforeDraw: () => void) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly stuck: () => number, private readonly beforeDraw: () => void) {
     this.ctx = canvas.getContext("2d")!;
-    this.fine = config.flags.CURSOR && !reduced && hasFinePointer();
     this.arrange(2);
   }
 
@@ -66,12 +63,13 @@ export class CountdownField {
     this.mix = new Float32Array(total);
     this.from = new Float32Array(total);
     this.startAt = new Float64Array(total);
-    this.hover = new Float32Array(total);
     this.order = new Uint8Array(total);
+    this.quiet = new Uint8Array(total);
     this.lastOrder = 1;
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
       this.order[i] = Math.max(0, col - marginX) + Math.max(0, row - marginY);
+      this.quiet[i] = Number(col >= marginX - 1 && col <= cols - marginX && row >= marginY - 1 && row <= rows - marginY);
       if (col < cols - marginX && row < rows - marginY) this.lastOrder = Math.max(this.lastOrder, this.order[i]);
     }
     this.shown = layout.digits.map(() => -1);
@@ -79,7 +77,7 @@ export class CountdownField {
     this.canvas.dataset.grid = `${cols}x${rows}`;
   }
 
-  /** Call from a ResizeObserver with the canvas's CSS width. */
+  /** Call from a ResizeObserver with the field's CSS width. */
   resize(width: number, reading: Reading) {
     if (width < 1) return;
     this.width = width;
@@ -92,20 +90,25 @@ export class CountdownField {
   /** Backing store, sprites and document position. Never called per frame. */
   measure() {
     if (!this.width) return;
-    const { cols, rows } = this.layout;
+    const { cols, rows } = this.layout, frame = this.canvas.parentElement!, view = frame.parentElement!;
     const dpr = this.dpr = Math.min(config.maxDpr, devicePixelRatio || 1);
     this.cell = this.width / cols;
-    const width = Math.round(this.width * dpr), height = Math.round(this.cell * rows * dpr);
+    const width = Math.round(this.width * dpr), box = frame.getBoundingClientRect();
+    // The canvas reaches down to the section's end, so the rows can drop onto the rule below it.
+    this.floor = Math.max(this.cell * rows, view.getBoundingClientRect().bottom - box.top);
+    const height = Math.round(this.floor * dpr);
+    this.canvas.style.height = `${this.floor}px`;
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
     const key = `${this.cell}/${dpr}`;
     if (key !== this.spriteKey) {
       const styles = getComputedStyle(this.canvas);
-      this.sprites = glyphSet(styles.getPropertyValue("--ink").trim(), styles.getPropertyValue("--red").trim(), dpr, this.cell);
+      const red = styles.getPropertyValue("--red").trim();
+      this.sprites = glyphSet(styles.getPropertyValue("--ink").trim(), red, dpr, this.cell);
+      this.bold = glyphSprite(red, dpr, true, this.cell * digit.size, this.cell * digit.stroke);
       this.spriteKey = key;
     }
-    const box = this.canvas.getBoundingClientRect();
     this.box.left = box.left;
-    this.box.top = box.top + scrollY;
+    this.box.top = box.top + scrollY - this.stuck();
     gridLanding.field = { left: this.box.left, top: this.box.top, cell: this.cell, cols, rows };
   }
 
@@ -153,7 +156,6 @@ export class CountdownField {
     if (running === this.running || this.reduced) return;
     this.running = running;
     if (running) {
-      this.lastTime = performance.now();
       gsap.ticker.add(this.draw);
     } else {
       gsap.ticker.remove(this.draw);
@@ -164,11 +166,9 @@ export class CountdownField {
 
   draw = () => {
     this.beforeDraw();
-    const { ctx, sprites, dpr, cell, canvas } = this;
-    if (!sprites) return;
+    const { ctx, sprites, bold, dpr, cell, canvas, floor } = this;
+    if (!sprites || !bold) return;
     const now = performance.now(), y = scrollY, motion = !this.reduced;
-    const dt = Math.min(64, Math.max(0, now - this.lastTime));
-    this.lastTime = now;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const { joinY } = gridLanding;
@@ -176,38 +176,29 @@ export class CountdownField {
     if (joinY !== undefined && y < joinY) return;
     const sway = joinY === undefined ? 1 : clampUnit((y - joinY) / (intro.settle * innerHeight));
 
-    const raw = observer.getPointer();
-    const observing = this.fine && raw.active && raw.type !== "touch" && !this.stacked.matches;
-    if (observing) {
-      this.pointer.x += (raw.x - this.box.left - this.pointer.x) * cursor.lerp;
-      this.pointer.y += (raw.y - this.box.top + y - this.pointer.y) * cursor.lerp;
-    }
-    const decay = cursorDecay(dt), t = now * baseline.noiseStep, half = sprites.size / 2;
+    const t = now * baseline.noiseStep, half = sprites.size / 2, boldHalf = (cell * digit.size + 4) / 2, boldFrom = (sprites.size - 4) / (cell * digit.size);
     const { cols, rows } = this.layout, total = cols * rows;
     const { staggerMs } = intro.wave, waveTime = this.wave * (this.lastOrder * staggerMs + flip.ms);
-    const digitAlpha = 1 - smooth((this.leave - outro.digitsFrom) / (1 - outro.digitsFrom));
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
-      const x = (col + .5) * cell, cy = (row + .5) * cell;
+      const x = (col + .5) * cell, home = (row + .5) * cell;
+      const dropped = this.fall ? clampUnit((this.fall - outro.rowLag * (rows - 1 - row) / (rows - 1)) / (1 - outro.rowLag)) : 0;
+      if (dropped >= 1) continue;
+      const cy = home + (floor - home) * drop(dropped);
       const on = this.on[i];
       if (this.mix[i] !== on) {
         const passed = clampUnit((now - this.startAt[i]) / flip.ms);
         this.mix[i] = passed >= 1 ? on : this.from[i] + (on - this.from[i]) * out(passed);
       }
-      // Digit cells ignore the cursor, so the time always reads.
-      const pull = observing && !on ? cursorPull(Math.hypot(x - this.pointer.x, cy - this.pointer.y)) * sway : 0;
-      const hover = this.hover[i] = Math.max(pull, this.hover[i] * decay);
-      const k = this.mix[i] * (this.wave >= 1 ? 1 : out(clampUnit((waveTime - this.order[i] * staggerMs) / flip.ms)));
-      const turn = Math.max(k, hover);
-      const rise = this.leave ? 1 - smooth((this.leave / outro.baselineBy - .6 * (rows - 1 - row) / (rows - 1)) / .4) : 1;
-      const rest = (baseline.opacity + (.8 - baseline.opacity) * hover) * rise;
-      const alpha = rest + (digitAlpha - rest) * k;
-      if (alpha <= .002) continue;
-      if (k >= 1) { blitGlyph(ctx, sprites.cross, x, cy, 0, anomaly.scale, alpha, half, dpr); continue; }
-      const rotation = baselineRotation(col, row, t, turn, motion, sway * (1 - k));
-      const scale = 1 + (anomaly.scale - 1) * k;
-      if (turn < .99) blitGlyph(ctx, sprites.plus, x, cy, rotation, scale, alpha * (1 - turn), half, dpr);
-      if (turn > .01) blitGlyph(ctx, sprites.plusRed, x, cy, rotation, scale, alpha * turn, half, dpr);
+      const shown = this.wave >= 1 ? 1 : out(clampUnit((waveTime - this.order[i] * staggerMs) / flip.ms));
+      const k = this.mix[i] * shown, quiet = this.quiet[i] * shown;
+      const fade = 1 - smooth((dropped - 1 + outro.fade) / outro.fade);
+      const field = baseline.opacity + (digit.fieldOpacity - baseline.opacity) * quiet;
+      const alpha = field * (1 - k) * fade;
+      const rotation = baselineRotation(col, row, t, k, motion, sway * (1 - k));
+      if (alpha > .002) blitGlyph(ctx, sprites.plus, x, cy, rotation, 1, alpha, half, dpr);
+      // The heavy mark grows out of the "+" as it turns.
+      if (k > .002) blitGlyph(ctx, bold, x, cy, (k - 1) * Math.PI / 4, boldFrom + (1 - boldFrom) * k, k * fade, boldHalf, dpr);
     }
     ctx.globalAlpha = 1;
   };

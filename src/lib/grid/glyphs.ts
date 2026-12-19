@@ -14,8 +14,7 @@ function noise(x: number, y: number) {
 }
 
 /** A "+" (or "×") mark drawn once per colour and density. */
-export function glyphSprite(color: string, dpr: number, rotate: boolean, size: number) {
-  const { stroke } = ANOMALY_X.glyph;
+export function glyphSprite(color: string, dpr: number, rotate: boolean, size: number, stroke: number = ANOMALY_X.glyph.stroke) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = Math.ceil((size + 4) * dpr);
   const ctx = canvas.getContext("2d")!;

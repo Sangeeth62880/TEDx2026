@@ -31,7 +31,7 @@ for (const [phase, now, heading, buttons] of [
   await page.goto("/");
   const section = page.locator("#countdown");
   await expect(section).toHaveAttribute("data-phase", phase);
-  await expect(section.locator("h2")).toHaveText(heading);
+  await expect(section.locator("h2")).toHaveText(`${config.index} - ${heading}`);
   await expect(section.locator('a[href="/tickets"]')).toHaveCount(buttons);
   await expect(section.getByRole("timer", { includeHidden: true })).toHaveText(phase === "before" ? /^1 day, \d+ hours?, \d+ minutes?$/ : heading);
   expect(errors).toEqual([]);

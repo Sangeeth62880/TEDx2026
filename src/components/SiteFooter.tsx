@@ -3,8 +3,8 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { artwork, content, siteCopy, tba } from "@/content/content";
-import { siteFooter } from "@/data/footer";
+import { artwork, content, siteCopy } from "@/content/content";
+import { siteFooter } from "@/config/footer";
 import { useReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { FooterWordmark } from "./FooterWordmark";
@@ -13,14 +13,19 @@ import { PrimaryButton } from "./global/PrimaryButton";
 import { RouteLink } from "./RouteStage";
 import styles from "./site-footer.module.css";
 
-const { copy, enter, links, wordmark } = siteFooter;
-const socials = siteFooter.socials.filter(link => link.url.startsWith("https://"));
+const { contacts, copy, email, enter, event, links, wordmark } = siteFooter;
+// Widened, so an empty value still type-checks as a string.
+const venue: Record<keyof typeof siteFooter.venue, string> = siteFooter.venue;
+const socials = (Object.entries(siteFooter.socials) as [keyof typeof siteFooter.socials, string][]).filter(([, url]) => url);
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return <a className={styles.external} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${children} (${copy.newTab})`} data-cursor="link">{children} <span aria-hidden="true">↗</span></a>;
+}
 
 export function SiteFooter({ home = false, tickets = false, team = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
   const footer = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
-  const { contact, event } = content;
 
   useEffect(() => {
     const root = footer.current!;
@@ -63,33 +68,59 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
     scrollToSection(start, { duration: siteFooter.backToTopS, easing: navigationEase, toTop: true });
   }
 
-  return <footer id="footer" ref={footer} className={styles.footer} data-home={home || undefined} data-reduced={reduced || undefined}
+  return <footer id="footer" ref={footer} className={styles.footer} data-reduced={reduced || undefined}
     data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
     <i className={styles.hair} data-footer-hair aria-hidden="true" />
-    <div className={styles.columns}>
-      <div data-footer-column>
+    <div className={styles.details}>
+      <section className={styles.contact} aria-labelledby="footer-contact" data-footer-column>
+        <h2 id="footer-contact" className={`display ${styles.heading}`}>{copy.contactHeading}</h2>
+        <address>
+          <ul role="list" className={styles.people}>{contacts.map((person, index) => <li key={index}>
+            <p className={`display ${styles.name}`}>{person.name}</p>
+            <p className={styles.muted}>{person.role}</p>
+            <i className={styles.rule} aria-hidden="true" />
+            <a className={styles.phone} href={`tel:${person.phone.replace(/\s/g, "")}`} data-cursor="link">{person.phone}</a>
+          </li>)}</ul>
+          <p className={styles.muted}>{copy.write}</p>
+          <a href={`mailto:${email}`} data-cursor="link">{email}</a>
+        </address>
+      </section>
+      <section className={styles.venue} aria-labelledby="footer-venue">
+        <div data-footer-column>
+          <h2 id="footer-venue" className={`display ${styles.heading}`}>{copy.venueHeading}</h2>
+          <p className={styles.date}>{[event.dateLabel, event.timeLabel].filter(Boolean).join(" · ")}</p>
+          <address>
+            <p className={`display ${styles.name}`}>{venue.name}</p>
+            <p className={styles.muted}>{venue.address}</p>
+            <div className={styles.parking}>
+              <p className={styles.muted}>{venue.note}</p>
+              {venue.mapsUrl && <ExternalLink href={venue.mapsUrl}>{copy.maps}</ExternalLink>}
+            </div>
+          </address>
+        </div>
+        {/* The cursor locks onto the frame, because the embed swallows the pointer. */}
+        {venue.mapEmbedUrl && <div className={styles.map} data-cursor="link" data-footer-column>
+          <iframe src={venue.mapEmbedUrl} title={copy.map} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+        </div>}
+      </section>
+    </div>
+    <div className={styles.site} data-footer-column>
+      <div className={styles.brand}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.logo} src={artwork.footerWordmark} alt={artwork.logo.alt} width={artwork.logo.width} height={artwork.logo.height} loading="lazy" />
-        <p className={styles.licence}>{siteCopy.licence}</p>
+        <p className={styles.muted}>{siteCopy.licence}</p>
       </div>
-      <nav data-footer-column aria-label={copy.navigation}>
+      <nav aria-label={copy.navigation}>
         <ul role="list">{links.map(key => <li key={key}>
           <RouteLink href={key === "team" || key === "merch" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
         </li>)}</ul>
       </nav>
-      <div data-footer-column>
-        <p>{tba(event.date)}</p>
-        <address>
-          <p className={styles.address}>{copy.address}</p>
-          <a href={`mailto:${contact.email}`} data-cursor="link">{contact.email}</a>
-          <ul role="list" className={styles.socials}>{socials.map(link => <li key={link.label}>
-            <a href={link.url} target="_blank" rel="noopener" data-cursor="link">{link.label}</a>
-          </li>)}</ul>
-        </address>
-        {!tickets && <div className={styles.tickets}><PrimaryButton href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton></div>}
+      <div className={styles.follow}>
+        <ul role="list">{socials.map(([key, url]) => <li key={key}><ExternalLink href={url}>{copy.socials[key]}</ExternalLink></li>)}</ul>
+        {!tickets && <PrimaryButton href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton>}
       </div>
     </div>
-    <FooterWordmark title={event.title} />
+    <FooterWordmark title={content.event.title} />
     <div className={styles.base}>
       <p>{copy.copyright}</p>
       <a href={`#${top}`} onClick={back} data-cursor="link">{siteCopy.backToTop} <span aria-hidden="true">↑</span></a>

@@ -31,6 +31,8 @@ export function SiteHeader({ merch = false, tickets = false, team = false }: { m
 
     const titleBox = title && documentBox(title);
     const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section === document.querySelector("#journey") && section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section) }));
+    const footer = route === "team" && document.getElementById("footer");
+    const footerBox = footer && documentBox(footer);
     let mastHeight = mast.offsetHeight;
     function update() {
       const y = Math.max(0, window.scrollY);
@@ -46,8 +48,8 @@ export function SiteHeader({ merch = false, tickets = false, team = false }: { m
         if (Math.abs(y - turningPoint) >= 12) visible = up;
         lastY = y;
       }
-      // The Team page keeps its department index docked under the header.
-      if (nearTop || route === "team") visible = true;
+      // The Team page keeps its department index docked under the header, until the full-screen footer needs the room.
+      if (nearTop || (footerBox && footerBox.read(y).top > mastHeight)) visible = true;
       mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
       const section = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
@@ -59,6 +61,7 @@ export function SiteHeader({ merch = false, tickets = false, team = false }: { m
     }
     function measure() {
       titleBox?.measure();
+      if (footerBox) footerBox.measure();
       mastHeight = mast.offsetHeight;
       sectionBoxes.forEach(section => section.box.measure());
       update();

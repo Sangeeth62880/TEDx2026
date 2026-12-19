@@ -409,3 +409,11 @@ Speakers is now a spotlight: a header row (title and number index on one hairlin
 Text, "×" and red segment start with the portrait change; the portrait effect, the 50vh pin, the snap and the outro are unchanged. Incoming lines start .28s in (`profile.delay` in `src/data/speakers.ts`), so the two texts barely overlap and the portrait already shows through its grid while the text is thin.
 Every profile is laid out in one shared cell, so a change never moves the page. A name that would need a third line shrinks on its own. Bios over 60 words warn in the development console.
 The band across the portrait is `SPEAKER_SCAN_BAND` (grey on unannounced subjects) and the "+" is the site cursor; both stay. Tabbing to a number no longer jumps to that speaker, otherwise the active speaker's links could not be reached by keyboard.
+
+## Footer: contact and venue
+By the owner's brief the footer carries last year's kinds of information again: contact people, venue, parking, map and text social links. This supersedes the part of the ANOMALY footer entry that dropped phone numbers, venue, Facebook and X. The wordmark, licence, links, TICKETS and the entrance stay; the new blocks join the same stagger (contact, venue, map, site row).
+Everything is in `src/config/footer.ts` (moved from `src/data`). Names, phones, venue and map URLs are the owner's literal placeholders, not `TBA`. Open in Maps and the map stay hidden until their URLs are set, and last year's people are not reused.
+Every page now gets the full-screen footer, not only home. Row A takes the spare height, so the site row always rests on the word, which is capped at 22vh. The parking note shares its line with Open in Maps so that a 16:9 map fits 1920×1080.
+On Team the header stays pinned only until the footer reaches it, then retracts as on the other pages; otherwise it would cover the footer's headings.
+The map embed swallows pointer events, so the cursor brackets lock onto its frame instead of freezing at the edge.
+Evidence: `docs/critiques/footer-contact/{before,after}` (`*-test-map` uses last year's embed, for testing only), `scripts/past-speakers.spec.ts` on the production build.

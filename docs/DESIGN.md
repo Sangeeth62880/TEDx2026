@@ -443,3 +443,7 @@ Checked on the production build at 1440: Tickets and Merch match the branch pixe
 The Tickets page and its pass show the date and venue from `content.ts`, not from the registration backend, which still holds test values (25 Dec 2026, Open Air Auditorium). The venue reads TBA until `content.event.venue` is set.
 The price still comes from the backend, because it is the amount the UPI quote charges and `content.ts` has none. The pass label is "Date", since no time is announced.
 Evidence: `scripts/tickets.spec.ts` at 1440 and 390 on the production build.
+
+## Tickets: heading clears the navbar
+`/tickets` was the only route whose top padding left out `--masthead-height`, so the fixed header covered the status row and touched the title. It now adds it, like Merch, Team and Ambassador.
+The title is pulled left by .037em to cancel the T's side bearing, so its edge lines up with the hairlines below.

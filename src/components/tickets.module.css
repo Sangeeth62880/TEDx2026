@@ -98,7 +98,7 @@
   position: relative;
   z-index: 2;
   margin-inline: var(--gutter);
-  padding-top: clamp(1.5rem, 4vh, 3.5rem);
+  padding-top: calc(var(--masthead-height) + clamp(1.5rem, 4vh, 3.5rem));
 }
 
 .section {
@@ -140,6 +140,8 @@
 
 .title {
   font-size: clamp(3.3rem, 11.5vw, 11rem);
+  /* Cancels the T's side bearing, so its edge sits on the gutter. */
+  margin-inline-start: -.037em;
   margin-bottom: clamp(1.25rem, 3vh, 2.5rem);
 }
 

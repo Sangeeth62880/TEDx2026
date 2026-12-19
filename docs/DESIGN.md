@@ -568,3 +568,7 @@ The owner supplied the design sections missing from the first pass. Cards sit 3,
 A slug that is not on sale sends the visitor back with a one-line reason, read once and taken out of the address. The summary is one bar: name, price, CHANGE. The pass keeps its original rows and gains TYPE, with "ADMITS N" for more than one. Whole rupees show without decimals.
 Nothing reacts to the pointer except the button, which keeps the shared TICKETS hover. The student ID accepts a PDF. The backend stays untouched, so its parts of the brief are in `docs/tickets-backend-handoff.md`.
 Evidence: `scripts/tickets.spec.ts`, `docs/critiques/ticket-types/{after,states}`.
+
+## Tickets: placeholders held at coming soon
+By the owner's decision, Early Bird, Student and General are set to `coming_soon` by hand in `src/config/tickets.ts` until their names and prices are real. Their pages redirect to the cards, so the form cannot be reached on the site.
+The tests that need a type on sale skip while there is none.

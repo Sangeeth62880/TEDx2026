@@ -38,6 +38,7 @@ export const ENABLE_EXTENDED_FIELDS: boolean = false;
 export const SHOW_CLOSED_TICKETS: boolean = false;
 
 // PLACEHOLDERS: names, prices, descriptions and student ID rules are not confirmed by the organisers.
+// Held at "coming_soon" so nobody can buy one. Set "open" once the details are real.
 const placeholder = "Placeholder. Details to be confirmed.";
 
 export const ticketTypes: TicketType[] = [
@@ -48,7 +49,7 @@ export const ticketTypes: TicketType[] = [
     description: placeholder,
     price: 1,
     attendeesPerTicket: 1,
-    status: "open",
+    status: "coming_soon",
     requiresStudentId: false,
     sortOrder: 1,
   },
@@ -59,7 +60,7 @@ export const ticketTypes: TicketType[] = [
     description: placeholder,
     price: 1,
     attendeesPerTicket: 1,
-    status: "open",
+    status: "coming_soon",
     requiresStudentId: true,
     sortOrder: 2,
   },
@@ -70,7 +71,7 @@ export const ticketTypes: TicketType[] = [
     description: placeholder,
     price: 1,
     attendeesPerTicket: 1,
-    status: "open",
+    status: "coming_soon",
     requiresStudentId: false,
     sortOrder: 3,
   },

@@ -53,27 +53,26 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
 }
 
 /**
- * Pairs every target with a source so that paths run side by side instead of crossing: both sets are cut into the
- * same number of equal rows from top to bottom, and each row is matched from left to right.
- * `loosen` blurs both rankings, so neighbours mingle instead of moving as one sheet.
+ * Pairs every target with a source: the logo's right end builds the top of the figure and its left end the bottom.
+ * Both sets are cut into the same number of equal slices, the logo from right to left and the figure from top to
+ * bottom. Within a slice, the logo's points from top to bottom go to the figure's from left to right.
+ * `loosen` blurs both orders, so neighbours mingle instead of moving as one sheet.
  * Returns the source index for each target index.
  */
-export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .12) {
-  const count = target.length / 3, rows = Math.max(1, Math.round(Math.sqrt(count)));
-  const ranked = (shape: Float32Array) => {
-    const points = shape.slice();
-    for (let i = 0; i < count; i++) {
-      points[3 * i] += (random() - .5) * loosen;
-      points[3 * i + 1] += (random() - .5) * loosen;
-    }
-    const order = Uint32Array.from({ length: count }, (_, i) => i).sort((a, b) => points[3 * a + 1] - points[3 * b + 1]);
-    for (let row = 0; row < rows; row++) {
-      order.subarray(Math.floor(row * count / rows), Math.floor((row + 1) * count / rows))
-        .sort((a, b) => points[3 * a] - points[3 * b]);
+export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .08) {
+  const count = target.length / 3, slices = Math.max(1, Math.round(Math.sqrt(count)));
+  const ranked = (shape: Float32Array, along: 0 | 1, direction: 1 | -1) => {
+    const points = shape.slice(), across = 1 - along;
+    for (let i = 0; i < points.length; i++) points[i] += (random() - .5) * loosen;
+    const order = Uint32Array.from({ length: count }, (_, i) => i)
+      .sort((a, b) => direction * (points[3 * a + along] - points[3 * b + along]));
+    for (let slice = 0; slice < slices; slice++) {
+      order.subarray(Math.floor(slice * count / slices), Math.floor((slice + 1) * count / slices))
+        .sort((a, b) => points[3 * a + across] - points[3 * b + across]);
     }
     return order;
   };
-  const from = ranked(source), to = ranked(target), pairs = new Uint32Array(count);
+  const from = ranked(source, 0, -1), to = ranked(target, 1, 1), pairs = new Uint32Array(count);
   for (let i = 0; i < count; i++) pairs[to[i]] = from[i];
   return pairs;
 }

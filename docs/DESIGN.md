@@ -513,3 +513,7 @@ The owner wanted the entrance to mirror the hero's exit into About, not the whol
 The line starts at the crown (`crown`, measured as 3.6% of the plane at 1440 and 390). The loader runs 6.16 s. Timing: `src/gl/formation.ts`.
 `loader-r2.spec.ts` now compares the hair, neck and shoulders with the still reference, with the same limits. The face's streaks run live for longer before the hand-off, so they no longer match a still.
 The logo empties from top to bottom too. It first seemed to vanish from right to left, because dust from its left end flies furthest and cleared last. That end now leaves up to .22 s earlier (`lead`) and lands with the rest of its row, and the pairing is tighter (`loosen` .12), so the wipe has a clear edge. The loader runs 6.28 s.
+
+### Loader outro: the logo leaves from right to left
+By the owner's decision the logo empties from right to left, the end nearest the figure first. This replaces the top-to-bottom wipe above. `pairPoints` now gives the logo's right end to the crown and its left end to the shoulders, so the figure still builds from the head down.
+The wipe (`wipe`, .95 s) and the build (`sweep`, 1.1 s) each move at a steady speed, so the bold TEDx does not hold the wipe up. `lead` is gone. The loader runs 6.11 s.

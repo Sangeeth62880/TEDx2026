@@ -17,6 +17,11 @@ function unavailable(item: MerchItem) {
   return /^(?:out[\s-]+of[\s-]+stock|sold[\s-]*out|unavailable)$/i.test(item.availability.trim());
 }
 
+function sizeRange(sizes: string[]) {
+  if (!sizes.length) return TODO;
+  return sizes.length > 1 ? `${sizes[0]} — ${sizes[sizes.length - 1]}` : sizes[0];
+}
+
 function Specimen({ item, index, open }: { item: MerchItem; index: number; open: (event: MouseEvent<HTMLButtonElement>) => void }) {
   const [alternate, setAlternate] = useState(false);
   const [primary, secondary] = item.images;
@@ -27,7 +32,9 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
     <button type="button" className={styles.specimen} data-cursor="media" data-cursor-label={siteCopy.view}
       onPointerEnter={event => { if (event.pointerType !== "touch" && secondary) setAlternate(true); }}
       onPointerLeave={() => setAlternate(false)} onClick={open}>
-      <span className={styles.index}>{indexLabel(index)}</span>
+      <span className={styles.specimenHead}>
+        <span className={styles.index}>{indexLabel(index)}</span>
+      </span>
       <div className={styles.media}>
         <DustImage photo={primary} fit="contain" className={styles.image} imageProps={{ sizes, alt: "" }} />
         {secondary && <div className={styles.alternate} data-alternate={alternate}>
@@ -35,10 +42,17 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
             imageProps={{ sizes, alt: "", loading: "eager" }} />
         </div>}
       </div>
-      <span className={styles.caption}>
-        <span>{tba(item.name)}</span>
-        <span className={styles.price}>{out ? <s>{tba(item.price)}</s> : tba(item.price)}</span>
-        {out && <span className={styles.unavailable}>{siteCopy.merchUnavailable}</span>}
+      <span className={styles.specimenFoot}>
+        <span className={styles.caption}>
+          <span>{tba(item.name)}</span>
+          <span className={styles.price}>{out ? <s>{tba(item.price)}</s> : tba(item.price)}</span>
+        </span>
+        <span className={styles.specimenMeta}>
+          <span>{sizeRange(item.sizes)}</span>
+          <span className={out ? styles.unavailable : undefined}>
+            {out ? siteCopy.merchUnavailable : siteCopy.merchBuy}
+          </span>
+        </span>
       </span>
     </button>
   </li>;
@@ -137,16 +151,20 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
       </div>
       <div className={styles.detailBody}>
         <div className={styles.detailInfo}>
-          <h2 className="display" id="product-title">{tba(item.name)}</h2>
+          <div className={styles.detailTitleRow}>
+            <h2 className="display" id="product-title">{tba(item.name)}</h2>
+            <div className={`label ${styles.detailPrice}`}>{out ? <s>{tba(item.price)}</s> : tba(item.price)}</div>
+          </div>
           <p>{tba(item.description)}</p>
-          <dl className="label">
+          <dl className={`label ${styles.detailSpecs}`}>
             <div><dt>{siteCopy.merchSizes}</dt><dd>{tba(item.sizes.join(" · ") || TODO)}</dd></div>
             <div><dt>{siteCopy.merchAvailability}</dt><dd data-tba={availability === "TBA" || undefined}>{availability}</dd></div>
           </dl>
-          <div className={`label ${styles.detailPrice}`}>{out ? <s>{tba(item.price)}</s> : tba(item.price)}</div>
-          <PrimaryButton href={out ? undefined : destination} disabled={out}>
-            {out ? siteCopy.merchUnavailable : store ? siteCopy.merchBuy : siteCopy.merchEnquire}
-          </PrimaryButton>
+          <div className={styles.detailActions}>
+            <PrimaryButton href={out ? undefined : destination} disabled={out}>
+              {out ? siteCopy.merchUnavailable : store ? siteCopy.merchBuy : siteCopy.merchEnquire}
+            </PrimaryButton>
+          </div>
         </div>
         <div className={styles.gallery}>
           {item.images.map(photo => <DetailImage key={photo.base} photo={photo} ready={ready} />)}

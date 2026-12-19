@@ -21,10 +21,11 @@ type PrimaryProps = {
   slim?: boolean;
   newTab?: boolean;
   clientRoute?: boolean;
+  submit?: boolean;
   onClick?: MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>;
 };
 
-export function PrimaryButton({ children, href, disabled, wide = false, active = false, slim = false, newTab = false, clientRoute = false, onClick }: PrimaryProps) {
+export function PrimaryButton({ children, href, disabled, wide = false, active = false, slim = false, newTab = false, clientRoute = false, submit = false, onClick }: PrimaryProps) {
   const control = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const plate = useRef<HTMLSpanElement>(null);
   const shutter = useRef<HTMLSpanElement>(null);
@@ -183,7 +184,7 @@ export function PrimaryButton({ children, href, disabled, wide = false, active =
       {content}
     </Anchor>
   ) : (
-    <button type="button" ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
+    <button type={submit ? "submit" : "button"} ref={attach} onClick={onClick} disabled={disabled} className={`label ${styles.primary}`} data-wide-primary={wide ? "" : undefined} data-cursor={disabled ? undefined : "link"}>
       {content}
     </button>
   );

@@ -57,6 +57,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 body {
   margin: 0;
   background: var(--bg);
@@ -137,4 +138,95 @@ html[data-route-changing] canvas[data-route-dust]:not([data-route-dust="ambient"
   html[data-route-changing]::view-transition-old(root),
   html[data-route-changing]::view-transition-new(root),
   html[data-route-changing]::view-transition-group(root) { animation-duration: 200ms; }
+  .route-lock-overlay { display: none !important; }
+}
+
+.route-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9010;
+  pointer-events: none;
+  display: none;
+}
+.route-lock-overlay:not([data-route-lock="idle"]) { display: block; }
+.route-lock-box {
+  position: fixed;
+  border: 1px solid var(--hair);
+  color: var(--ink);
+  --lock-w: 168px;
+  --lock-h: 44px;
+}
+.route-lock-box > span:nth-child(-n + 4) {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: solid var(--ink);
+  border-width: 0;
+}
+.route-lock-box > span:nth-child(1) { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+.route-lock-box > span:nth-child(2) { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; }
+.route-lock-box > span:nth-child(3) { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+.route-lock-box > span:nth-child(4) { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; }
+.route-lock-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--red);
+  font-size: .72rem;
+  white-space: nowrap;
+  background: var(--bg);
+  padding: .2rem .5rem;
+}
+.route-lock-overlay[data-lock-slice="1"] .route-lock-box {
+  transform: translateX(7px);
+}
+.route-lock-overlay[data-route-lock="locking"] .route-lock-box {
+  animation: route-lock-in 480ms steps(6, end) forwards;
+}
+.route-lock-overlay[data-route-lock="locking-short"] .route-lock-box {
+  animation: route-lock-in 150ms steps(3, end) forwards;
+}
+.route-lock-overlay[data-route-lock="resolved"] .route-lock-box {
+  animation: route-lock-out 560ms steps(6, end) forwards;
+}
+.route-lock-overlay[data-route-lock="resolved-short"] .route-lock-box {
+  animation: route-lock-out 150ms steps(3, end) forwards;
+}
+@keyframes route-lock-in {
+  from {
+    left: var(--gutter);
+    top: var(--masthead-height);
+    width: calc(100vw - 2 * var(--gutter));
+    height: calc(100svh - var(--masthead-height) - var(--gutter));
+  }
+  to {
+    left: clamp(1rem, calc(var(--lock-x, 50vw) - var(--lock-w) / 2), calc(100vw - var(--lock-w) - 1rem));
+    top: clamp(1rem, calc(var(--lock-y, 50vh) - var(--lock-h) / 2), calc(100svh - var(--lock-h) - 1rem));
+    width: var(--lock-w);
+    height: var(--lock-h);
+  }
+}
+@keyframes route-lock-out {
+  from {
+    left: clamp(1rem, calc(var(--lock-x, 50vw) - var(--lock-w) / 2), calc(100vw - var(--lock-w) - 1rem));
+    top: clamp(1rem, calc(var(--lock-y, 50vh) - var(--lock-h) / 2), calc(100svh - var(--lock-h) - 1rem));
+    width: var(--lock-w);
+    height: var(--lock-h);
+    opacity: 1;
+  }
+  85% {
+    left: var(--gutter);
+    top: var(--masthead-height);
+    width: calc(100vw - 2 * var(--gutter));
+    height: calc(100svh - var(--masthead-height) - var(--gutter));
+    opacity: 1;
+  }
+  to {
+    left: var(--gutter);
+    top: var(--masthead-height);
+    width: calc(100vw - 2 * var(--gutter));
+    height: calc(100svh - var(--masthead-height) - var(--gutter));
+    opacity: 0;
+  }
 }

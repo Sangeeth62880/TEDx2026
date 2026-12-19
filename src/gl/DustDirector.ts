@@ -126,8 +126,21 @@ export class DustDirector {
 
   configureFooterRise(element: HTMLElement) {
     this.register("footerRise", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => this.screenRect(element));
+    this.finaleStage = "";
+    this.opacity = 1;
     this.scrub("footerRise", "footerRise", () => 1);
     this.rise();
+  }
+
+  configureFooterLattice(element: HTMLElement) {
+    this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => this.screenRect(element));
+    this.finaleStage = "restore";
+    this.finaleProgress = 1;
+    this.opacity = 1;
+    this.amplitude = 58;
+    this.logoColor = this.departure = 0;
+    this.riseAt = -Infinity;
+    this.scrub("footerLattice", "footerLattice", () => 1, "edge");
   }
 
   private screenRect(element: HTMLElement): Rect {

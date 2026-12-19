@@ -912,6 +912,7 @@ export const siteCopy = {
   merchEnquire: "Enquire",
   merchLive: "Merch live",
   reserve: "Reserve your seat",
+  openTickets: "Open tickets",
   bookingSoon: "Booking details will be announced here",
   soldOut: "Sold out",
   notify: "Notify",

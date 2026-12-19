@@ -245,3 +245,8 @@ Reduced motion shows the venue words at full opacity and keeps the one-second cl
 The Journey cover grows from an archive frame and contracts to that same frame. Contact sheet photos sharpen from one-bit dither as they come into view.
 The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
 Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.
+
+## Tickets route and backend integration
+
+The `#tickets` section on the homepage routes to `/tickets` through the lock-on bracket transition in `RouteStage` (stepped collapse to the click origin with `LOCKING` and one 100 ms slice shift, then expansion to the viewport frame with `RESOLVED`), while `SiteHeader` remains unchanged.
+`/tickets` renders the live registration portal (`TicketsPortal`), 2D-canvas duotone `TicketPass`, and shared `SiteFooter` (`hideTicketEcho`, `topId="tickets-page"`), backed by a Next.js Route Handler (`/api/tickets`) that proxies `GET`/`POST` (`csrftoken`, signed `payment_quote`, UPI QR, and `multipart/form-data` proof uploads) to the deployed Django service at `https://tedxcusat-registration.onrender.com` (configurable via `TICKETS_BACKEND_URL`). On `/merch` and `/tickets`, `FooterLatticeCanvas` renders the observer-reactive 24 × 5 cross lattice and upward `dust:rise` integration on a 2D canvas without adding WebGL contexts.

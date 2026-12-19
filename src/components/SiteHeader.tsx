@@ -13,7 +13,7 @@ import styles from "./site-header.module.css";
 
 export function SiteHeader({ merch = false }: { merch?: boolean }) {
   const followRoute = useRouteNavigation();
-  const hrefFor = (id: string) => id === "merch" ? "/merch" : `${merch ? "/" : ""}#${id}`;
+  const hrefFor = (id: string) => id === "merch" ? "/merch" : id === "tickets" ? "/tickets" : `${merch ? "/" : ""}#${id}`;
   const header = useRef<HTMLElement>(null);
   const rail = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
@@ -72,7 +72,7 @@ export function SiteHeader({ merch = false }: { merch?: boolean }) {
       const link = region.querySelector<HTMLAnchorElement>('[aria-current="location"]');
       square.hidden = !link || !region.clientWidth;
       if (!link || square.hidden) return;
-      const offset = link.hash === "#tickets" ? 8 : 0;
+      const offset = link.hash === "#tickets" || link.pathname === "/tickets" ? 8 : 0;
       square.style.transform = `translateX(${link.offsetLeft - offset}px)`;
     }
     const resize = new ResizeObserver(register);

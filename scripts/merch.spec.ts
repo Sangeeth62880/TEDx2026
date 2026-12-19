@@ -204,8 +204,8 @@ test("Reduced motion keeps cross-route links and scroll anchors working", async 
   const origin = await page.evaluate(() => performance.timeOrigin);
   await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.tickets, exact: true }).click();
   await waitIdle(page);
-  await expect(page).toHaveURL(/\/#tickets$/);
-  await expect(page.locator("#tickets")).toBeFocused();
+  await expect(page).toHaveURL(/\/tickets$/);
+  await expect(page.locator("#tickets-page")).toBeFocused();
   await expect(page.locator(".calibration")).toHaveCount(0);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
   await page.evaluate(() => history.back());

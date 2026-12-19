@@ -40,14 +40,14 @@ const crossPosition = {
   "--cross-y": `calc(${(cross.row + .5) / rows * 100}% + ${cross.offset}px)`,
 } as CSSProperties;
 
-export function SiteFooter({ home = false, index = "07", status = resolveTicketStatus(content.event) }: { home?: boolean; index?: string; status?: EventStatus }) {
+export function SiteFooter({ home = false, index = "07", status = resolveTicketStatus(content.event), topId, hideTicketEcho = false }: { home?: boolean; index?: string; status?: EventStatus; topId?: string; hideTicketEcho?: boolean }) {
   const { contact, event, footer: archiveFooter } = content;
-  const top = home ? "hero" : "merch";
+  const top = topId ?? (home ? "hero" : "merch");
   const venue = archiveFooter.venue;
   const venueName = tba(venue.name);
   const venueAddress = tba(venue.address);
   const streetAddress = venueAddress.startsWith(venueName + ", ") ? venueAddress.slice(venueName.length + 2) : venueAddress;
-  const tickets = home ? "#tickets" : "/#tickets";
+  const tickets = "/tickets";
   const bookingOpen = status === "open" && hasTicketUrl(event.ticketUrl);
   const bookingLabel = status === "open" ? siteCopy.reserve : status === "soldout" ? siteCopy.soldOut : siteCopy.bookingSoon;
   const footer = useRef<HTMLElement>(null);
@@ -92,7 +92,7 @@ export function SiteFooter({ home = false, index = "07", status = resolveTicketS
         <nav aria-labelledby="footer-navigation">
           <h2 className="label" id="footer-navigation">{labels.navigate}</h2>
           <ul className={styles.navigation}>{navigationKeys.map(key => (
-            <li key={key}><TextLink clientRoute arrow="" href={key === "merch" ? "/merch" : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
+            <li key={key}><TextLink clientRoute arrow="" href={key === "merch" ? "/merch" : key === "tickets" ? "/tickets" : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
           ))}</ul>
         </nav>
         <section>
@@ -120,9 +120,11 @@ export function SiteFooter({ home = false, index = "07", status = resolveTicketS
           </address>
         </section>
       </div>
-      <div className={styles.ticketEcho} data-footer-ticket-status={status}>
-        <PrimaryButton slim href={bookingOpen ? event.ticketUrl : tickets} newTab={bookingOpen} clientRoute={!home && !bookingOpen} disabled={status === "soldout"} onClick={book}>{bookingLabel}</PrimaryButton>
-      </div>
+      {!hideTicketEcho && (
+        <div className={styles.ticketEcho} data-footer-ticket-status={status}>
+          <PrimaryButton slim href={bookingOpen ? event.ticketUrl : tickets} newTab={bookingOpen} clientRoute={!bookingOpen} disabled={status === "soldout"} onClick={bookingOpen ? book : undefined}>{bookingLabel}</PrimaryButton>
+        </div>
+      )}
       <div className={styles.footerField} id="footer-lattice" style={crossPosition}>
         <LatticeMark cols={columns} rows={rows} missing />
         <AnomalyMark mark="footer" label={labels.anomaly} className={styles.footerCross} labelClass={styles.footerFound} />

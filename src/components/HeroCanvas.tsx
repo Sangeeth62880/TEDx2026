@@ -27,10 +27,10 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HomeStage className={className} active={path === "/"} merch={path === "/merch"} />;
+  return <HomeStage className={className} active={path === "/"} merch={path === "/merch" || path === "/tickets"} path={path} />;
 }
 
-function HomeStage({ className, active, merch }: { className: string; active: boolean; merch: boolean }) {
+function HomeStage({ className, active, merch, path }: { className: string; active: boolean; merch: boolean; path: string }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
@@ -48,10 +48,10 @@ function HomeStage({ className, active, merch }: { className: string; active: bo
       html.dataset.loading = "1";
     }
   }, [active, documentIntro]);
-  return <HeroCanvas className={className} active={active} merch={merch} intro={documentIntro} />;
+  return <HeroCanvas className={className} active={active} merch={merch} intro={documentIntro} path={path} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true, merch = false, intro = false }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; intro?: boolean }) {
+export function HeroCanvas({ debug = false, className, active = true, merch = false, intro = false, path = "/" }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; intro?: boolean; path?: string }) {
   const [ready, setReady] = useState<Experience | null>(null);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -121,7 +121,7 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       if (!disposed) stop = connectFooterRise(element, field);
     }).catch(() => {});
     return () => { disposed = true; stop?.(); };
-  }, [merch, reduced]);
+  }, [merch, path, reduced]);
 
   useEffect(() => {
     if (debug || !active) return;

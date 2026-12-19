@@ -218,7 +218,7 @@ export function Journey() {
           </div>
           <div className={styles.caption}><h3 className="display">{name}</h3>
             {(edition || final) && <p data-tba={tba(final ? content.event.date : edition?.theme) === "TBA" || undefined}>{tba(final ? content.event.date : edition?.theme)}</p>}
-            {final && <TextLink href="#tickets">{siteCopy.navigation.tickets}</TextLink>}
+            {final && <TextLink clientRoute href="/tickets">{siteCopy.navigation.tickets}</TextLink>}
           </div>
           {edition && <button className={styles.hit} aria-label={siteCopy.view+" "+year+" "+name}
             data-cursor="media" data-cursor-label={siteCopy.view}

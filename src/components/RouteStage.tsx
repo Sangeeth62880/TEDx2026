@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
+import { Corners } from "./global/Cursor";
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { connectGlobalMotion, lockScroll, resetRouteScroll } from "@/lib/scroll";
 
@@ -22,6 +23,7 @@ export function RouteLink({ onClick, ...props }: ComponentProps<typeof Link>) {
 
 type Trip = {
   path: string;
+  mode: "dust" | "lock";
   duration: number;
   reduced: boolean;
   covered: boolean;
@@ -30,6 +32,7 @@ type Trip = {
   unlock: () => void;
   release?: () => void;
   timeout?: ReturnType<typeof setTimeout>;
+  sliceTimeout?: ReturnType<typeof setTimeout>;
 };
 
 export function RouteStage({ children }: { children: ReactNode }) {
@@ -37,6 +40,8 @@ export function RouteStage({ children }: { children: ReactNode }) {
   const router = useRouter();
   const reduced = useReducedMotion();
   const layer = useRef<HTMLCanvasElement>(null);
+  const lockOverlay = useRef<HTMLDivElement>(null);
+  const lockLabel = useRef<HTMLSpanElement>(null);
   const director = useRef<RouteDustDirector | null>(null);
   const trip = useRef<Trip | null>(null);
   const mountedPath = useRef(path);
@@ -52,6 +57,8 @@ export function RouteStage({ children }: { children: ReactNode }) {
       const current = trip.current;
       trip.current = null;
       clearTimeout(current?.timeout);
+      clearTimeout(current?.sliceTimeout);
+      if (lockOverlay.current) lockOverlay.current.dataset.routeLock = "idle";
       current?.snapshotReady?.();
       current?.unlock();
       current?.release?.();
@@ -65,14 +72,35 @@ export function RouteStage({ children }: { children: ReactNode }) {
     const dust = director.current;
     if (!dust) { commit(); return; }
     const reduced = prefersReducedMotion();
+    const lockMode = pathname === "/tickets" || mountedPath.current === "/tickets";
     const current: Trip = {
-      path: pathname, reduced, duration: reduced ? 100 : historyTravel ? 150 : 600,
+      path: pathname,
+      mode: lockMode ? "lock" : "dust",
+      reduced,
+      duration: reduced ? 100 : historyTravel ? 150 : lockMode ? 650 : 600,
       covered: false, unlock: lockScroll(), release: claimAnomaly(motionPriority.route, () => {}),
     };
     trip.current = current;
     document.documentElement.dataset.routeChanging = "";
     window.dispatchEvent(new Event("route:leaving"));
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+
+    if (lockMode && !reduced && lockOverlay.current && lockLabel.current) {
+      const overlay = lockOverlay.current;
+      overlay.style.setProperty("--lock-x", `${x}px`);
+      overlay.style.setProperty("--lock-y", `${y}px`);
+      overlay.dataset.routeLock = historyTravel ? "locking-short" : "locking";
+      delete overlay.dataset.lockSlice;
+      lockLabel.current.textContent = "LOCKING";
+      if (!historyTravel) {
+        current.sliceTimeout = setTimeout(() => {
+          if (trip.current === current && !current.revealing) {
+            overlay.dataset.lockSlice = "1";
+            setTimeout(() => { if (lockOverlay.current) delete lockOverlay.current.dataset.lockSlice; }, 100);
+          }
+        }, 500);
+      }
+    }
 
     function commitCovered() {
       if (trip.current !== current) return;
@@ -98,7 +126,12 @@ export function RouteStage({ children }: { children: ReactNode }) {
   function finishTrip(current: Trip, arrived: boolean) {
     if (trip.current !== current) return;
     clearTimeout(current.timeout);
+    clearTimeout(current.sliceTimeout);
     trip.current = null;
+    if (lockOverlay.current) {
+      lockOverlay.current.dataset.routeLock = "idle";
+      delete lockOverlay.current.dataset.lockSlice;
+    }
     delete document.documentElement.dataset.routeChanging;
     current.release?.();
     current.unlock();
@@ -112,7 +145,13 @@ export function RouteStage({ children }: { children: ReactNode }) {
     if (trip.current !== current || current.revealing) return;
     current.revealing = true;
     clearTimeout(current.timeout);
+    clearTimeout(current.sliceTimeout);
     if (current.snapshotReady) { current.snapshotReady(); return; }
+    if (current.mode === "lock" && !current.reduced && lockOverlay.current && lockLabel.current) {
+      lockOverlay.current.dataset.routeLock = current.duration < 600 ? "resolved-short" : "resolved";
+      delete lockOverlay.current.dataset.lockSlice;
+      lockLabel.current.textContent = "RESOLVED";
+    }
     const duration = current.duration === 600 ? 700 : current.duration;
     void director.current?.play("reveal", { x: innerWidth / 2, y: innerHeight / 2 }, duration, current.reduced)
       .then(() => finishTrip(current, arrived));
@@ -122,7 +161,7 @@ export function RouteStage({ children }: { children: ReactNode }) {
     const link = event.currentTarget;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey ||
       link.target || link.hasAttribute("download") || link.origin !== location.origin || link.pathname === mountedPath.current) return false;
-    if (link.pathname !== "/" && link.pathname !== "/merch") return false;
+    if (link.pathname !== "/" && link.pathname !== "/merch" && link.pathname !== "/tickets") return false;
     event.preventDefault();
     if (trip.current) return true;
     const { pathname, search, hash } = link;
@@ -164,7 +203,7 @@ export function RouteStage({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     mountedPath.current = path;
-    director.current?.idle(path === "/merch" && !reduced);
+    director.current?.idle((path === "/merch" || path === "/tickets") && !reduced);
     const current = trip.current;
     if (!current?.covered || path !== current.path) return;
     clearTimeout(current.timeout);
@@ -203,6 +242,7 @@ export function RouteStage({ children }: { children: ReactNode }) {
       const load = () => {
         prefetched.current = true;
         router.prefetch("/merch");
+        router.prefetch("/tickets");
         const width = innerWidth < 768 ? innerWidth : innerWidth / 2;
         const desired = width * devicePixelRatio;
         const size = desired <= 640 ? 640 : desired <= 1280 ? 1280 : 2000;
@@ -233,5 +273,11 @@ export function RouteStage({ children }: { children: ReactNode }) {
   return <Navigation.Provider value={follow}>
     {children}
     <canvas ref={layer} data-route-dust="idle" aria-hidden="true" />
+    <div ref={lockOverlay} className="route-lock-overlay" data-route-lock="idle" aria-hidden="true">
+      <div className="route-lock-box">
+        <Corners />
+        <span ref={lockLabel} className="label route-lock-label">LOCKING</span>
+      </div>
+    </div>
   </Navigation.Provider>;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
-import { motionPriority, prefersReducedMotion } from "@/lib/motion";
+import { canHoverWithMotion, claimAnomaly, motionPriority, prefersReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
 import { scrollToSection } from "@/lib/scroll";
 import { RouteLink } from "../RouteStage";
@@ -34,12 +34,53 @@ export function followAnchor(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function TextLink({ href, children, onClick, clientRoute = false, newTab = false, arrow = "↗" }: { href: string; children: ReactNode; clientRoute?: boolean; newTab?: boolean; arrow?: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const underline = useRef<HTMLSpanElement>(null);
+
+  // Hover slices the dashed underline for a moment, then joins it into one line.
+  useEffect(() => {
+    const root = link.current!;
+    const segments = [...underline.current!.children] as HTMLElement[];
+    let timer: ReturnType<typeof setTimeout>;
+    let release: (() => void) | undefined;
+    let hovering = false;
+
+    function settle() {
+      clearTimeout(timer);
+      root.dataset.underline = hovering ? "joined" : "idle";
+      segments.forEach(segment => { segment.style.transform = ""; });
+      release?.();
+      release = undefined;
+    }
+    function enter(event: PointerEvent) {
+      if (event.pointerType === "touch" || !canHoverWithMotion()) return;
+      hovering = true;
+      release = claimAnomaly(motionPriority.interaction, settle);
+      if (!release) return settle();
+      root.dataset.underline = "shift";
+      segments.forEach(segment => {
+        const jog = Math.random() > .5 ? 2 : -2;
+        segment.style.transform = `translate(${jog}px, ${jog}px)`;
+      });
+      timer = setTimeout(settle, 120);
+    }
+    function leave() { hovering = false; settle(); }
+
+    root.addEventListener("pointerenter", enter);
+    root.addEventListener("pointerleave", leave);
+    return () => {
+      root.removeEventListener("pointerenter", enter);
+      root.removeEventListener("pointerleave", leave);
+      leave();
+    };
+  }, []);
+
   const Anchor = clientRoute ? RouteLink : "a";
   return (
-    <Anchor target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} className={styles.textLink} href={href} onClick={event => { onClick?.(event); followAnchor(event); }}>
+    <Anchor target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined} className={styles.textLink} href={href} ref={link} onClick={event => { onClick?.(event); followAnchor(event); }}>
       <span>{children}</span>
       {arrow && <span aria-hidden="true">{arrow}</span>}
-      <span className={styles.underline} aria-hidden="true">
+      <span className={styles.underline} ref={underline} aria-hidden="true">
         {Array.from({ length: 8 }, (_, segment) => <span key={segment} />)}
       </span>
     </Anchor>
@@ -76,6 +117,12 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
           followAnchor(event);
         }
       }}
+      onPointerEnter={event => {
+        if (event.pointerType === "touch" || !canHoverWithMotion() || !label.current) return;
+        stop.current?.();
+        stop.current = scrambleText(label.current, text, motionPriority.interaction);
+      }}
+      onPointerLeave={() => stop.current?.()}
     >
       <span className={styles.navIndex} aria-hidden="true">{index}</span>
       <span ref={label} aria-hidden="true" data-nav-label>{text}</span>

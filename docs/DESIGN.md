@@ -450,7 +450,12 @@ The title is pulled left by .037em to cancel the T's side bearing, so its edge l
 
 ## The mouse no longer changes anything but colour
 By the owner's brief the custom cursor (the "+", the corner brackets, their labels and the dust trail) and every pointer reaction are removed. This overrides the Observer Effect's "clean near the cursor" rule, the cursor and erode-hover sections of HANDOVER, and `lib/observer.ts`, which is deleted. Do not bring them back.
-Hover is a 150ms colour or opacity change only. `Corners` stays in its own file for the keyboard focus frame. Presses still send the dust burst; the press scale is gone.
+`Corners` stays in its own file for the keyboard focus frame. Presses still send the dust burst; the press scale is gone.
 The ported hero shader is untouched: `Experience` now always feeds it the resting pointer (.5, .5, no hover), and the golden frames match with the mouse moving. The additive shaders (lettering, shedding, attention field, dust) lose their pointer terms, which equals their old no-pointer output. Idle glitches no longer pause when the mouse is near.
 Team names and roles always sit under the tile in mono; Team and Past speakers photos stay grey. Merch no longer swaps to the second photo on hover; it is still in the product detail. "RESOLVE" is gone from all copy.
 Evidence: `scripts/pointer.spec.ts`, `scripts/shader.spec.ts`, `docs/critiques/no-cursor/{before,after}`.
+
+## Hover glitches come back on the controls
+By the owner's request three hover effects return after the cursor cleanup: the cell dissolve on `PrimaryButton`, the letter scramble on `NavLink`, and the underline on `TextLink` (Explore speakers) that slices and joins into one line.
+They settle in place: no magnetic pull, press scale, arrow shift or cursor. They go through the shared anomaly lock, and reduced motion gets a plain colour change instead.
+Everything else in the entry above still holds. Evidence: `scripts/global.spec.ts`, `scripts/pointer.spec.ts`.

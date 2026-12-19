@@ -78,9 +78,9 @@
   color: var(--primary-fill-text, #000);
   background: var(--primary-fill, var(--red));
   pointer-events: none;
-  transition: opacity 150ms linear;
 }
-@media (hover: hover) {
+/* The hover effects need motion. Without it, hover is a plain colour change. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
   .primary:not(:disabled):hover .fill { opacity: 0; }
   .textLink:hover, .navLink:hover { color: var(--muted); }
 }
@@ -104,7 +104,6 @@
   padding-block: .7rem .85rem;
   color: var(--ink);
   text-decoration: none;
-  transition: color 150ms linear;
 }
 .underline {
   position: absolute;
@@ -120,7 +119,9 @@
   background: currentColor;
 }
 .underline > span:last-child::after,
+.textLink[data-underline="joined"] .underline > span::after,
 .textLink:focus-visible .underline > span::after { right: 0; }
+.textLink[data-underline="shift"] .underline { color: var(--muted); }
 
 .navLink {
   position: relative;
@@ -132,7 +133,6 @@
   padding: .65rem .75rem .65rem 1rem;
   color: var(--ink);
   text-decoration: none;
-  transition: color 150ms linear;
 }
 .navLink[aria-current]::before {
   content: "";
@@ -178,7 +178,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fill, .textLink, .navLink { transition: none; }
   .slice[data-slice] .sliceText { opacity: 1; }
   .slice[data-slice] .bands { visibility: hidden; }
   .wrongLetter[data-drift] { transform: none; }

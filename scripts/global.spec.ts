@@ -49,30 +49,50 @@ async function scrollToViewport(locator: Locator, fraction: number) {
   }, fraction);
 }
 
-test("controls only change colour under the mouse, and a press sends one dust burst", async ({ page, isMobile }) => {
+test("hover dissolves the button, scrambles the nav and joins the underline, and nothing follows the mouse", async ({ page, isMobile }) => {
   test.skip(isMobile, "Hover needs a fine pointer.");
   await boot(page);
   // Only shifts caused by the mouse count, not the ones from loading.
   await page.evaluate(() => { ((window as Window & { shifts?: unknown[] }).shifts ?? []).length = 0; });
   const primary = page.getByRole("button", { name: siteCopy.button });
+  const text = page.getByRole("link", { name: copy.scrollToMotion });
   const nav = page.getByRole("link", { name: copy.sections.motion.name, exact: true });
-  for (const control of [primary, page.getByRole("link", { name: copy.scrollToMotion }), nav]) {
-    const look = () => control.evaluate(node => [...node.querySelectorAll("*")].map(part => {
-      const { x, y, width, height } = part.getBoundingClientRect();
-      return [x, y, width, height, getComputedStyle(part).transform, part.textContent];
-    }));
-    await page.mouse.move(2, 300);
-    const rest = await look(), box = (await control.boundingBox())!;
-    for (const x of [.1, .5, .9]) {
-      await page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
-      await page.clock.runFor(60);
-      expect(await look()).toEqual(rest);
-    }
-    await expect(control).toHaveCSS("cursor", "pointer");
-  }
-  await expect(nav).toHaveCSS("color", "rgb(140, 138, 134)");
-  await primary.hover();
-  await expect(primary.locator("[data-primary-fill]")).toHaveCSS("opacity", "0");
+  const fill = primary.locator("[data-primary-fill]"), word = nav.locator("[data-nav-label]");
+  const name = copy.sections.motion.name.toUpperCase();
+  const enter = async (control: Locator) => {
+    const box = (await control.boundingBox())!;
+    await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2);
+  };
+
+  const box = await primary.boundingBox();
+  await enter(primary);
+  await page.clock.runFor(100);
+  expect(await fill.evaluate(node => node.style.clipPath)).toContain("path(");
+  await page.clock.runFor(300);
+  await expect(fill).toHaveCSS("clip-path", "inset(100%)");
+  await page.mouse.move(box!.x + box!.width * .9, box!.y + box!.height * .8);
+  await page.clock.runFor(400);
+  expect(await primary.boundingBox()).toEqual(box);
+  await expect(primary.locator("span").first()).toHaveCSS("transform", "none");
+
+  await enter(nav);
+  await page.clock.runFor(50);
+  await expect(fill).not.toHaveCSS("clip-path", "inset(100%)");
+  await expect(word).not.toHaveText(name);
+  await page.clock.runFor(400);
+  await expect(fill).toHaveCSS("clip-path", "none");
+  await expect(word).toHaveText(name);
+
+  await enter(text);
+  await page.clock.runFor(48);
+  await expect(text).toHaveAttribute("data-underline", "shift");
+  await page.clock.runFor(120);
+  await expect(text).toHaveAttribute("data-underline", "joined");
+  await page.mouse.move(2, 300);
+  await page.clock.runFor(50);
+  await expect(text).toHaveAttribute("data-underline", "idle");
+  for (const control of [primary, text, nav]) await expect(control).toHaveCSS("cursor", "pointer");
+
   await primary.click({ position: { x: 20, y: 10 } });
   const bursts = () => page.evaluate(() => (window as Window & { bursts?: unknown[] }).bursts);
   expect(await bursts()).toHaveLength(1);

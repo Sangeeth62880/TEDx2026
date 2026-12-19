@@ -12,6 +12,7 @@ export type TicketType = {
   /** The address: /tickets/<slug>. */
   slug: string;
   name: string;
+  /** One line. */
   description: string;
   /** Whole rupees for one ticket, covering everyone it admits. */
   price: number;
@@ -32,6 +33,9 @@ export type TicketType = {
  * in TicketsPortal.tsx and to the proxy in app/api/tickets/route.ts in the same change.
  */
 export const ENABLE_EXTENDED_FIELDS: boolean = false;
+
+/** Closed types leave the grid. Turn this on to keep them there, dimmed like a sold out one. */
+export const SHOW_CLOSED_TICKETS: boolean = false;
 
 // PLACEHOLDERS: names, prices, descriptions and student ID rules are not confirmed by the organisers.
 const placeholder = "Placeholder. Details to be confirmed.";

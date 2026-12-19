@@ -15,7 +15,7 @@ The site now has ticket types, but only in the frontend (`src/config/tickets.ts`
 
 ### a. Ticket types in the database, with an endpoint
 
-Store the fields in `src/config/tickets.ts`, plus `capacity`. Staff should be able to edit them and set a status by hand. Keep `id` and `slug` stable once a type is on sale.
+Store the fields in `src/config/tickets.ts`, plus `capacity` and the `sold` count, which stay on the server. Staff should be able to edit them and set a status by hand. Keep `id` and `slug` stable once a type is on sale.
 
 Status rule, the same as the site's: a status set by hand (`sold_out`, `coming_soon`, `closed`) wins. Otherwise it is `coming_soon` before `saleStart`, `closed` from `saleEnd` on, `sold_out` when capacity is used up, and `open` in between.
 
@@ -28,7 +28,7 @@ Status rule, the same as the site's: a status set by hand (`sold_out`, `coming_s
 ### c. Extra attendees and student ID
 
 - Accept the name and email of every attendee after the buyer. Require exactly `attendeesPerTicket - 1` of them.
-- Accept an optional student ID file, PNG or JPEG up to 5 MB, and require it when the type has `requiresStudentId`.
+- Accept an optional student ID file, PNG, JPEG or PDF up to 5 MB, and require it when the type has `requiresStudentId`.
 - A student ID is personal data: keep it out of public storage, limit it to the staff who verify it, and delete it after the event.
 
 ### d. Capacity
@@ -40,6 +40,12 @@ Status rule, the same as the site's: a status set by hand (`sold_out`, `coming_s
 ### e. Staff verification view
 
 Show the ticket type, the expected amount from the signed quote, every attendee, and the student ID where there is one. A filter by ticket type helps.
+
+### Checks to run on the dev database
+
+- Changing the price in the browser does not change the stored amount.
+- A submission for a sold out type is rejected.
+- A test submission shows its type, amount and attendees in the staff view.
 
 ## f. Request and response shapes
 
@@ -103,7 +109,7 @@ It also sets the `csrftoken` cookie, as the page does now. `404` for an unknown 
 | `payment_screenshot` | file | unchanged, PNG or JPEG up to 5 MB |
 | `ticketTypeId` | text | new, required |
 | `attendees` | text | new, JSON: `[{"name": "…", "email": "…"}]`, without the buyer. `[]` for a single ticket |
-| `student_id` | file | new, optional, PNG or JPEG up to 5 MB |
+| `student_id` | file | new, optional, PNG, JPEG or PDF up to 5 MB |
 
 `201`:
 

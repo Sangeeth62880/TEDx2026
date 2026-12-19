@@ -13,7 +13,6 @@ import { PrimaryButton } from "./global/PrimaryButton";
 import { SliceReveal } from "./global/TextEffects";
 import { TicketExtraFields } from "./TicketExtraFields";
 import { TicketPass } from "./TicketPass";
-import { admits } from "./TicketTypes";
 import styles from "./tickets.module.css";
 
 type LoadPhase = "loading" | "ready" | "error" | "submitted";
@@ -406,15 +405,9 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
           <div className={styles.layout}>
             <div className={styles.mainColumn}>
               <section className={styles.summary} aria-labelledby="summary-heading">
-                <div>
-                  <h2 id="summary-heading" className={`display ${styles.cardName}`}>{ticket.name}</h2>
-                  <p className={`label ${styles.summaryFacts}`}>
-                    <span>{displayPrice}</span>
-                    <span>{admits(ticket)}</span>
-                    {ticket.requiresStudentId && <span>Student ID required</span>}
-                  </p>
-                </div>
-                {phase !== "submitted" && <TextLink clientRoute href={`/tickets${referralQuery}`} arrow="">Change</TextLink>}
+                <h2 id="summary-heading" className={`display ${styles.summaryName}`}>{ticket.name}</h2>
+                <p className={`display ${styles.summaryName}`}>{displayPrice}</p>
+                {phase !== "submitted" && <TextLink clientRoute href={`/tickets${referralQuery}`} arrow=""><span className="label">Change</span></TextLink>}
               </section>
 
               {phase === "loading" && (
@@ -777,6 +770,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
                 eventName={eventName}
                 ticketName={ticket.name}
                 ticketPrice={displayPrice}
+                attendees={ticket.attendeesPerTicket}
                 fullName={fullName}
                 institution={institution}
                 utr={utr}

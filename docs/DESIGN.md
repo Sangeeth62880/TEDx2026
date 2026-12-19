@@ -562,3 +562,9 @@ A status set by hand wins; "open" follows the sale window. Types that are not on
 The amount shown now comes from the type, which supersedes "The price still comes from the backend" in "Tickets: event details from main". The backend still signs its own single price into the quote, so the two must stay equal. The QR is drawn in the page (`uqr`, no dependencies), because the backend's always carries its own price.
 The submission is unchanged, and no field of it can carry the type. Student ID and extra attendees are built behind `ENABLE_EXTENDED_FIELDS = false`. What the backend needs: `docs/tickets-backend-handoff.md`.
 Evidence: `scripts/tickets.spec.ts`, `docs/critiques/ticket-types/{before,after,states}` (`states` uses a test config, not the shipped one).
+
+## Tickets: cards and checkout follow the full brief
+The owner supplied the design sections missing from the first pass. Cards sit 3, 2 and 1 to a row with the 12px brackets from Speakers, a large price in the display font and the status as a mono line. Sold out cards are at 40%; coming soon reads "Opens Jan 1" with SOON on the button. Closed types leave the grid unless `SHOW_CLOSED_TICKETS` is on.
+A slug that is not on sale sends the visitor back with a one-line reason, read once and taken out of the address. The summary is one bar: name, price, CHANGE. The pass keeps its original rows and gains TYPE, with "ADMITS N" for more than one. Whole rupees show without decimals.
+Nothing reacts to the pointer except the button, which keeps the shared TICKETS hover. The student ID accepts a PDF. The backend stays untouched, so its parts of the brief are in `docs/tickets-backend-handoff.md`.
+Evidence: `scripts/tickets.spec.ts`, `docs/critiques/ticket-types/{after,states}`.

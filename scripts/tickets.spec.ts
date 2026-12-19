@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { ticketTypes, type TicketType } from "../src/config/tickets";
+import { SHOW_CLOSED_TICKETS, ticketTypes, type TicketType } from "../src/config/tickets";
 import { content, siteCopy } from "../src/content/content";
 import { formatPrice, getTicketStatus, getTicketTypes, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
 
@@ -27,6 +27,7 @@ const MOCK_OPEN_SNAPSHOT = {
 
 // The page tests read the config, so they hold for whatever types and statuses it lists.
 const statusOf = (type: TicketType) => getTicketStatus(type, Date.now());
+const shown = ticketTypes.filter(type => SHOW_CLOSED_TICKETS || statusOf(type) !== "closed");
 const onSale = ticketTypes.filter(type => statusOf(type) === "open");
 const ticket = onSale[onSale.length - 1];
 const ticketPath = `/tickets/${ticket?.slug}`;
@@ -48,7 +49,7 @@ test("Ticket status follows the sale window unless it is set by hand", async ({}
   for (const status of ["sold_out", "coming_soon", "closed"] as const) expect(getTicketStatus({ ...type, status }, start)).toBe(status);
   expect(getTicketStatus({ ...type, saleStart: undefined, saleEnd: undefined }, 0)).toBe("open");
   expect([start - 1, start, end].map(now => nextStatusChange([type], now))).toEqual([start, end, undefined]);
-  expect(formatPrice(1250)).toBe("₹1,250.00");
+  expect(formatPrice(1250)).toBe("₹1,250");
   // The link the backend's own QR carries today.
   expect(upiLink("name@bank", "TEDxCUSAT", 1)).toBe("upi://pay?pa=name%40bank&pn=TEDxCUSAT&am=1.00&cu=INR");
   expect((await getTicketTypes()).map(({ sortOrder }) => sortOrder)).toEqual(ticketTypes.map(({ sortOrder }) => sortOrder).sort((a, b) => a - b));
@@ -61,8 +62,8 @@ test("Ticket cards show each type's state, and only types on sale can be bought"
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("/tickets?ref=AMB-1");
   const cards = page.locator("[data-ticket-type]");
-  await expect(cards).toHaveCount(ticketTypes.length);
-  for (const type of ticketTypes) {
+  await expect(cards).toHaveCount(shown.length);
+  for (const type of shown) {
     const card = page.locator(`[data-ticket-type="${type.slug}"]`), status = statusOf(type);
     await expect(card).toHaveAttribute("data-ticket-status", status);
     await expect(card.getByRole("heading", { name: type.name, exact: true })).toBeVisible();
@@ -72,7 +73,7 @@ test("Ticket cards show each type's state, and only types on sale can be bought"
       await expect(buy).toHaveAttribute("href", `/tickets/${type.slug}?ref=AMB-1`);
     } else {
       await expect(buy).toHaveCount(0);
-      await expect(card.getByRole("button", { name: { sold_out: "Sold out", coming_soon: "Coming soon", closed: "Closed" }[status] })).toBeDisabled();
+      await expect(card.getByRole("button", { name: { sold_out: "Sold out", coming_soon: "Soon", closed: "Closed" }[status] })).toBeDisabled();
     }
   }
   await expect(page.locator("body")).not.toContainText("TODO");
@@ -89,10 +90,14 @@ test("Types that are not on sale and unknown addresses return to the cards", asy
   for (const slug of slugs) {
     const response = await page.request.get(`/tickets/${slug}`, { maxRedirects: 0 });
     expect(response.status(), slug).toBe(307);
-    expect(response.headers().location).toBe("/tickets");
+    const type = ticketTypes.find(type => type.slug === slug), reason = type ? statusOf(type) : "not_found";
+    expect(response.headers().location).toBe(`/tickets?notice=${reason}`);
     await page.goto(`/tickets/${slug}?ref=AMB-1`);
     await expect(page).toHaveURL(/\/tickets\?ref=AMB-1$/);
-    await expect(page.locator("[data-ticket-type]")).toHaveCount(ticketTypes.length);
+    await expect(page.locator("main").getByRole("status")).toHaveText({
+      sold_out: "That ticket is sold out", coming_soon: "That ticket is not on sale yet", closed: "That ticket is closed",
+    }[reason as string] ?? "Ticket not found");
+    await expect(page.locator("[data-ticket-type]")).toHaveCount(shown.length);
   }
 });
 
@@ -117,12 +122,14 @@ test("Buy opens the chosen type and Change returns to the cards", async ({ page 
   const pass = page.getByLabel("Event pass preview");
   await expect(pass).toContainText(price);
   await expect(pass).toContainText(ticket.name);
+  if (ticket.attendeesPerTicket > 1) await expect(pass).toContainText(`ADMITS ${ticket.attendeesPerTicket}`);
+  else await expect(pass).not.toContainText("ADMITS");
   await expect(page.getByLabel(/Referral code/i)).toHaveValue("AMB-1");
 
   await summary.getByRole("link", { name: "Change" }).click();
   await expect(page).toHaveURL(/\/tickets\?ref=AMB-1$/);
   await settled();
-  await expect(page.locator("[data-ticket-type]")).toHaveCount(ticketTypes.length);
+  await expect(page.locator("[data-ticket-type]")).toHaveCount(shown.length);
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(ticketPath));
   await settled();

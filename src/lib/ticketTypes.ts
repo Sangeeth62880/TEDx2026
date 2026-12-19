@@ -24,7 +24,7 @@ export function nextStatusChange(types: TicketType[], now: number): number | und
 }
 
 export function formatPrice(price: number): string {
-  return `₹${price.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  return `₹${price.toLocaleString("en-IN")}`;
 }
 
 /** The same link the backend's own QR carries, with the ticket type's amount. */

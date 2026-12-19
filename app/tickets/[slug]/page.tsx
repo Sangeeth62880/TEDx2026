@@ -25,10 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Only a type on sale has a page. Reading the query makes this render per request, so the sale window is current. */
 export default async function TicketPage({ params, searchParams }: Props) {
   const ticket = await findTicket(params);
-  if (!ticket || getTicketStatus(ticket, Date.now()) !== "open") {
-    // Ambassadors' links carry ?ref=, which has to survive the way back to the cards.
+  const status = ticket && getTicketStatus(ticket, Date.now());
+  if (!ticket || status !== "open") {
+    // The cards say why. Ambassadors' links carry ?ref=, which has to survive the way back.
+    const query = new URLSearchParams({ notice: status ?? "not_found" });
     const { ref } = await searchParams;
-    redirect(typeof ref === "string" ? `/tickets?ref=${encodeURIComponent(ref)}` : "/tickets");
+    if (typeof ref === "string") query.set("ref", ref);
+    redirect(`/tickets?${query}`);
   }
   return <TicketsPortal ticket={ticket} />;
 }

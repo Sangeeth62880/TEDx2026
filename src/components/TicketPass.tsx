@@ -14,6 +14,7 @@ type TicketPassProps = {
   eventName: string;
   ticketName: string;
   ticketPrice: string;
+  attendees: number;
   fullName: string;
   institution: string;
   utr: string;
@@ -26,6 +27,7 @@ export function TicketPass({
   eventName,
   ticketName,
   ticketPrice,
+  attendees,
   fullName,
   institution,
   utr,
@@ -188,8 +190,8 @@ export function TicketPass({
         </div>
         <div className={styles.passRowTwo}>
           <div>
-            <dt>TICKET</dt>
-            <dd>{ticketName}</dd>
+            <dt>EVENT</dt>
+            <dd>{eventName}</dd>
           </div>
           <div>
             <dt>ADMISSION</dt>
@@ -197,8 +199,11 @@ export function TicketPass({
           </div>
         </div>
         <div>
-          <dt>EVENT</dt>
-          <dd>{eventName}</dd>
+          <dt>TYPE</dt>
+          <dd className={styles.passType}>
+            <span>{ticketName}</span>
+            {attendees > 1 && <span>ADMITS {attendees}</span>}
+          </dd>
         </div>
         <div>
           <dt>DATE</dt>

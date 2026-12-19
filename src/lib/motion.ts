@@ -19,19 +19,27 @@ export function useReducedMotion() {
   return useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => false);
 }
 
-type ActiveEffect = { priority: number; settle: () => void };
+type ActiveEffect = { priority: number; settle: () => void; group?: string; members: Set<() => void> };
 let active: ActiveEffect | undefined;
 
 export const motionPriority = { hud: 0, scroll: 1, reveal: 2, interaction: 3, route: 5 };
 
-export function claimAnomaly(priority: number, settle: () => void) {
+/** Effects with the same `group` are parts of one effect: they run together instead of cancelling each other. */
+export function claimAnomaly(priority: number, settle: () => void, group?: string) {
   if (prefersReducedMotion() || (active && active.priority > priority)) return;
   const previous = active;
-  const effect = { priority, settle };
-  active = effect;
-  previous?.settle();
+  const joins = group !== undefined && previous?.group === group && previous.priority === priority;
+  const members = joins ? previous.members : new Set<() => void>();
+  const effect: ActiveEffect = joins ? previous : { priority, group, members, settle: () => [...members].forEach(member => member()) };
+  const member = () => settle();
+  members.add(member);
+  if (!joins) {
+    active = effect;
+    previous?.settle();
+  }
   return () => {
-    if (active === effect) active = undefined;
+    members.delete(member);
+    if (!members.size && active === effect) active = undefined;
   };
 }
 

@@ -517,3 +517,9 @@ The logo empties from top to bottom too. It first seemed to vanish from right to
 ### Loader outro: the logo leaves from right to left
 By the owner's decision the logo empties from right to left, the end nearest the figure first. This replaces the top-to-bottom wipe above. `pairPoints` now gives the logo's right end to the crown and its left end to the shoulders, so the figure still builds from the head down.
 The wipe (`wipe`, .95 s) and the build (`sweep`, 1.1 s) each move at a steady speed, so the bold TEDx does not hold the wipe up. `lead` is gone. The loader runs 6.11 s.
+
+## Merch photo hover returns
+By the owner's request, hovering a Merch product dissolves to its second photo again, as it did before the cursor cleanup. This supersedes "Merch no longer swaps to the second photo on hover" in that entry.
+The code is the original: `DustImage` with `transition="interaction"` (420 ms, through the shared anomaly lock). Touch never triggers it, and reduced motion swaps the photo without the dissolve. The old `VIEW` cursor label stays out because the custom cursor is gone.
+Fixed with it: moving straight from one product to the other made the first one jump instead of dissolve, because two effects of equal priority cancel each other in the anomaly lock. Photo dissolves now join one `group` in `claimAnomaly`, so one photo can leave while the next arrives. A route change still settles both, and effects without a group behave as before.
+Evidence: `scripts/merch.spec.ts`, `scripts/pointer.spec.ts`, `docs/critiques/merch-hover/{before,after}`.

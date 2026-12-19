@@ -402,4 +402,7 @@ The entrance now plays once instead of scrubbing. The countdown still lands on t
 The shared footer ends the page on the hero's word. It is DOM text with the hero's grain and scanlines in CSS, because only the home page has the WebGL lettering; the crumbling edges are not reproduced. The small print uses `mix-blend-mode: difference`, so nothing covers the letters. Tunables: `src/data/footer.ts`.
 This supersedes both earlier footer sections: the Kochi clock, phone numbers, venue, Facebook and X links, the lattice and its dust (`FooterRise`, `DustDirector.scrollFooter`, the `uRestore`/`uRise` branches of `dust.vert`) are gone. The hero shader is untouched and its golden frames pass.
 Evidence: `docs/critiques/past-speakers-footer/{before,after}`, `scripts/past-speakers.spec.ts` (8/8 at 1440, production build).
->>>>>>> main
+
+## Tickets route transition uses dust cover
+
+`/tickets` renders `TicketsPortal` (UPI registration), which has no `[data-ticket-frame]` element for `TicketLockOn`. Switched `routeVariants["/tickets"]` from `"lock"` to `"dust"` in `RouteStage.tsx` so navigation no longer stalls on the 8 s lock-on safety timeout, and removed the unused `tickets:document` boot lock in `app/layout.tsx` (eliminating the 1.6 s direct-load hold). Also removed a leftover `>>>>>>> main` merge marker above.

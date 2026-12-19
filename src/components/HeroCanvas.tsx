@@ -77,7 +77,8 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       instance.baseline = !debug;
       experience.current = instance;
       await instance.start(intro, !debug);
-      if (!disposed) setReady(instance);
+      // Only the loader needs it.
+      if (!disposed && intro) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     };
 
@@ -107,6 +108,8 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       disposed = true;
       instance?.destroy();
       experience.current = null;
+      // The canvas outlives the page, so its state must not hold on to the page's elements.
+      setReady(null);
       if (debug) delete window.captureHeroFrame;
     };
   }, [debug, active, intro]);

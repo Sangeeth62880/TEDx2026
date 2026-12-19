@@ -224,6 +224,8 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     delete document.documentElement.dataset.lockOrigin;
     if (page.current) page.current.inert = false;
     if (!arrived && current.opener?.isConnected) current.opener.focus({ preventScroll: true });
+    // The trip is kept by this page's effect. The link it left from belongs to the page that is gone.
+    current.opener = undefined;
     current.release?.();
     current.unlock();
     if (arrived) {

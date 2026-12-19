@@ -32,8 +32,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           html[data-loading]{overflow:hidden}
           [data-boot-overlay]{display:none}
           html[data-loading]:not([data-calibration-running]) [data-boot-overlay]{display:block;position:fixed;inset:0;z-index:9999;background:#0E0D0F}
-          html[data-ticket-boot] [data-boot-overlay]{color:transparent!important}
-          html[data-ticket-boot][data-loading] [data-route-page]{visibility:hidden}
           html[data-loading] main,html[data-loading] header,html[data-loading] [data-hud]{visibility:hidden;opacity:0}
           html[data-loading] [data-reveal]{opacity:0}
           html[data-loading]:not([data-calibration-running]) canvas[data-hero-canvas]{opacity:0}

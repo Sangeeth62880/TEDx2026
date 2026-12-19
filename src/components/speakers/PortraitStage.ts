@@ -21,6 +21,12 @@ type Baked = {
 /** Rows resolve or break independently: 0 is the outgoing image, .5 the baseline "+", 1 the incoming image. */
 type Mode = { kind: "idle" } | { kind: "change"; from: number; start: number } | { kind: "break"; amount: number };
 
+/** The portraits of the latest layout outlive the page, so coming back to home does not draw them again. */
+const kept = new Map<string, Baked>();
+let keptLayout = "";
+/** The longest stretch of portrait work in one task. */
+const sliceMs = 4;
+
 function seeded(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -78,7 +84,7 @@ export class PortraitStage {
   get cellWidth() { return this.width / Math.max(1, this.cols); }
   get cellHeight() { return this.height / Math.max(1, this.rows); }
 
-  /** Sizes the canvas and re-bakes every loaded portrait, one per task so no single task runs long. */
+  /** Sizes the canvas and re-bakes every loaded portrait, in slices so no task runs long. */
   resize(width: number, height: number, cell: number) {
     const dpr = Math.min(portrait.maxDpr, devicePixelRatio || 1);
     if (!this.ctx || width < 1 || height < 1 || (width === this.width && height === this.height && dpr === this.dpr)) return;
@@ -90,6 +96,7 @@ export class PortraitStage {
     this.cols = Math.max(1, Math.round(width / cell));
     this.rows = Math.max(1, Math.round(height / cell));
     this.baked.length = 0;
+    this.job = undefined;
     this.dirty = true;
     this.sources.forEach((source, index) => { if (source) this.queue(index); });
   }
@@ -100,34 +107,52 @@ export class PortraitStage {
   }
 
   private pending = new Set<number>();
+  private job?: { index: number; steps: Generator<void, Baked> };
   private timer?: ReturnType<typeof setTimeout>;
   private queue(index: number) {
     this.pending.add(index);
+    if (this.job?.index === index) this.job = undefined;
     this.timer ??= setTimeout(this.work);
   }
   private work = () => {
     this.timer = undefined;
-    // The portrait on screen first.
-    const next = this.pending.has(this.shown) ? this.shown : this.pending.values().next().value;
-    if (next === undefined) return;
-    this.pending.delete(next);
-    const source = this.sources[next];
-    if (source && this.width && this.ctx) {
-      this.baked[next] = this.bake(source, next);
+    const until = performance.now() + sliceMs;
+    do {
+      if (!this.job) {
+        // The portrait on screen first.
+        const index = this.pending.has(this.shown) ? this.shown : this.pending.values().next().value;
+        if (index === undefined) return;
+        this.pending.delete(index);
+        const source = this.sources[index];
+        if (!source || !this.width || !this.ctx) continue;
+        this.job = { index, steps: this.bake(source, index) };
+      }
+      const { index, steps } = this.job, step = steps.next();
+      if (!step.done) continue;
+      this.job = undefined;
+      this.baked[index] = step.value;
       this.dirty = true;
-      if (next === this.shown) this.canvas.dataset.painted = "";
-    }
-    if (this.pending.size) this.timer = setTimeout(this.work);
+      if (index === this.shown) this.canvas.dataset.painted = "";
+    } while (performance.now() < until);
+    if (this.job || this.pending.size) this.timer = setTimeout(this.work);
   };
 
-  private bake({ image, revealed }: Source, index: number): Baked {
-    const { width, height } = this.canvas;
+  /** Yields between short steps. The steps read the layout once, so a resize simply drops the run. */
+  private *bake({ image, revealed }: Source, index: number): Generator<void, Baked> {
+    const { width, height } = this.canvas, { cols, rows } = this;
+    const layout = [width, height, cols, rows, this.dpr].join("/"), key = [image.currentSrc, index, revealed].join("|");
+    if (layout !== keptLayout) { kept.clear(); keptLayout = layout; }
+    const ready = kept.get(key);
+    if (ready) return ready;
     const main = surface(width, height), alt = surface(width, height);
     if (revealed) this.drawPhoto(main.ctx, image);
-    else this.drawSubject(main.ctx, image, index);
+    else yield* this.drawSubject(main.ctx, image, index);
+    yield;
     const pixels = main.ctx.getImageData(0, 0, width, height), data = pixels.data;
     const other = alt.ctx.createImageData(width, height);
+    yield;
     for (let i = 0; i < data.length; i += 4) {
+      if (i % (width * 32) === 0) yield;
       const light = (data[i] * .2126 + data[i + 1] * .7152 + data[i + 2] * .0722) / 255;
       if (revealed) {
         gray(data, i, light);
@@ -135,16 +160,20 @@ export class PortraitStage {
       } else gray(other.data, i, Math.min(1, light * 2.2));
     }
     if (revealed) main.ctx.putImageData(pixels, 0, 0);
+    yield;
     alt.ctx.putImageData(other, 0, 0);
-    const small = surface(this.cols, this.rows);
+    yield;
+    const small = surface(cols, rows);
     small.ctx.imageSmoothingQuality = "high";
-    small.ctx.drawImage(main.canvas, 0, 0, this.cols, this.rows);
-    const samples = small.ctx.getImageData(0, 0, this.cols, this.rows).data;
-    const grid = new Float32Array(this.cols * this.rows);
+    small.ctx.drawImage(main.canvas, 0, 0, cols, rows);
+    const samples = small.ctx.getImageData(0, 0, cols, rows).data;
+    const grid = new Float32Array(cols * rows);
     const gain = revealed ? 1 : 2.4;
     for (let i = 0; i < grid.length; i++)
       grid[i] = clampUnit((samples[i * 4] * .2126 + samples[i * 4 + 1] * .7152 + samples[i * 4 + 2] * .0722) / 255 * gain);
-    return { main: main.canvas, alt: alt.canvas, grid, color: revealed ? ink : red };
+    const baked = { main: main.canvas, alt: alt.canvas, grid, color: revealed ? ink : red };
+    if (layout === keptLayout) kept.set(key, baked);
+    return baked;
   }
 
   /** Cover crop, kept towards the top so faces stay in frame. */
@@ -160,7 +189,7 @@ export class PortraitStage {
    * The faceless subject: the hero figure with its face dragged into vertical smears, a dusty off-white rim and a few
    * displaced slices. The seed moves the framing and the damage, so neighbouring slots are not the same picture.
    */
-  private drawSubject(ctx: CanvasRenderingContext2D, image: HTMLImageElement, index: number) {
+  private *drawSubject(ctx: CanvasRenderingContext2D, image: HTMLImageElement, index: number): Generator<void> {
     const { width, height } = ctx.canvas;
     const random = seeded(977 + index * 7919);
     const cropHeight = image.naturalHeight * (.94 - .1 * (index % 3) / 2);
@@ -170,9 +199,11 @@ export class PortraitStage {
     const figure = surface(width, height);
     if (index % 2) { figure.ctx.translate(width, 0); figure.ctx.scale(-1, 1); }
     figure.ctx.drawImage(image, cropX, cropY, cropWidth, cropHeight, 0, 0, width, height);
+    yield;
     const source = figure.ctx.getImageData(0, 0, width, height).data;
     const output = ctx.createImageData(width, height), data = output.data;
     const px = Math.max(1, Math.round(this.dpr)), rim = Math.round(5 * this.dpr);
+    yield;
     // Smear columns: neighbours share a drag length that wanders, with occasional long streaks.
     const drag = new Float32Array(Math.ceil(width / px) + 1);
     let wander = .5;
@@ -186,6 +217,7 @@ export class PortraitStage {
     });
     const alphaAt = (x: number, y: number) => x < 0 || y < 0 || x >= width || y >= height ? 0 : source[(y * width + x) * 4 + 3];
     for (let y = 0; y < height; y += px) {
+      yield;
       const row = y / height, slice = slices.find(s => row >= s.top && row < s.bottom);
       const face = clampUnit((row - .3) / .1) * clampUnit((.78 - row) / .1);
       for (let x = 0; x < width; x += px) {
@@ -345,6 +377,7 @@ export class PortraitStage {
 
   destroy() {
     clearTimeout(this.timer);
+    this.job = undefined;
     this.pending.clear();
     this.sources.length = this.baked.length = 0;
     delete this.canvas.dataset.painted;

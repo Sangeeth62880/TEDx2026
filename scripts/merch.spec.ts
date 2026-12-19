@@ -174,7 +174,9 @@ test("Five round trips dispose route resources and preserve history and scrollin
     // The header, the MERCH title and the footer's two.
     expect(merch.triggers).toBe(4);
     if (samples.length) expect(merch.canvases).toBe(samples[0].merch.canvases);
-    expect(Object.values(merch.webgl)).toEqual(Object.values(merch.webgl).map(() => 0));
+    // The stage keeps the hero's programs and textures for the next visit. They must never add up.
+    if (samples.length) expect(merch.webgl).toEqual(samples[0].merch.webgl);
+    for (const [name, count] of Object.entries(merch.webgl)) expect(count).toBeLessThanOrEqual(initialHome.webgl[name]);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     if (i === 4) await page.screenshot({ path: join(output, info.project.name, "arrive-from-back.jpg") });
     if (i === 0) {

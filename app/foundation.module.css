@@ -61,7 +61,6 @@ body:has(canvas[data-hero-ready]):has(:global(.calibration[data-still="false"]))
 }
 
 .canvas[hidden] { display: none; }
-.canvas[data-ticket-field]:not([data-ticket-field-painted]) { visibility: hidden; }
 
 .debug { min-block-size: 100svh; }
 

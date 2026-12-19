@@ -1,21 +1,14 @@
 import { renderStats } from "@/lib/performance";
+import { linkAhead, linkProgram } from "./programs";
 import streak from "./shaders/streak.frag";
 
-// One small drawing surface serves all visible photographs. The DOM image is
-// also the full-resolution resting frame and the fallback on context loss.
-export function createJourneySmear() {
-  const surface = document.createElement("canvas");
-  const gl = surface.getContext("webgl2", { antialias: false, alpha: false });
-  if (!gl) return;
-  const program = gl.createProgram()!;
-  const shaders = [
-    [gl.VERTEX_SHADER, `#version 300 es
+const vertex = `#version 300 es
     out vec2 uv;
     void main() {
       uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
       gl_Position = vec4(uv * 2. - 1., 0., 1.);
-    }`],
-    [gl.FRAGMENT_SHADER, `#version 300 es
+    }`;
+const fragment = `#version 300 es
     precision highp float;
     in vec2 uv;
     out vec4 color;
@@ -33,30 +26,34 @@ export function createJourneySmear() {
         dragged = max(dragged,texture(photo,at-delta).rgb);
       }
       color = vec4(mix(base,dragged,speed),1.);
-    }`],
-  ] as const;
-  for (const [type, source] of shaders) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return;
-  }
+    }`;
+
+let shared: ReturnType<typeof createJourneySmear>;
+/** The one smear renderer. It keeps its context and photographs while other pages are open. */
+export async function journeySmear() {
+  if (shared && !shared.lost) return shared;
+  const surface = document.createElement("canvas");
+  const gl = surface.getContext("webgl2", { antialias: false, alpha: false });
+  if (!gl) return;
+  await linkAhead(gl, [[vertex, fragment]]);
+  return shared = shared && !shared.lost ? shared : createJourneySmear(surface, gl);
+}
+
+// One small drawing surface serves all visible photographs. The DOM image is
+// also the full-resolution resting frame and the fallback on context loss.
+function createJourneySmear(surface: HTMLCanvasElement, gl: WebGL2RenderingContext) {
+  let program: WebGLProgram;
+  try { program = linkProgram(gl, vertex, fragment); }
+  catch { return; }
   gl.useProgram(program);
-  const textures = new Map<HTMLImageElement, { texture: WebGLTexture; src: string }>();
+  const textures = new Map<string, WebGLTexture>();
   const speed = gl.getUniformLocation(program, "speed");
   const crop = gl.getUniformLocation(program, "crop");
   return {
     prepare(image: HTMLImageElement) {
       if (gl.isContextLost() || !image.naturalWidth) return;
       const src = image.currentSrc || image.src;
-      const previous = textures.get(image);
-      if (previous?.src === src) return;
+      if (textures.has(src)) return;
       const texture = gl.createTexture();
       if (!texture) return;
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -65,17 +62,16 @@ export function createJourneySmear() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); }
       catch { gl.deleteTexture(texture); return; }
-      if (previous) gl.deleteTexture(previous.texture);
-      textures.set(image, { texture, src });
+      textures.set(src, texture);
     },
     draw(image: HTMLImageElement, output: HTMLCanvasElement, intensity: number, width: number, height: number) {
-      const entry = textures.get(image);
-      if (!entry || gl.isContextLost() || !width || !height) return;
+      const texture = textures.get(image.currentSrc || image.src);
+      if (!texture || gl.isContextLost() || !width || !height) return;
       if (surface.width !== width || surface.height !== height) {
         surface.width = width;
         surface.height = height;
       }
-      gl.bindTexture(gl.TEXTURE_2D, entry.texture);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
       const ratio = width / height / (image.naturalWidth / image.naturalHeight);
       gl.uniform2f(crop, Math.min(1,ratio), Math.min(1,1/ratio));
       gl.uniform1f(speed,intensity);
@@ -90,10 +86,11 @@ export function createJourneySmear() {
       output.getContext("2d")?.drawImage(surface,0,0);
       output.hidden = false;
     },
-    dispose() {
-      textures.forEach(({ texture }) => gl.deleteTexture(texture));
-      gl.deleteProgram(program);
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    }
+    get lost() { return gl.isContextLost(); },
+    /** Drops the photographs a new layout no longer uses. */
+    keep(images: HTMLImageElement[]) {
+      const used = new Set(images.map(image => image.currentSrc || image.src));
+      for (const [src, texture] of textures) if (!used.has(src)) { gl.deleteTexture(texture); textures.delete(src); }
+    },
   };
 }

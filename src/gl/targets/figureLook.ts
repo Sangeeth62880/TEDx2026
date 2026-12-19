@@ -59,7 +59,7 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
  * `loosen` blurs both orders, so neighbours mingle instead of moving as one sheet.
  * Returns the source index for each target index.
  */
-export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .08) {
+export function* pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .08): Generator<void, Uint32Array> {
   const count = target.length / 3, slices = Math.max(1, Math.round(Math.sqrt(count)));
   const ranked = (shape: Float32Array, along: 0 | 1, direction: 1 | -1) => {
     const points = shape.slice(), across = 1 - along;
@@ -72,7 +72,9 @@ export function pairPoints(source: Float32Array, target: Float32Array, random: (
     }
     return order;
   };
-  const from = ranked(source, 0, -1), to = ranked(target, 1, 1), pairs = new Uint32Array(count);
+  const from = ranked(source, 0, -1);
+  yield;
+  const to = ranked(target, 1, 1), pairs = new Uint32Array(count);
   for (let i = 0; i < count; i++) pairs[to[i]] = from[i];
   return pairs;
 }

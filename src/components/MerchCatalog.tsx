@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEv
 import { content, siteCopy, tba, TODO, type LocalPhoto, type MerchItem } from "@/content/content";
 import { erodeCells, radialCellPath } from "@/lib/erodeCells";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
-import { lockScroll } from "@/lib/scroll";
+import { lockScroll, nextFrame } from "@/lib/scroll";
 import { DustImage } from "./DustImage";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { TextLink } from "./global/Links";
@@ -122,14 +122,14 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
     const duration = reduced ? 200 : 450;
     const from = fraction.current;
     const to = closing ? 0 : 1;
-    let frame = 0;
+    let frame: (() => void) | undefined;
     let finished = false;
     const release = claimAnomaly(motionPriority.route, settle);
     function settle() {
       if (finished) return;
       finished = true;
       clearTimeout(budget);
-      cancelAnimationFrame(frame);
+      frame?.();
       fraction.current = to;
       surface.style.removeProperty("clip-path");
       surface.style.removeProperty("opacity");
@@ -143,11 +143,11 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
       fraction.current = from + (to - from) * progress;
       if (reduced) surface.style.opacity = String(fraction.current);
       else surface.style.clipPath = radialCellPath(rows, fraction.current);
-      frame = requestAnimationFrame(paint);
+      frame = nextFrame(paint);
     }
     const budget = window.setTimeout(settle, duration + 100);
     paint(start);
-    return () => { clearTimeout(budget); cancelAnimationFrame(frame); release?.(); };
+    return () => { clearTimeout(budget); frame?.(); release?.(); };
   }, [x, y, reduced, closing, close]);
 
   return <dialog ref={dialog} className={styles.dialog} data-merch-detail aria-labelledby="product-title" data-lenis-prevent

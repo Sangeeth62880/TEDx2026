@@ -565,7 +565,7 @@ export const artwork = {
     width: 660,
     height: 160,
   },
-  footerWordmark: "/hero-2026/tedxcusat-wordmark.svg",
+  footerWordmark: "/hero-2026/tedxcusat-wordmark.webp",
   subject: {
     src: "/hero-2026/portrait.webp",
     mobile: "/hero-2026/portrait-mobile.webp",

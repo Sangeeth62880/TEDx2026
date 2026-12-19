@@ -41,6 +41,7 @@ export function Countdown() {
     const frame = { top: 0, viewport: innerHeight };
     /** Every text and hairline, with its entrance and then its outro on one timeline. */
     const parts: { node: HTMLElement; edge: number; leave: number; time: number; timeline: gsap.core.Timeline }[] = [];
+    let shownPhase: Phase | undefined, shownDigits = 0;
     let entranceTime = 0, spoken = "", visible = false, blank: boolean | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
@@ -89,8 +90,9 @@ export function Countdown() {
     const sync = (animate: boolean) => {
       readClock(now(), reading);
       field.show(reading, animate);
-      setPhase(reading.phase);
-      setDayDigits(Math.max(2, String(reading.days).length));
+      if (reading.phase !== shownPhase) setPhase(shownPhase = reading.phase);
+      const digits = Math.max(2, String(reading.days).length);
+      if (digits !== shownDigits) setDayDigits(shownDigits = digits);
       const text = reading.phase === "before" ? spokenTime(reading) : copy[reading.phase];
       if (text !== spoken) timer.current!.textContent = spoken = text;
       if (reduced && visible) field.draw();

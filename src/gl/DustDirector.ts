@@ -3,7 +3,9 @@ import fragment from "./shaders/dust.frag";
 import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { pairPoints, sampleFigureLook, type FigureLook } from "./targets/figureLook";
-import { sample, raster, scatter } from "./targets";
+import { sample, raster, scatter, type Samples } from "./targets";
+import { atOnce } from "@/lib/slices";
+import { linkProgram, returnProgram, type ProgramSource } from "./programs";
 import { FORMATION, revealSweep } from "./formation";
 import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
@@ -16,15 +18,58 @@ const unit: Rect = [0, 0, 1, 1];
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const anomalyBend = ANOMALY_X.particles.bend;
 
+export const dustPrograms: readonly ProgramSource[] = [[vertex, fragment]];
+export const dustCapacity = () => innerWidth < 768 ? 14000 : 40000;
+
+/** The grains' seeds and resting shapes. They depend on nothing but the artwork and these sizes, so one copy serves every visit. */
+type Shapes = { key: string; seed: Float32Array; tint: Float32Array; mark?: Samples; scattered?: Float32Array; cloud?: Float32Array; figure?: Samples };
+let shapes: Shapes | undefined;
+const figureWidth = 512;
+const figureHeight = (box: { width: number; height: number }) => Math.max(1, Math.round(figureWidth * box.height / box.width));
+
+/** Steps of at most a few ms. Run ahead of the constructor, they spare it the sampling. */
+export function* dustShapes(capacity: number, logo?: HTMLImageElement, portrait?: HTMLImageElement, depth?: HTMLImageElement, plane?: { width: number; height: number }): Generator<void, Shapes> {
+  const height = plane ? figureHeight(plane) : 0, key = `${capacity}/${height}`;
+  if (shapes?.key === key) return shapes;
+  let seedState = 397;
+  const random = () => {
+    seedState = (Math.imul(seedState, 1664525) + 1013904223) >>> 0;
+    return seedState / 4294967296;
+  };
+  const seed = Float32Array.from({ length: capacity }, () => random() * 128);
+  const tint = Float32Array.from(seed, () => Number(random() < .12));
+  const made: Shapes = { key, seed, tint };
+  if (logo && portrait && depth && plane) {
+    yield;
+    const pixels = raster(logo);
+    yield;
+    made.mark = sample(pixels, capacity, false, undefined, random);
+    made.scattered = scatter(capacity, { width: 1, height: 1 });
+    yield;
+    const cloud = made.cloud = scatter(capacity, { width: .94, height: .68 }, random);
+    for (let i = 0; i < cloud.length; i += 3) {
+      cloud[i + 1] += .045 * Math.sin(cloud[i] * 8);
+      cloud[i + 2] *= .7;
+    }
+    yield;
+    const look = raster(portrait, figureWidth, height, 1.25);
+    yield;
+    const shape = raster(depth, figureWidth, height, 1.25);
+    yield;
+    made.figure = sample(look, capacity, true, shape, random);
+  }
+  return shapes = made;
+}
+
 export class DustDirector {
   private readonly program: WebGLProgram;
   private readonly vao: WebGLVertexArrayObject;
   private readonly buffers: WebGLBuffer[] = [];
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly targets = new Map<string, Target>();
-  private readonly capacity = innerWidth < 768 ? 14000 : 40000;
+  private readonly capacity = dustCapacity();
   private readonly delays = new Map<string, Float32Array>();
-  private readonly tint = new Float32Array(this.capacity);
+  private readonly tint: Float32Array;
   private readonly preference = matchMedia("(prefers-reduced-motion: reduce)");
   private from = "scatter";
   private to = "scatter";
@@ -61,16 +106,7 @@ export class DustDirector {
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
     logo?: HTMLImageElement, portrait?: HTMLImageElement, depth?: HTMLImageElement, plane?: HTMLElement,
     private readonly box: (element: HTMLElement) => Pick<DOMRect, "left" | "top" | "width" | "height"> = element => element.getBoundingClientRect()) {
-    this.program = gl.createProgram()!;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(this.program, shader);
-      gl.deleteShader(shader);
-    }
-    gl.linkProgram(this.program);
-    if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) ?? "Dust shader link failed");
+    this.program = linkProgram(gl, vertex, fragment);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     for (const [i, size] of [3, 3, 1, 1, 1, 1, 2, 1, 1].entries()) {
@@ -80,30 +116,20 @@ export class DustDirector {
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, 0, 0);
     }
     gl.bindVertexArray(null);
-    let seedState = 397;
-    const random = () => {
-      seedState = (Math.imul(seedState, 1664525) + 1013904223) >>> 0;
-      return seedState / 4294967296;
-    };
-    const seed = Float32Array.from(this.tint, () => random() * 128);
-    this.tint = Float32Array.from(seed, () => Number(random() < .12));
+    const rect = () => this.box(plane!);
+    const { seed, tint, mark, scattered, cloud, figure } = atOnce(dustShapes(this.capacity, logo, portrait, depth, plane && rect()));
+    this.tint = tint;
     this.upload(3, seed);
     this.upload(4, this.tint);
     this.upload(6, new Float32Array(this.capacity * 2));
     this.upload(7, new Float32Array(this.capacity));
     this.upload(8, this.noEnds);
-    if (!logo || !portrait || !depth || !plane) {
+    if (!logo || !mark || !scattered || !cloud || !figure) {
       this.upload(5, new Float32Array(this.capacity));
       return;
     }
-    const mark = sample(raster(logo), this.capacity, false, undefined, random);
     this.upload(5, mark.red);
-    this.targets.set("scatter", { points: scatter(this.capacity, { width: 1, height: 1 }), rect: () => [0, 0, innerWidth, innerHeight] });
-    const cloud = scatter(this.capacity, { width: .94, height: .68 }, random);
-    for (let i = 0; i < cloud.length; i += 3) {
-      cloud[i + 1] += .045 * Math.sin(cloud[i] * 8);
-      cloud[i + 2] *= .7;
-    }
+    this.targets.set("scatter", { points: scattered, rect: () => [0, 0, innerWidth, innerHeight] });
     this.targets.set("introCloud", { points: cloud, rect: () => [0, 0, innerWidth, innerHeight] });
     this.targets.set("logo", {
       points: mark.points, rect: () => {
@@ -112,9 +138,6 @@ export class DustDirector {
         return this.logoRect;
       }
     });
-    const rect = () => this.box(plane);
-    const width = 512, height = Math.max(1, Math.round(width * rect().height / rect().width));
-    const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25), random);
     this.targets.set("figure", {
       ...figure, rect: () => {
         const r = rect(), out = this.figureRect;
@@ -136,7 +159,7 @@ export class DustDirector {
   word?: HTMLElement;
 
   /** Everything the loader's formation needs, computed once before the intro clock starts. */
-  prepareFigure(look: FigureLook) {
+  *prepareFigure(look: FigureLook): Generator<void> {
     this.figureLook = look.texture;
     let seed = 173;
     const random = () => {
@@ -144,13 +167,15 @@ export class DustDirector {
       return seed / 4294967296;
     };
     const samples = sampleFigureLook(look, this.capacity, random);
+    yield;
     const figure = this.targets.get("figure")!;
     this.targets.set("introFigure", { points: samples.points, rect: figure.rect });
     this.upload(6, samples.uv);
     this.upload(7, samples.stagger);
     // Reorder the logo's points so particle i already sits at the logo position paired with figure target i.
     const logo = this.targets.get("logo")!, red = this.logoRed!;
-    const order = pairPoints(logo.points, samples.points, random);
+    const order = yield* pairPoints(logo.points, samples.points, random);
+    yield;
     const points = new Float32Array(this.capacity * 3), paired = new Float32Array(this.capacity);
     for (let i = 0; i < this.capacity; i++) {
       points[3 * i] = logo.points[3 * order[i]];
@@ -493,6 +518,6 @@ export class DustDirector {
     this.buffers.forEach(b => this.gl.deleteBuffer(b));
     if (this.figureLook) this.gl.deleteTexture(this.figureLook);
     this.gl.deleteVertexArray(this.vao);
-    this.gl.deleteProgram(this.program);
+    returnProgram(this.gl, vertex, fragment, this.program);
   }
 }

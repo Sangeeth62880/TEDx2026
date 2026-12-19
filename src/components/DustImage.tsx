@@ -10,6 +10,17 @@ const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const sourceSet = (base: string, format: string) =>
   [640, 1280, 2000].map(width => `${base}-${width}.${format} ${width}w`).join(", ");
 
+/**
+ * Chrome's media-query list keeps a removed image with `sizes` alive, and the image keeps its whole page alive: every
+ * visit to home used to leave one behind. Without its candidates nothing holds it.
+ */
+export function releaseImage(image: HTMLImageElement, sources: Iterable<Element>) {
+  if (image.isConnected) return;
+  for (const source of sources) source.remove();
+  image.removeAttribute("srcset");
+  image.removeAttribute("sizes");
+}
+
 type ImageProps = Pick<ImgHTMLAttributes<HTMLImageElement>, "alt" | "loading" | "sizes" | "onError" | "fetchPriority">;
 
 export function DustImage({ photo, className, imageProps, fallback, active = true, transition = "viewport", fit = "cover", onExit, controlled, staged = false, dimensions, mobileSource }: {
@@ -35,6 +46,10 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
   const [failed, setFailed] = useState(false);
   const current = failed ? undefined : photo;
   useEffect(() => { exit.current = onExit; }, [onExit]);
+  useEffect(() => {
+    const image = dom.current!, sources = [...image.parentElement!.querySelectorAll("source")];
+    return () => releaseImage(image, sources);
+  }, []);
 
   useEffect(() => {
     const host = root.current!, image = dom.current!;

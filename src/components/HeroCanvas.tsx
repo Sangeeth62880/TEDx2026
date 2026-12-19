@@ -27,12 +27,14 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HomeStage className={className} active={path === "/"} tickets={path === "/tickets"} />;
+  return <HomeStage className={className} active={path === "/"} />;
 }
 
-function HomeStage({ className, active, tickets }: { className: string; active: boolean; tickets: boolean }) {
+function HomeStage({ className, active }: { className: string; active: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
+      // Some privacy settings hide the page's own marks. Without this the server's loader would never be taken down.
+      document.documentElement.dataset.loading === "1" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
         performance.getEntriesByName("calibration:released").length === 0)));
 
@@ -40,7 +42,7 @@ function HomeStage({ className, active, tickets }: { className: string; active: 
     const html = document.documentElement;
     if (!active) {
       setDocumentIntro(false);
-      if (!html.hasAttribute("data-ticket-boot")) delete html.dataset.loading;
+      delete html.dataset.loading;
       return;
     }
     // Hydration recovery can replace <html> and lose the pre-paint attribute.
@@ -48,10 +50,10 @@ function HomeStage({ className, active, tickets }: { className: string; active: 
       html.dataset.loading = "1";
     }
   }, [active, documentIntro]);
-  return <HeroCanvas className={className} active={active} tickets={tickets} intro={documentIntro} />;
+  return <HeroCanvas className={className} active={active} intro={documentIntro} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true, tickets = false, intro = false }: { debug?: boolean; className: string; active?: boolean; tickets?: boolean; intro?: boolean }) {
+export function HeroCanvas({ debug = false, className, active = true, intro = false }: { debug?: boolean; className: string; active?: boolean; intro?: boolean }) {
   const [ready, setReady] = useState<Experience | null>(null);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -77,7 +79,8 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       instance.baseline = !debug;
       experience.current = instance;
       await instance.start(intro, !debug);
-      if (!disposed) setReady(instance);
+      // Only the loader needs it.
+      if (!disposed && intro) setReady(instance);
       if (debug && !disposed) window.captureHeroFrame = instance.capture.bind(instance);
     };
 
@@ -90,50 +93,17 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
         console.error(error);
       });
     };
-    const pause = () => {
-      if (document.documentElement.hasAttribute("data-ticket-lock")) instance?.pauseForRoute(true);
-    };
-    const resume = () => instance?.pauseForRoute(false);
-    if (document.documentElement.hasAttribute("data-ticket-lock")) {
-      window.addEventListener("route:revealed", launch, { once: true });
-    } else launch();
-    window.addEventListener("route:leaving", pause);
-    window.addEventListener("route:cancelled", resume);
+    launch();
 
     return () => {
-      window.removeEventListener("route:revealed", launch);
-      window.removeEventListener("route:leaving", pause);
-      window.removeEventListener("route:cancelled", resume);
       disposed = true;
       instance?.destroy();
       experience.current = null;
+      // The canvas outlives the page, so its state must not hold on to the page's elements.
+      setReady(null);
       if (debug) delete window.captureHeroFrame;
     };
   }, [debug, active, intro]);
-
-  useEffect(() => {
-    if (!tickets) return;
-    const element = canvas.current!;
-    let disposed = false;
-    let started = false;
-    let stop: (() => void) | undefined;
-    function start() {
-      if (started || disposed) return;
-      started = true;
-      void import("@/gl/TicketField").then(({ connectTicketField }) => {
-        if (!disposed) stop = connectTicketField(element);
-      }).catch(() => {});
-    }
-    const root = document.documentElement;
-    if (root.hasAttribute("data-ticket-boot") || root.hasAttribute("data-route-changing")) {
-      window.addEventListener("route:revealed", start, { once: true });
-    } else start();
-    return () => {
-      disposed = true;
-      window.removeEventListener("route:revealed", start);
-      stop?.();
-    };
-  }, [tickets]);
 
   useEffect(() => {
     if (debug || !active) return;
@@ -144,12 +114,15 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       if (experience.current) experience.current.dissolve = 0;
       return;
     }
+    let written = NaN;
     const trigger = gsap.fromTo(state, { value: 0 }, {
       value: 1,
       ease: "none",
       onUpdate: () => {
         if (experience.current) experience.current.dissolve = state.value;
-        hero.style.setProperty("--erosion", String(state.value));
+        // The styles that read it are spent at .36, long before the hero has left.
+        const erosion = Math.min(.36, state.value);
+        if (erosion !== written) hero.style.setProperty("--erosion", String(written = erosion));
         const phase = state.value <= 0 ? undefined : state.value < .36 ? "leaving" : "gone";
         if (phase === hero.dataset.erosion) return;
         if (phase) hero.dataset.erosion = phase;
@@ -171,7 +144,7 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && !tickets} data-ticket-field={tickets || undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

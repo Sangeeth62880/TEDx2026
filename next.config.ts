@@ -35,6 +35,12 @@ const config = (phase: string): NextConfig => {
   return {
     pageExtensions: [...(phase === PHASE_DEVELOPMENT_SERVER ? ["lab.tsx"] : []), "tsx", "ts", "jsx", "js"],
     devIndicators: false,
+    poweredByHeader: false,
+    // Files in public keep their names when they change, so they are reused for a day and then checked in the background.
+    headers: async () => phase === PHASE_DEVELOPMENT_SERVER ? [] : [{
+      source: "/:folder(hero|hero-2026|archive|merch|team)/:file*.:type(avif|webp|png|svg)",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    }],
     agentRules: false,
     experimental: { agentUpgrade: false },
     turbopack: {

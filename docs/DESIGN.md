@@ -596,3 +596,10 @@ By the owner's request the Attention Field's lines are 30% more opaque (`fieldOp
 The lines turn toward the mouse, lengthen and brighten around it, with the shader terms from before "Remove the custom cursor and all pointer reactions" (`2a12aec`). This is the one exception to that entry. `src/gl/FieldPointer.ts` serves the field only: mouse only, off with reduced motion, and read only while the hero is drawn.
 The figure's shader, position and size are unchanged: the owner chose to keep them as they are.
 Evidence: `docs/critiques/hero-lines/{before,after}`, `scripts/hero-field.spec.ts`.
+
+## Performance audit: same picture, less work
+By the owner's brief, with no visual change. The stage keeps the hero's linked programs, textures and figure between visits to home, shaders link in parallel ahead of use, and heavy preparation runs in slices (`src/lib/slices.ts`, `src/gl/programs.ts`). Every canvas runs on the shared ticker.
+`HeroShader.ts` changed additively only: it can take a program that is already linked, and `captureLook` is split into `drawLook` and `readLook`. Sources and assets are unchanged, and the golden frames in `scripts/shader.spec.ts` pass.
+The quality net acts only under 45 fps for 3 s, in five small steps, and undoes steps that bring nothing. This supersedes the automatic HIGH / MID / LOW drops; `?quality=` still forces those.
+The unreachable ticket lock-on transition is gone. Routes load when a visitor reaches for their link, not while home is idle.
+Evidence: `docs/performance-report.md`, `scripts/perf-audit.mjs`, `scripts/perf-visual.mjs`, `scripts/{shader,merch}.spec.ts`.

@@ -51,15 +51,6 @@ export function sample(image: ImageData, count: number, weighted = false, depth?
   return { points, red, edge };
 }
 
-async function imageTarget(url: string, count: number, weighted: boolean) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return sample(raster(image), count, weighted).points;
-}
-export const fromSVG = (svgUrl: string, count: number) => imageTarget(svgUrl, count, false);
-export const fromImageAlpha = (pngUrl: string, count: number, weightByLuminance = false) => imageTarget(pngUrl, count, weightByLuminance);
-
 export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, height: innerHeight }, random = Math.random) {
   const points = new Float32Array(3 * count);
   for (let i = 0; i < count; i++) {
@@ -68,10 +59,4 @@ export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, hei
     points[3 * i + 2] = random();
   }
   return points;
-}
-export function ruler(width: number, ticks: number) {
-  const points = [];
-  for (let x = 0; x <= width; x++) points.push(x - width / 2, 0, 0);
-  for (let i = 0; i < ticks; i++) for (let y = 1; y <= 9; y++) points.push(width * (i / Math.max(1, ticks - 1) - .5), -y, 0);
-  return new Float32Array(points);
 }

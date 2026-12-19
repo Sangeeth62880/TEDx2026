@@ -11,9 +11,9 @@ import { RouteLink } from "./RouteStage";
 import { MobileMenu } from "./MobileMenu";
 import styles from "./site-header.module.css";
 
-export function SiteHeader({ merch = false, tickets = false }: { merch?: boolean; tickets?: boolean }) {
-  const route = tickets ? "tickets" : merch ? "merch" : undefined;
-  const hrefFor = (id: string) => id === "merch" || id === "tickets" ? `/${id}` : `${route ? "/" : ""}#${id}`;
+export function SiteHeader({ merch = false, tickets = false, team = false }: { merch?: boolean; tickets?: boolean; team?: boolean }) {
+  const route = tickets ? "tickets" : merch ? "merch" : team ? "team" : undefined;
+  const hrefFor = (id: string) => id === "merch" || id === "tickets" || id === "team" ? `/${id}` : `${route ? "/" : ""}#${id}`;
   const header = useRef<HTMLElement>(null);
   const rail = useRef<HTMLElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
@@ -30,7 +30,7 @@ export function SiteHeader({ merch = false, tickets = false }: { merch?: boolean
     let activeId: string | undefined;
 
     const titleBox = title && documentBox(title);
-    const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section.closest(".pin-spacer, [data-team-hold]") ?? section) }));
+    const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section === document.querySelector("#journey") && section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section) }));
     let mastHeight = mast.offsetHeight;
     function update() {
       const y = Math.max(0, window.scrollY);
@@ -46,7 +46,8 @@ export function SiteHeader({ merch = false, tickets = false }: { merch?: boolean
         if (Math.abs(y - turningPoint) >= 12) visible = up;
         lastY = y;
       }
-      if (nearTop) visible = true;
+      // The Team page keeps its department index docked under the header.
+      if (nearTop || route === "team") visible = true;
       mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
       const section = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;

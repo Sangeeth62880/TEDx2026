@@ -33,6 +33,7 @@ test("Ticket gateways use lock-on, then release scroll and keyboard focus", asyn
   const x = Math.round(bounds.x + bounds.width * .24), y = Math.round(bounds.y + bounds.height * .45);
   await page.mouse.click(x, y);
   await expect(root(page)).toHaveAttribute("data-ticket-lock", "arrive");
+  const left = await page.evaluate(() => scrollY);
   await gateway.dispatchEvent("click", { bubbles: true, button: 0, clientX: x + 70, clientY: y });
   await expect(root(page)).toHaveAttribute("data-lock-origin", `${x},${y}`);
   await expect(ticketTitle(page)).toBeVisible({ timeout: 15000 });
@@ -47,7 +48,8 @@ test("Ticket gateways use lock-on, then release scroll and keyboard focus", asyn
   await page.evaluate(() => history.back());
   await expect(page.locator("#hero")).toBeVisible();
   await ready(page);
-  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Back returns to the place the visitor left.
+  expect(Math.abs(await page.evaluate(() => scrollY) - left)).toBeLessThanOrEqual(1);
   await page.evaluate(() => history.forward());
   await expect(ticketTitle(page)).toBeVisible({ timeout: 15000 });
   await ready(page);
@@ -310,7 +312,11 @@ test("Capture the pointer and keyboard lock-on sequences and history return @sho
   if (!desktop(info.project.name)) {
     await page.getByRole("button", { name: siteCopy.navigation.menu, exact: true }).click();
   }
+  // Back restored the footer, where the header is retracted.
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.clock.runFor(500);
   const nav = page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.tickets, exact: true });
+  await expect.poll(async () => (await nav.boundingBox())!.y).toBeGreaterThan(0);
   await nav.focus();
   const box = (await nav.boundingBox())!;
   await page.keyboard.press("Enter");

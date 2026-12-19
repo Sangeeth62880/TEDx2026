@@ -66,14 +66,6 @@ export type Speaker = Sourced & {
   photo?: LocalPhoto;
 };
 
-export type TeamMember = Sourced & {
-  name: string;
-  role: string;
-  photo?: LocalPhoto;
-  groups: ("Core Team" | "Tech Team")[];
-  batch?: string;
-};
-
 export type MerchItem = Sourced & {
   name: string;
   description: string;
@@ -93,7 +85,6 @@ export type SiteContent = {
   event: EventDetails;
   about: Sourced & { statement: string };
   editions: Edition[];
-  team: TeamMember[];
   merch: MerchItem[];
   merchUrl?: `https://${string}`;
   contact: Sourced & {
@@ -138,34 +129,6 @@ const photos = {
   "archive/unassigned/gallery-3": { source: "https://tedxcusat.in/", original: "https://tedxcusat.in/images/photo3.jpeg", alt: "gallery", base: "/archive/unassigned/gallery-3", width: 4608, height: 3072, blur: "data:image/webp;base64,UklGRsQAAABXRUJQVlA4ILgAAAAQBACdASoYABAAPtVWpEwoJKOiMAgBABqJYgCdAYxsfekVg0iRxE0UIAD+6vIVCbtaYj8dYy/++k6GyLKXkMRGL61gWXG2wlVWjRJqTBWgwkBZgBuscBrCb9nW4bHnzQ5Z+dQhDmZNsOr+bIGd/letfKmbCp3GCUl4fNLDNJ+cjs+xovx9Y6nV01TQQC9QumK3MBsJ21yD1yroQCMCUgpR20QPfBMQwuK3ZfIbcRrQlLjbPcTAAAAA", dominant: "#888878" },
   "archive/unassigned/gallery-8": { source: "https://tedxcusat.in/", original: "https://tedxcusat.in/images/photo8.jpeg", alt: "gallery", base: "/archive/unassigned/gallery-8", width: 4608, height: 3072, blur: "data:image/webp;base64,UklGRsoAAABXRUJQVlA4IL4AAAAQBACdASoYABAAPtVWpEwoJKOiMAgBABqJZQAD5YlsdGm1TRPrzTR8uAD5bV0RXV96rbI1vXtikwjhBRz1OQeVXsToKU95D9CBjLwy5kyBwEFzN9xZ6nD29f/+xvTWe+2MNMDojWKCoYJ8FKkehn2sofH+cmIG7wb6uG4KEmNojKX9igh9nVznudnhlZveszXmBgKeczky7H9es8j+qLagkMGVSxK0xPN4vS9OCCHWhfNZaJPYyGU/iCKcAAAA", dominant: "#e8f8f8" },
   "archive/unassigned/gallery-7": { source: "https://tedxcusat.in/", original: "https://tedxcusat.in/images/photo7.jpeg", alt: "gallery", base: "/archive/unassigned/gallery-7", width: 4240, height: 2832, blur: "data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAAAQBACdASoYABAAPtVWpEwoJKOiMAgBABqJZQAD5koNGryye/Nmwd5qcAD+ajd1X7nYnd453VXNkRqyBiYuULnaSsL+Hx0l6f/IkOsnvhy5mMKHKHRjOmKn7dm0tmdzm5bVZavIfcArXoqX0dzLw2kEZjuKh2SDsnnq2Plb5sdqZRdBSA0Qz0GR4XlwAA==", dominant: "#080818" },
-  "team/deva-nandan-s": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Devan.jpeg", alt: "Deva Nandan S", base: "/team/deva-nandan-s", width: 1080, height: 1567, blur: "data:image/webp;base64,UklGRvAAAABXRUJQVlA4IOQAAABwBgCdASoYACMAPtVcp0woJSOiKqwBABqJQhgAXyIaYtHLmIpzwP6lXKpqA4QjYmOI0WFXbx5tZkgEJAAA/ss6U95zUlHLWZHPgG6qjldiuDQ5ndHThALC2sQRuVgpakRCTAdy+DHCMwiz6b5fV4figeJz5BJwUf2ZvcCFKo4GGcDeqKiXePp4KfZ/BETQCZ7Z/3DDZAczBeLuIJVMhWxHm1KAX3GMa4ONeqLW6WAgqhKNSsXjeZFaorz3hqs+BAzQJyZ/YL//sHYd9vHzwoZR8wiO4Zu5bVzGGO3nn/1s4984AAA=", dominant: "#f8f8f8" },
-  "team/adithyan-pramod": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Pramod.jpeg", alt: "Adithyan Pramod", base: "/team/adithyan-pramod", width: 1837, height: 2755, blur: "data:image/webp;base64,UklGRkgBAABXRUJQVlA4IDwBAAAwBgCdASoYACQAPtVapk2oJSOiKqoBABqJQBgFgT+wFbpJdET9BDm2nZAo4CLaqPLkhXIPP0EQVFTAAP7rNsw08R0dZvVz/Jj5P9LC5/wx3pVYPKvNCEu//jszRKfh/8YZcIewSwg1JOeg5xFbqQRY//lB5POGLnFA21+388WmYAKtpI+WJTGfdKQHvGTpt8ch6AADPtMnFwBSxJSdrSFZD0nd+y6xnmdEutQwi7yARWsOqIY6J1H8UzFP9oWJfF6sJJgqjdS569Pvi7DIjvVu942V7abugLUt1n+o3TWtt94PqLrR3wVLXO41KIF4oHfmtaxbzxMPSsyx3A1GRS+KXiuTUL9SCgSawAAT/80MRHQYK2H+Bngu0ml/FRoZXg07KK27zl2KKeSPqVtq1VcDVzJnfZ920/NBC0QA", dominant: "#f8f8f8" },
-  "team/sheena-k-m": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Sheena.jpeg", alt: "Sheena K M", base: "/team/sheena-k-m", width: 1248, height: 1280, blur: "data:image/webp;base64,UklGRt4AAABXRUJQVlA4INIAAABwBQCdASoYABkAPtVapk0oJSOiKA1RABqJYgC7ABE2zMNfjbEgTJVSSoSO/nj3EuuvuG0AAP7xz9LcN4zBPui3DlPYK829C8AtCDZVEh3CaFzu7p6fsThIL9bfZLZmHVz+0uvegw4/KLPNPhpQPIHLLjBPGL4Vlhjpmrv6rr//3BDFJyY4aEnwgrMzuYQ5VemW8KrpO7cjXYOJXkj3JyK2/DMWwZ0H2DNCrQ1fBZ/IsNWEMUk5PcSSQ9pvxxJdFLoemt4yHokgGwmJl4P8JizcZAA=", dominant: "#e8e8e8" },
-  "team/kevin-jose-edacheril": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Kevin.jpeg", alt: "Kevin Jose Edacheril", base: "/team/kevin-jose-edacheril", width: 640, height: 641, blur: "data:image/webp;base64,UklGRkgBAABXRUJQVlA4IDwBAAAwBwCdASoYABgAPtVcpU2oJSMiKA1RABqJbACdMoMdhc1hVXoA3jNQAjmxp6RJDv5bWQrqmNncgHGfvhUP+GHhkyAA/uyU2bEm1aNsy2ujYtiIIPV5Fc4Mz4RsPE0iyIxF1kglIpCAeTeFZ+xhuzChyx1pB/Yfk925ZgHTplUNgGc60YjQFUTut1hP3PmMg+GsR8LPblJrGeaTCnBkbAbjc0+rmWSd3PDKqEUPVMOX2/c3pNy9sxOTOQ/+0hwzozcc25AFye8IgoS9uNAPcSORGpC4zsJsxXM1MLVyy4fSLdAob1PnHRl3SuyM7cY6J6bKkD0olg30aEAyuDuz91ovHnTXTrxi2kTWx9mar2laUYISFAOL4Ss/5E7KKVK9/aeMOXEaai11uwPeyOPqFuLs/fZZyYYVY54u5gAA", dominant: "#080808" },
-  "team/durga-sumesh": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Durga.jpeg", alt: "Durga Sumesh", base: "/team/durga-sumesh", width: 3000, height: 3737, blur: "data:image/webp;base64,UklGRvoAAABXRUJQVlA4IO4AAABQBgCdASoYAB4APs1WoUwnpSMiMAwA8BmJYgC1GoMumFTZhgnNPLYaRULSPtwspQIktjs/bFd+DTFuwAD9Su01if9yk7SzQ3YS15a9ep7rP53lpH8movufRHxwUiZzbvYhbh1x+tc4zm2wPn8eHcxtqBpkbnlZc0g8v/5DQRT3siTw1rasCMwI/RZrZLSGbzke5RW/51N6tYWMSuHbe3aXO/z+hOmjBErnqi+JZlm9IS2ArDZ5iBIkS2y5UK72gIn51oxMr8H+jGH3X4iFgitGi1EEt9bCa1LG0BhdpE5ZJY4pP3P86cebFmRXAAAA", dominant: "#886878" },
-  "team/sanjeev-shankar": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Sanjeev.jpg", alt: "Sanjeev Shankar", base: "/team/sanjeev-shankar", width: 2591, height: 3455, blur: "data:image/webp;base64,UklGRtgAAABXRUJQVlA4IMwAAAAQBgCdASoYACAAPslUpEwnpKOiMAwA8BkJYwC7M47DTp2frHxEeLbvHsrAw9PlA4nEg9lGCCtEY8AA/u/Ihj+iZrSjdSpxeJR92TySJY+BVYIGBI6oEuLmCavQTy4yTbaj0h6HMPJtp8qh0JgI4cxd3ktz/oKPDxPQOgY6wwJpvbgsq9QXgFIJzjaJFxqdAgVc7hmVh79g9v8j6z0sBqo35FObTbpfSmDbJSN4WPAbF0lR6R3XOAMx/ZVan0S+j/1lUkegfT022MAgAAA=", dominant: "#c8d8e8" },
-  "team/shazia-nanakkal": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Shazia.jpeg", alt: "Shazia Nanakkal", base: "/team/shazia-nanakkal", width: 834, height: 1421, blur: "data:image/webp;base64,UklGRhIBAABXRUJQVlA4IAYBAADQBgCdASoYACkAPtVYpk6oJKMiKrgMAQAaiWgAtRuX9pArtroa8ehPVUI2G3vxEXj4IY1CuG+EjVLd7Y5mPwAA/uZbfJQAApBk00K99ZmDLzkThw3hP/lSsSWBnzqiw2Ha/FAXzUMKoZ1rJUqQguuk8iy7HTsdcIZoVQ2oEKfC/Tpq6XC+IR5ByKCoEmOwjXjksWIPaw5Hbp93VKqBojjdTVCqM4jvC8xf0cmzlO1fw+qIzACkhFqyCw2vA940L/9ffIPR3RgFZvtpN0Rz5eVDOuuVh3jRlfbzz6S3d73o6bvX+EyE3ZmoyFPoj/qpq4SmcxP6y9JvXeTCMxol0Cv6VMApMQAA", dominant: "#985808" },
-  "team/anagha": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Anagha.jpeg", alt: "Anagha", base: "/team/anagha", width: 781, height: 1042, blur: "data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAABwBgCdASoYACAAPs1Sn0wnpKKiMAwA8BmJagCdMoPNK0FhwyOqSvNSc8HIOS+AvqffBtC8ltvwW3rMWYAA/tni30kjXHTDCjp1XP8QPNbHtG5hboxjJCjz4AN7jAcy/E33Kv+ttqMfa5TXD19lQNUUwYxXIS3l7q095qc+2wo8li1D0wLYYlr0hFWTgFLetGK01v2ZElZEbr6dU8HJApFLc1998pCpCgrzUndA4opKUK68er0XA8ogG8gO5omlI2CFBS70/jpMi4bfpkdwVLbXxUpq92Nrs3D8evpTvbFiXVD5i7Mj+mft6HJ66rkADgAAAA==", dominant: "#382818" },
-  "team/dhaliya-noushad": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Dhaliya.jpeg", alt: "Dhaliya Noushad", base: "/team/dhaliya-noushad", width: 1424, height: 1899, blur: "data:image/webp;base64,UklGRo4BAABXRUJQVlA4IIIBAACQBwCdASoYACAAPtVUokwoJKMiMAgBABqJbACsMuulqCAdLNPguOAoCVWN0SAuVPY9zXXEsu0MhX4XNxfxtO2+43PukgAA+WJyPvADggrtzFRuIJ0/iYsid1vvHGH6PLGJEf+s0NoD8/Ujz3eZgwNgGiv/qdV3lDTPlUDmLvW9EPJlgPLkg16fsV2BYyQ16t/Hpvf+X2OFh3z7vOCjWYcBq3p0tQN8ybIouRrrwmftcVdQe0BFzpDQ+ecCRhfJ3KolFb4AHfqN/aumIRpC3+WDjZC5Tzb8ZgKf6ib+d9Q4B2CT9WewHlL9FX0s1ilTO96XrYAmJMRjU/PiHvd9fCuYj6yjyJlZepCkcN0KnAu6Dj6QNv9DdKL87S4BxZzL/w2c9HHnMBd9CuffSJmEcFc8McCVWflX92LF3Fkh+IOFppyeXmoE90eDcVp15HH/ZV2OzRqXLJO+b7nPCXB9uOmaJo7j9Pa9HfT9UnJcsv/r/0/44evjWiYAqiPl3vSiA1AAAA==", dominant: "#f8f808" },
-  "team/riya-fathima": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Riya.jpeg", alt: "Riya Fathima", base: "/team/riya-fathima", width: 2550, height: 3368, blur: "data:image/webp;base64,UklGRiABAABXRUJQVlA4IBQBAAAQBgCdASoYACAAPtVeqU6oJSQiKAqpABqJZgDHJvJOAbTRm4UoNgebHVWfvq5ScCY1epQ3k/9yQ4AA/vkZvkoSn+zzX8YopQAt2ktB0zgPudgWhUrfJ59u5LPBMLN+kmtCI3jfTCxmLM3lhaaC3/RarcLSPbeVgmu8qv4hr+Y2u6DyYP9xRcu790FrSYooSwRzFb8ijLaVygKyVZMGj+XAMp1CmSDBpuR5jP2s9HA2Y24mAeI1Nf47elw/Xxp5px1P6Bw8pNPu34/L74+QnLuJj33C+lWA3hw/QWBB1ZF/ZgFvH5+gW2xXfUgoh/wfWHnW6ZDuglzROAzG21jPP47Wa3phRmkZle/B47B8dobEGPjoAAA=", dominant: "#080818" },
-  "team/jenoo-liju": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Jenoo.jpeg", alt: "Jenoo Liju", base: "/team/jenoo-liju", width: 1888, height: 2517, blur: "data:image/webp;base64,UklGRsQAAABXRUJQVlA4ILgAAACQBQCdASoYACAAPtVao0woJSMiMBgMAQAaiUAVJOMApD+JN9cnKk3tdKwTNekuEmgcKi9ScAD+7UQhqyLDMRSeqjy9d+lIBW4LQYuh0fvQ31T78v2YUC3hrWYvdxyDxql9JvQrkJtOYEL0iWPvmSH/Cfm9V29WtrlMdWmqAI2ITLGGy8I6dfqXg4QfRPleylnAQf8bEja5OD1S/ybyT7QPLJ+V5qw6t+gHDiTNUsAYm0Qi1SW6f+AA", dominant: "#c8d8e8" },
-  "team/akshay-s": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Akshay.jpeg", alt: "Akshay S", base: "/team/akshay-s", width: 2997, height: 5328, blur: "data:image/webp;base64,UklGRsYBAABXRUJQVlA4ILoBAADQCACdASoYACsAPtVeqE6oJSOiJWzJABqJbACxG8JHNDANf0Q6ggN27VkJG2pxYl43T9bEabILPc9wJT5E/5qZT6Fx4a9dfX20c7sZrQMAAP7orQGYRiFrA39QUOp4F6M13q7GjhUYRpbl8bvu9R3h7KH327W+fsHNwc1S7IhA40hf17OMM05G/UbW+8CHhhY33Klo74R6HUbdpnsPwa5T1/gq4Tl+APBkeeIxRtO0gDZyEeNoGtkfIwB73o18uVos/k5sIb1quLh05sSUDgH9mPHXjD+cWycdBI4bfxadvXNNyZUu+UER6ESY7itRTuXtlk/RAzICorNOGNFlMEi/Z+gEOrt6v2clRScZewp3dUQLFS50h04f+1AIpXvgxYYU1ZWQ3EFbthXvw5SdB2oyItYX/nfY8gUGx0WfdnCe3Cxg0qyZ7iVzhyIN0GFezg5MLkjxnePMcbVZxEGts62NY1uBC9AydZrFgx/aZ8yip8mpV2xAkQayuiK2duFhmSKEJ9oLTw9CjiO69rHqUmKvW7W+fnFrcLXiYhVuMHB3hou+hEgLqHZufBBPs5HaOorC1yUHKnIeLgAA", dominant: "#f8f8e8" },
-  "team/theja-lakshmi": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Theja.jpeg", alt: "Theja Lakshmi", base: "/team/theja-lakshmi", width: 2728, height: 3637, blur: "data:image/webp;base64,UklGRu4AAABXRUJQVlA4IOIAAABQBQCdASoYACAAPtVao0woJSMiMAgBABqJYwC90Yyo3SMTCor+HC/GNbnxKh65d8DwZ8AA/sNXDEBcYkDnk7QRdXcCuovQVTuy6L57lSWehlQd3xb7ldxOUq8M/l4HafoPqmwiVgWRZ87luVrqDmWtfc24/kpbPZ6vHiQ/E8BUVMF2qKfmO6ra21Ua+qMj5Tv5x/OkczQp+y88jXDBTsTfxEkTLzZyz36gWNwgyF4M2JRlXYbjLwNZu4rKRaVvqU5PU9t7XB1wGVqtcK9F+q/digQxDLU/o8urqZq4dZxZAAAA", dominant: "#d8d8d8" },
-  "team/gopikrishnan-p-r": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Gopi.png", alt: "Gopikrishnan P R", base: "/team/gopikrishnan-p-r", width: 2610, height: 2610, blur: "data:image/webp;base64,UklGRuwAAABXRUJQVlA4IOAAAAAwBQCdASoYABgAPtViqVAoJSOiqAgBABqJaQALACJ5Bz8+PT1MNxcLbnEaxHJ8/0ZZAAD+jUKdq/CedmHqr8I7dEDomsPJZsEmNM+hjpt4pLuBnG1osQVHB0FBqE+uogdxJUWc1ruQtHkzd8UEg6j2BkEJ1FoZIerbWhuWf9rTf7grO1pVaW16COcTF7qTXLmbWtCWJG4KfbxjU2yBdSwaM2RRiZJqnRVvGbY+PRNmLOC9t3OmlTeOI/savdirh6xbi0M/RUZZxMCdCJs27cr9ej81AR/WAdmRFo78wAAAAA==", dominant: "#b8b8b8" },
-  "team/abdul-rayif": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Rayif.jpeg", alt: "Abdul Rayif", base: "/team/abdul-rayif", width: 1494, height: 1992, blur: "data:image/webp;base64,UklGRkgBAABXRUJQVlA4IDwBAADwBQCdASoYACAAPtVapUwoJSOiMAgBABqJQAFgBE2i+4frjdoUnB5jkmWckVvm1RkkA03PJarqgAD+7h07+gGP9Qkwf+A1FKPj371j5qHp+Ge/gcL+xrErwVEpxcpzBZUhEKRw4mWFSGzBSUlr4MkdYMSZ306ws5Cz7fy/JVSsVM1C75QtIr4Xw7WGlgN2zigEtJPFmr1hb6pLYJSDWX3+Ir20/Zt//vYyA6CCfgg5TdkfHGXn9dHTnSd3vadcwXz3rDOwzLLLC5aI7jNz2tfTeiEdfd8nFJpfilQwUZ0C0zY6/uaBdTWZuDNGv8JfSrM7Q7Q6j1Tsc9SWB9C9oGp8SH8eUmjGuXxpaoFnB4bq/Lo3yAcTo4X52aBkCdxcc995PduvO9ciGz6tqs3sWOHp0E7QcADvOMCR2AAA", dominant: "#e8e8d8" },
-  "team/arjun": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Arjun.jpg", alt: "Arjun", base: "/team/arjun", width: 1201, height: 1148, blur: "data:image/webp;base64,UklGRpwAAABXRUJQVlA4IJAAAAAQBQCdASoYABcAPtVWokwoJKMiMAgBABqJQBjmBDvsZb6RdlQbHVRWoVWKPqrzuECAAP7wwRTeq8WZ/0upYlf4WyCg/gDa0vVZ4MkP1QaI7lBhF9gtFbk2gFOXIMRkCSl597ZKsjOc+EnuKnADqJaGPwQHL8MtZQ1Eqp4AZxfYXUssXi7g9kcgV+KHPfLIAAA=", dominant: "#181818" },
-  "team/athira": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Athira.jpeg", alt: "Athira", base: "/team/athira", width: 1974, height: 2102, blur: "data:image/webp;base64,UklGRkIBAABXRUJQVlA4IDYBAACQBgCdASoYABoAPtVgpk8oJaMiKAqpABqJYgCxHwNwt+u6vUjWnOgmwn+ToriLcgBeOzVdD6Nncp9SxKgAAP7bhdtbMUYOKtk1EgE6CM33Hx/5K1tZ9SA6JiRHVJ+5XwwQWVMDJIt4ziyJiDg1PYkZ5nmhw177nPq1C8z+SA12jwWFD74FVbfsjhlTUqL4WjiUOA8kvfc5xYuSE/VoG5YA+Pfr24jnwE1H+BgnyU/HvWtRLx6i8f8LnM1Hw3xJ5xEda6QtmEgKcQouCWyaEiYVAwFBMGWSaYFNi4nW0r3iT3khohfGVqIcwvDZxKC2nrwsEjUxAZc3N7bNMVEKOFngcabbmKsBoUuTU57POhW1VyCv9uu/FZNkIWlacVO7h+1sQePCp5ifq0fRVEYg4CuTzEb3BgAA", dominant: "#181818" },
-  "team/asiya-fyroos": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Asiya.jpeg", alt: "Asiya Fyroos", base: "/team/asiya-fyroos", width: 1593, height: 2833, blur: "data:image/webp;base64,UklGRkwBAABXRUJQVlA4IEABAAAwBwCdASoYACsAPtVipk2oJaMiKrgMAQAaiUATpCjUGcVpS943kt0mLGKEeE1+gYvuwtf3G3FXs/sJTyrfTTe0UgAA/rPKVKg1v7beP9ov8dJjSmgc5TxRZnV+LalKPf+W8ChWu72I7e1CUblpF1PjFhO3eq/cu0DpG44JZ5IVSRbzvqzEeivcRPXfO348kJnKHUKVUR1bFEVi+cc1u9VHH4N258TUQ2VGhHMHQiBxdaU3+IXaM1VH1GhSguGOHKaGOXoZSoQnK093rBwdZZ0zcwz46Toi3UkGYp4AA0NEe92h0JOUEiRmqiujjheFT5JB4Ip1qpYPHrV23RTZcGDYicAUYvmV9RMM6/gHFjjxf1igy3taAJCH4OBGV8NrgoJ8kcp2dP8fmD/IhhP1E1S3JkIUjp0tvKxxUYvSldgAAA==", dominant: "#d8c8b8" },
-  "team/shanif-k-v": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Shanif.jpeg", alt: "Shanif K V", base: "/team/shanif-k-v", width: 2591, height: 3455, blur: "data:image/webp;base64,UklGRiwBAABXRUJQVlA4ICABAADwBgCdASoYACAAPtVgp08oJaMiKAqpABqJYgC7M4UCoEAj18juthZuojphekdAejwFybdlKmrDY5IDjlmCiXyOAP7ziGjVE1zNRsAZFGi3GvJYPlU7n8bx3SI9htfoRVI0OEliHZgc5DpbPtmH31WO6uIPbKk0PFHLQ7AzlBaKbBsd4iwDuWZkStNgPYv3SfOb1fxb9uGSiwJLQpwqv4PJB3vHtBCPa32yiVFmypuSZqJCIeuQJ4x3SrpF0c39nbRg5venIJKUD5ChNCOXuIhnFcnUGVLQcLVlgaIiwzCGp+KVu0zgikDiP8gTnEXsqGapQK54RB5e9Gs3wGVW5xPKCDJfr21XJnJjCZuFihNY/8do8DbZyDSQxspd5ytoAAA=", dominant: "#b8d8e8" },
-  "team/arun-mathew-ajay": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/ArunM.jpeg", alt: "Arun Mathew Ajay", base: "/team/arun-mathew-ajay", width: 2257, height: 3009, blur: "data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAABwBQCdASoYACAAPtVapkyoJSOiKA1RABqJYwDG9EXf48e+X5U6uUSGMJL3orC/i587Q7EAAP70yufnv/C8NIDGMxYoyJ6M4LUXiP+tbsvTMiKCoG1X2GEdgjwIMklPzqHcSwU/p60kd6i2GL/MhssfHPTdHjxkYBrMm1JMPdamm/vIVfV4dEfCatKFwMeDG3qyWBvo12PU+QtrKbOFPNPRTQxWSjeibdSCRa1yU9WhwSkx6XQAAA==", dominant: "#d8d8d8" },
-  "team/shreya-nithin": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Shreya.jpeg", alt: "Shreya Nithin", base: "/team/shreya-nithin", width: 1401, height: 2049, blur: "data:image/webp;base64,UklGRggBAABXRUJQVlA4IPwAAADwBgCdASoYACMAPtVgqk+oJSOiJWsxABqJZQC9c1gDywra7NKu7MbXqdIUqhSSEtH2bPAxQnXEZJyOzEVxiSTAAP6MUPeIiPhn4vzAwOyNIhkEM/vLH2qBpNROts0VQ9pOw6YVvBCazuDXEs0UEiYMnytJwPrayxvlk1AjdQ8Mi1wBIgDmdjKNqAvG7MYsmiJFXgdgQDG75noHI2bIJbNEKyk+bMVWP7Od7xoYb1L6E6QB+2HaX3ibLoMDqlLoEEU6ifKIwhNUopwBf3AWYJLinWeHUv54Wnxl2YqXRPlXEKCRg6xitbl2ipuJuYiklIe0otoAB3/8lapLwAA=", dominant: "#b8a898" },
-  "team/akarsh-balachandran": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Akarsh.jpeg", alt: "Akarsh Balachandran", base: "/team/akarsh-balachandran", width: 1600, height: 1202, blur: "data:image/webp;base64,UklGRgQBAABXRUJQVlA4IPgAAACQBQCdASoYABIAPtVeqU6oJSQiKAqpABqJaACuHYwcaOxYa+0Ei672Adm+yV2Vu9CTLhUYAAD+qOm9my5I4x3BoWuCbrM36q3z6gMl12qs1ngSL5se6j51pYTc2huJ+3M3IKFpytk6Pu6nJ2WYiJsdMCfMzop8pY1ts+XzAiI4kGAx7qRXcdr596xkkiRmSbKGEnK2UGgvOWjSx4lwk7k9IyLSoidHuLZcM9ijk2Dwr8eP9Kzd8WbeAgsFcdN/zmCkuqq7b0Ku7fxZ++fxo8JT5E9VYt+UjCotKAQXWhwF6pN/m1rzMd5q2RVLpS9lRP4iuXzU89GaAA==", dominant: "#e8e8e8" },
-  "team/suraj-sunil": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Suraj.png", alt: "Suraj Sunil", base: "/team/suraj-sunil", width: 965, height: 1292, blur: "data:image/webp;base64,UklGRlgBAABXRUJQVlA4IEwBAAAQBwCdASoYACAAPtVYp02oJKOiMBgIAQAaiWIAnTKDMlqwaxNoDSuM9hSpI/dAIZjqymBAqQF2Nbm8siw89aQSAAD+wQMDAGA5dRdPIJEeFYL89LQdmO8KLjA4lxt97Rx/qPRA6riUhchzlWJoczwpwheVlnp8FG/vmGhAKJeRnG90HXnunlnXE/yVMT5wP7DSw6KL+VCFa2C5ksa7aHgBEewQIO1mbrhMs2yWZCUZAxiPaALQzf60qruTRr+GYYv3SJidWSuDla3kYQErpQ4vTAgr2RWvNoiBIMnoQ5NnhA8Olv3QvIfJ7n8t/GcMpAdle0KfToK8Sx+O3fFqsS3GnAwAhPZnFd0WOpTzePhJltws97c5EgAbdOwRdU86U/txTBSCG0guzrD3HNR0CsZqLrp4WMj3dvV88eOgmDa+OmInL7PMhjhjZa4AAA==", dominant: "#382828" },
-  "team/sebin-thomas": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Sebin.jpeg", alt: "Sebin Thomas", base: "/team/sebin-thomas", width: 3072, height: 4096, blur: "data:image/webp;base64,UklGRh4BAABXRUJQVlA4IBIBAAAwBgCdASoYACAAPtViqVAoJSOiqAgBABqJQBOmZDS54YfTfI6N75BNAsWpSJ0Z2yiqUl0gwzPxat6AAP7twpVnb7CdrOjArwEpN4TV8Uo7dVeEsDXEN4ZKRqdNA7M2tIFcDrn4OlReuaGbDuF+mrmwRoppnaw3xA9knluanM9Y/AivTyuGAtZ5jJ8lW50sNQN/HC3bjJOVFjX+ELE9ecD40hw5jAFiY8WjGMd4/9tsVgnbuQYJlgAlQO93ndVM4JXEoLW18ApEUxE/os1WRSGwbNA3y13rgIN/KxgUvWik7GX+Yr1+5jsQXPtTP0e+zd5Oxh7BM7DQajGW3Jt28BxrJH9+n4/uwgvawMcmjUKYUcAA", dominant: "#181828" },
-  "team/shiva-sajay": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Shiva.jpeg", alt: "Shiva Sajay", base: "/team/shiva-sajay", width: 2115, height: 2665, blur: "data:image/webp;base64,UklGRkQBAABXRUJQVlA4IDgBAACwBgCdASoYAB4APtVWp04oJCOiMBgIAQAaiWYAwON63eBdASu1uNEp+/0oSaaLpW0CtxvPgpZPOzAf3Jx4gAD+2hZJTahxGHxXoT3JSCKFSVuWV8ZkAIEFg2uDGQCiKzP8hdti/sfxLEDqNAEKikk4HPogNUpU96pj91oq9EevYEVMpqXsT1oCKe31VNho6s6dOQnukaj2O3uzw8gxSSXFVHBf6Tuz6JY7hwQyPoS0kF7I+lnpppp4ZHP2AqaPt/iO9xDR0+cQUpOLB3+7outVnUSrZt4hAkdrkNNGIUgKUSKD5dq8jSgCzVzc3CnDH+GLkeN4PA1B6kAAW/AvW0I4gxS7Ow/IP/RDFv7LsP+mAiXxQyMMKJVUnqGNC/v59yFKa7CNRQlwj2BLJbu9aqC9Sh9YUSvAAAA=", dominant: "#181808" },
-  "team/josh-joseph": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Josh.jpeg", alt: "Josh Joseph", base: "/team/josh-joseph", width: 1840, height: 4096, blur: "data:image/webp;base64,UklGRlwBAABXRUJQVlA4IFABAAAwCACdASoYADUAPtVkrFCoJSQipApJABqJYgC7MxyOMdHC6BuI8dXwzVoiQZ7X2IkMab004/WMLviZU9gP+m7zhhZ6u+8VmgjYAAD+5zt2DmdVwdnw2w0BS3H7GSWQrmtN7Z4QrNDnJ9Oef1qq1dcvf4n/oZez3PpLKpk8Kr23ZUSSI2fan9gPVLCTDtNFcblNa4tizxwFSTVa0NWLcSqkvMIZW03ie6lk06vYCjMD2A3Y9OdJWzsjldvehssnwf5/nuBPTuqeMaQccM6I14MMv6JK9X2vNvt+8o27xLIhZANGeh/K9YpLPq6fdPwkw5WTJWjPbUyZotmNr0XOsL0pu9JkISgqGI63sbnpoWXTT6IPQh4QdXbbD3grxqIZQAV2jcxFaUTLctUSaWxHAO9Dgmu8ezkfpDUaeb9R9edZtkPR0QQfhLUD8CUXOZwpgAA=", dominant: "#382818" },
-  "team/adithya-menon": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Adithya.jpeg", alt: "Adithya Menon", base: "/team/adithya-menon", width: 4000, height: 6000, blur: "data:image/webp;base64,UklGRk4BAABXRUJQVlA4IEIBAABQBwCdASoYACQAPtVYq08oJKQiKrgKAQAaiWwAsR7FttjULL5ab0FmsYSY62O2QzSt3dtLTU9mG4+APn6PB7zmsTEAAKbVd8soAu31M6SZMGJOnhButFzN3YDFvIReUKV7X/LmqZRhWu500/DqGJxiOA8TJ5Yv3uOJ4eKGIX++XigoRwe1IVzh817kXUxFSIR6QwGdyjsFvKHyCZazIrtwbzX/Lb/ZqFQ+XbzyvlIqdM8amVcIv4PyD0bSdpAsXQHlPiKkU1C1RIoWLtHMQASdJrtj1TxRnSo47rf71PJt2fA+dNefDrJKQHkhHEj9lYWzm8cvwqnGp6Qg8dsKACtxjEBy6MA83vqtaQf+bl+vhP9ueI05nwJshxSI7Vqt1+76eYbZ0DFm4iof4O6zwPZRe2yHmhBrGP3SyK5wiw8LgAAA", dominant: "#a87848" },
-  "team/akshay-sunil": { source: "https://tedxcusat.in/team", original: "https://tedxcusat.in/team/Java.jpg", alt: "Akshay Sunil", base: "/team/akshay-sunil", width: 1887, height: 2432, blur: "data:image/webp;base64,UklGRv4AAABXRUJQVlA4IPIAAABwBgCdASoYAB8APtVcpk2oJSOiMBgIAQAaiWIAnTM0NbHQlIQbPE4OplYw3LceYPmSRS7QfF0AdOsv9cAA/q8PgjqeVHIbpXZpW8XHYTpuvQ5IaBAF/jZiBcchHdeZ1Ha63qUBePvi14fbIvw7tH2gmlQu2Ifkxe/BH5WR77NkbzZdcCx5CD/tHeFWpFGuKHZ1uQumu1qkPXk32LHUWdkBT1qdvf2oqrzjL5NHJKd6dGbuqzg7RtTSdCKI2/++UjH71dRWfoZnd9WF5aVY9Gfny5zT8CuwrSfgJd1weKiXfFI5LNMdhrh2TOFMzN540mAAAA==", dominant: "#a8b8d8" },
   "merch/genesis-tee-1": { source: "https://tedxcusat.in/merch", original: "https://tedxcusat.in/merch/products/tshirt-5.png", alt: "Genesis Tee", base: "/merch/genesis-tee-1", width: 1333, height: 2000, blur: "data:image/webp;base64,UklGRmICAABXRUJQVlA4WAoAAAAQAAAAFwAAIwAAQUxQSEUBAAABkLNtm2m7G3q/mXNObDulnSpVThcnZap0Zmd2tm3bZmfXtu31zbzF2vNFETEB+H99Ud79jniHwt5bxAtcnyXLVm9c2BbwknIoX3qEkYz8ur0znCskRf3ukCHLR/7aXAeSE6xlCMqCUZXX60MAjwHMlMb4gwvhIMB5Ks3KQxA4tPzJaAt80xSuCKOo/M2Mo+Eddv2e8gIEVR4x/E7gyzpAFzKEaNJPj4cCqDvjBSONke+blQUAQc2uA98xGt5Whc95AS5SE4HPy0GQl2KcNN0tTsDhhOmmIOlx1KC8AMshZoZDkEQRDhgyboEz7DEtgzfsMM1AkWEjNfGL401rDBmHm5YalP1N81IxsC+8YWYqaCw1TeMPVc2yEKmd4BIek6gs+O3y1HKQhKDKoDVHz5/ePLFnoyL8aSkSkxQVCeCLvMMfFIEZAFZQOCD2AAAAUAYAnQEqGAAkAD7VWqlOKCSkIiVsyQAaiWcAA+PT3YJZv6LRNR4a495k2jlvulMPTvoYC8VhT7YOVMAA/uvjlG1yBo9QD0f18ZuXwAZE9l04CFmJjgKVpxnteDb9hGPXb46KhhLRaFwyxgdjygp5Z61jHcpTrXv19g6RX4ppyysjBtTcTWhVZMHWlWhl2qIeZ/mTt7uFdwdVUW3ZmCmB3lKVQqCVvZY8XR09x0HfAdAL0G+A2k9qWnpNhDNZOUPnootfKWS/bnBowIl7NUTuWR/NGRXsAiTXjBZmzFeQsLoFOp8Z9UR7siBJIlLi0I+GIDIQAAAA", dominant: "#080808" },
   "merch/genesis-tee-2": { source: "https://tedxcusat.in/merch", original: "https://tedxcusat.in/merch/products/tshirt-4.png", alt: "Genesis Tee", base: "/merch/genesis-tee-2", width: 1333, height: 2000, blur: "data:image/webp;base64,UklGRhACAABXRUJQVlA4WAoAAAAQAAAAFwAAIwAAQUxQSEIBAAABkLtt2/kv9/u8P9u/X/bW2Oa2mps8WZtrsm1u/Qe12baNyXa9uMPnfT5xj4gJwH9TrLW2wEoea5EUaxRWgG5jxk6auWlqOwCSEBT2WPWWkYx8sWtkHSTDYMDhyOgzY+TjwRAAghFk8JGZwTt+6QmBQe1DfqX6K3dAYDGIgfrId90hFtvpctBzPQRV9xmCKvrIJ+2AgXQh6ui+cDawgI43fCry8QXycm+gduK1w/0/MmZ57qxcObIEPxej4/uU4wZYGAGMFXTKUWQNfha0e63ZAotsQdMjzTaFQdVthtRWVcFZzSYVjtGn1umOa9aoCs4ypJajQFF2LfWVi1R1DzRzUJgQtDxhTM1StXtJ53zwIX7lZBQoujpGZrocHQ4c37d1942T11594UzFz2JQUFpQ1tSxYyXyFgh+pTEG5mcRo/uVVlA4IKgAAAAwBQCdASoYACQAPtVepE0oJSMiKrgN+QAaiWkNxcAA0z95IQFDAE9gswlPc2QsPHJAAAD+y13TC+8gY09L7aEG4A1O9g5/Z9aSTEzQHXxbbinFrQLE9C582FtjAG0aZ/x6rHAzCAhwrbgQ++gZqF6rGky/z48A0FnPkDAE0zc/2Klxu2MzENk6lmoDEzLAqo8aB4PX//+RiP4gsv2CnlIzITu8WGagAAA=", dominant: "#080808" },
   "merch/genesis-hoodie-1": { source: "https://tedxcusat.in/merch", original: "https://tedxcusat.in/merch/products/hoodie-5.png", alt: "Genesis Hoodie", base: "/merch/genesis-hoodie-1", width: 1333, height: 2000, blur: "data:image/webp;base64,UklGRgwCAABXRUJQVlA4WAoAAAAQAAAAFwAAIwAAQUxQSE8BAAABkGtr27E59/M+o8qeiW2nc2V3SeWUdk7Btm1UtpNyVlrb9os7+P53eAARMQGof8UYo6pqpAoG1awo6tiz2+ApU/u1ahAjiiXvGEjS8UKEGAz9zOCD9+43V0CTBLkHg/dM9LzSEJJiE21gSs9rGRAABs1/+cBIy7HQhF4MjFsLA0AxgD7K8w7+V4yuQuCPjjBAGubRRdFyCtL+20Eb57gJBgJcpqvKFQgEOffo4zzvZwAGDb4yVOVVyX9tWVXPF4WAYiZdlSoBCE5WyfE0RJD9gL5KW2AERW8ZqmC5ECooe08fFxxHQBVT6EKc4+UMiOAk/UdfhclQGOynvWxjAj80hEBwgnd7/2RI4fmkNwQAznAjKvnLOeestT+5AgpAUDKmMS7RMdlxHNKQbNB20cmbNy+dPLp79Zz+WUgWFQAwiuo0aQJAjKanaRwAERHURgBWUDgglgAAAFAFAJ0BKhgAJAA+xVCeTCekoqI1SADwGIlnANGALNp/83/K/pYBAfyFujPraA9XCbDAWAD++E6MNQpWRkyBk9nM9Asb/oDO3mJLymA5A2iXUNKtWKW+FT6LGNuNXp72mpb03oXqC39f0n5nlELTWl/ZMARrrj0cn3oXdaluHrXCE678aBQv4aPgsBFgD8W8/y2lWOCAAA==", dominant: "#080808" },
@@ -417,261 +380,6 @@ export const content: SiteContent = {
       photos["archive/unassigned/gallery-7"]
     ]
   },
-  team: [
-    {
-      name: "Deva Nandan S",
-      role: "Organizer",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/deva-nandan-s"]
-    },
-    {
-      name: "Adithyan Pramod",
-      role: "Organizer",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/adithyan-pramod"]
-    },
-    {
-      name: "Sheena K M",
-      role: "Staff Coordinator",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/sheena-k-m"]
-    },
-    {
-      name: "Kevin Jose Edacheril",
-      role: "Treasurer",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/kevin-jose-edacheril"]
-    },
-    {
-      name: "Durga Sumesh",
-      role: "Sponsorship Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/durga-sumesh"]
-    },
-    {
-      name: "Sanjeev Shankar",
-      role: "Sponsorship Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/sanjeev-shankar"]
-    },
-    {
-      name: "Shazia Nanakkal",
-      role: "Curation Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/shazia-nanakkal"]
-    },
-    {
-      name: "Anagha",
-      role: "Curation Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/anagha"]
-    },
-    {
-      name: "Dhaliya Noushad",
-      role: "Outreach Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/dhaliya-noushad"]
-    },
-    {
-      name: "Riya Fathima",
-      role: "Outreach Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/riya-fathima"]
-    },
-    {
-      name: "Jenoo Liju",
-      role: "Production Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/jenoo-liju"]
-    },
-    {
-      name: "Akshay S",
-      role: "Production Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/akshay-s"]
-    },
-    {
-      name: "Theja Lakshmi",
-      role: "Media Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/theja-lakshmi"]
-    },
-    {
-      name: "Gopikrishnan P R",
-      role: "Media Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/gopikrishnan-p-r"]
-    },
-    {
-      name: "Abdul Rayif",
-      role: "Tech Lead",
-      groups: [
-        "Core Team",
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/abdul-rayif"]
-    },
-    {
-      name: "Arjun",
-      role: "Content Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/arjun"]
-    },
-    {
-      name: "Athira",
-      role: "Ambience Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/athira"]
-    },
-    {
-      name: "Asiya Fyroos",
-      role: "Ambience Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/asiya-fyroos"]
-    },
-    {
-      name: "Shanif K V",
-      role: "Ambience Lead",
-      groups: [
-        "Core Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/shanif-k-v"]
-    },
-    {
-      name: "Arun Mathew Ajay",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/arun-mathew-ajay"]
-    },
-    {
-      name: "Shreya Nithin",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/shreya-nithin"]
-    },
-    {
-      name: "Akarsh Balachandran",
-      role: "Designer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/akarsh-balachandran"]
-    },
-    {
-      name: "Suraj Sunil",
-      role: "Designer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/suraj-sunil"]
-    },
-    {
-      name: "Sebin Thomas",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/sebin-thomas"]
-    },
-    {
-      name: "Shiva Sajay",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/shiva-sajay"]
-    },
-    {
-      name: "Josh Joseph",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/josh-joseph"]
-    },
-    {
-      name: "Adithya Menon",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/adithya-menon"]
-    },
-    {
-      name: "Akshay Sunil",
-      role: "Developer",
-      groups: [
-        "Tech Team"
-      ],
-      source: "https://tedxcusat.in/team",
-      photo: photos["team/akshay-sunil"]
-    }
-  ],
   merch: [
     {
       name: "Genesis Tee",
@@ -872,7 +580,6 @@ export const siteCopy = {
   loaderBeats: ["BLACK", "AMBIENT DUST", "LOGO GATHER", "LOGO HOLD", "FIGURE FLIGHT", "FIGURE RESOLVE", "HERO HAND-OFF"],
   loaderSoftFade: "SOFT FADE",
   heroArtwork: "The Anomaly figure",
-  teamDisplay: "Team photograph resolution",
   archiveDisplay: "Archive photograph treatment",
   portraitDisplay: "Speaker portrait treatment",
   cursorTrail: "Cursor dust trail",
@@ -947,16 +654,6 @@ export const siteCopy = {
   anomalyDetected: "ANOMALY DETECTED",
   returnHome: "Return home",
   time: "Time",
-  observers: "05 / OBSERVERS",
-  teamCount: "PEOPLE BEHIND ANOMALY",
-  viewTeam: "VIEW THE TEAM →",
-  teamHover: "HOVER TO RESOLVE",
-  teamTap: "TAP TO RESOLVE",
-  teamClose: "CLOSE  ESC",
-  teamPrevious: "PREV",
-  teamNext: "NEXT",
-  teamDrag: "DRAG",
-  observersName: "OBSERVERS",
   resolve: "RESOLVE",
   pastSpeakers: "Past speakers",
   photoPending: "PHOTO PENDING",

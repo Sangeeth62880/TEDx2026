@@ -103,8 +103,8 @@
   .index ul { padding-block-end: var(--detail, 0px); }
   .index li { position: relative; padding-inline-start: 1.6rem; padding-block: .22em; transform: translateY(var(--shift, 0px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
   .index button { font-size: clamp(1.35rem, 2.4vw, 2.75rem); }
-  .detail { position: absolute; inset: 100% 0 auto 1.6rem; padding-block: .1rem .55rem; opacity: 0; visibility: hidden; transition: opacity var(--name-ms) linear, visibility 0s var(--name-ms); }
-  .index [data-active] .detail { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .detail { position: absolute; inset: 100% 0 auto 1.6rem; padding-block: .1rem .55rem; opacity: 0; visibility: hidden; }
+  .index [data-active] .detail { opacity: 1; visibility: visible; transition: opacity calc(var(--name-ms) * .5) linear calc(var(--name-ms) * .5); }
   .mark { transform: translateY(calc(var(--mark, 0px) + .22em + clamp(1.35rem, 2.4vw, 2.75rem) * .52 - 5.5px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
   .side { container-type: size; margin-block: 1.25rem; }
   .portrait { width: min(100cqw, (100cqh - 2rem) * .8); margin-inline-start: auto; }

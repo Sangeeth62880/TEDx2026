@@ -4,7 +4,7 @@ import styles from "./speakers.module.css";
 
 export function PastSpeakers({ edition }: { edition: Edition }) {
   return <section id="past-speakers" tabIndex={-1} className={styles.archive} aria-labelledby="past-speakers-heading"
-    data-hud-index="06" data-hud-name={siteCopy.pastSpeakers}>
+    data-hud-index="05" data-hud-name={siteCopy.pastSpeakers}>
     <header className={styles.archiveHead}>
       <h2 id="past-speakers-heading" className={`display ${styles.archiveTitle}`}>{siteCopy.pastSpeakers}</h2>
       <p className={`label ${styles.edition}`}><strong>{edition.name}</strong><span>{tba(edition.date)}</span></p>

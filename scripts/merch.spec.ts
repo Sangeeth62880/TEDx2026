@@ -124,10 +124,6 @@ test("Five round trips dispose route resources and preserve history and scrollin
   const samples: { home: Awaited<ReturnType<typeof mark>>; merch: Awaited<ReturnType<typeof mark>> }[] = [];
 
   for (let i = 0; i < 5; i++) {
-    if (i === 2) {
-      await page.locator("#team").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
-      await expect(page.locator('canvas[data-team-lens="wall"]')).toHaveAttribute("data-atlas", /x\d+$/, { timeout: 20000 });
-    }
     if (i === 0) await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
     else if (i === 4) await page.evaluate(() => history.back());
     else await page.locator("[data-site-header]").getByRole("link", { name: siteCopy.navigation.merch, exact: true }).click();
@@ -166,9 +162,9 @@ test("Five round trips dispose route resources and preserve history and scrollin
     samples.push({ home: returned, merch });
   }
   expect(await page.locator("main [data-hud-index][id]").evaluateAll(nodes => nodes.map(node => node.id)))
-    .toEqual(["hero", "about", "journey", "speakers", "team", "past-speakers", "footer"]);
-  await expect(page.locator("#past-speakers")).toHaveAttribute("data-hud-index", "06");
-  await expect(page.locator("#footer")).toHaveAttribute("data-hud-index", "07");
+    .toEqual(["hero", "about", "journey", "speakers", "past-speakers", "footer"]);
+  await expect(page.locator("#past-speakers")).toHaveAttribute("data-hud-index", "05");
+  await expect(page.locator("#footer")).toHaveAttribute("data-hud-index", "06");
   expect(await stage?.evaluate(node => node.isConnected)).toBe(true);
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
   const directory = join(output, info.project.name);

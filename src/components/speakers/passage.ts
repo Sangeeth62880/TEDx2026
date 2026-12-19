@@ -10,14 +10,13 @@ import type { PortraitStage } from "./PortraitStage";
 const { intro, outro, pin, snap, change, mobile } = config;
 const easeInOut = gsap.parseEase("power3.inOut"), easeIn = gsap.parseEase("power2.inOut");
 
-/** Document lengths in viewport heights. The section's and Team's CSS heights come from the same numbers. */
+/** Document lengths in viewport heights. The section's CSS height comes from the same numbers. */
 export const passageLengths = (count: number) => ({
   /** Journey holds its pin this much longer while the playhead leaves. */
   handoff: intro.vh * intro.detach,
   reveal: intro.vh * (1 - intro.detach),
   slices: pin.perSpeakerVh * count,
-  leave: outro.vh * outro.gridOut,
-  team: outro.vh * (1 - outro.gridOut) + outro.restVh,
+  leave: outro.vh,
 });
 
 export const PINNED_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
@@ -44,7 +43,7 @@ type Parts = {
 type Text = { node: HTMLElement; top: number; from: number; to: number; last: number };
 
 /**
- * One controller for Journey → Speakers → Team. Every value is a function of the scroll position, so both transitions
+ * One controller for Journey → Speakers → the next section. Every value is a function of the scroll position, so both transitions
  * reverse exactly, and frames only read geometry cached on ScrollTrigger refresh.
  */
 export function createPassage(parts: Parts) {
@@ -53,16 +52,15 @@ export function createPassage(parts: Parts) {
   const lengths = passageLengths(count);
   const grid = new BaselineGrid(parts.grid);
   const journey = document.getElementById("journey");
-  const team = document.getElementById("team");
-  const teamHold = team?.closest<HTMLElement>("[data-team-hold]") ?? null;
+  const next = holder.nextElementSibling as HTMLElement | null;
   const cards = journey ? [journey.querySelector<HTMLElement>("h2"), journey.querySelector<HTMLElement>("[data-journey-window]")] : [];
   const ruler = journey?.querySelector<HTMLElement>("[data-journey-transport]") ?? null;
   const dock = journey?.querySelector<HTMLElement>("#ruler-dock") ?? null;
   const head = dock?.querySelector<HTMLElement>("[data-journey-head]") ?? null;
   const lastYear = flag.dataset.year ?? "";
   const g = {
-    vh: innerHeight, vw: 0, gutter: 0, top: 0, height: 0, introStart: 0, introEnd: 0, outroStart: 0, outroEnd: 0, end: 0,
-    stage: { x: 0, y: 0, width: 0, height: 0 }, team: 0,
+    vh: innerHeight, vw: 0, gutter: 0, top: 0, height: 0, introStart: 0, introEnd: 0, outroStart: 0, outroEnd: 0, end: 1,
+    stage: { x: 0, y: 0, width: 0, height: 0 }, next: 0,
     head: { x: 0, end: 0, y: 0, height: 35 }, flag: { width: 0, height: 0 },
   };
   let texts: Text[] = [];
@@ -93,9 +91,10 @@ export function createPassage(parts: Parts) {
     g.introEnd = g.top + lengths.reveal / 100 * vh;
     g.outroStart = g.introEnd + lengths.slices / 100 * vh;
     g.outroEnd = g.outroStart + outro.vh / 100 * vh;
-    g.end = pinned ? g.outroEnd + outro.restVh / 100 * vh : holderBox.bottom + y;
+    // A short last section cannot scroll a whole screen, so the grid clears by the end of the page instead.
+    g.end = pinned ? Math.max(g.outroEnd + 1, Math.min(g.outroEnd + outro.clearVh / 100 * vh, document.documentElement.scrollHeight - vh)) : holderBox.bottom + y;
     g.stage = { x: frameBox.left, y: frameBox.top - viewBox.top, width: frameBox.width, height: frameBox.height };
-    g.team = teamHold ? teamHold.getBoundingClientRect().top + y : Infinity;
+    g.next = next ? next.getBoundingClientRect().top + y : Infinity;
     const names = [...view.querySelectorAll<HTMLElement>("[data-speaker-item]")];
     texts = [...view.querySelectorAll<HTMLElement>("[data-scan]")].map(node => {
       // Outro order: the index clears from its last name up, then the caption, then the label and headline.
@@ -111,31 +110,26 @@ export function createPassage(parts: Parts) {
       g.flag = { width: flag.offsetWidth, height: flag.offsetHeight };
     }
     if (mode !== "reduced") {
-      const teamBox = team?.getBoundingClientRect();
-      const tiles = pinned && team && teamBox ? Array.from(team.querySelectorAll<HTMLElement>("[data-team-item]"), node => {
-        const box = node.getBoundingClientRect();
-        return { x: box.left, y: box.top - teamBox.top, width: box.width, height: box.height };
-      }) : [];
-      grid.layout(g.vw, vh, { ...g.stage, cellWidth: stage.cellWidth, cellHeight: stage.cellHeight }, tiles);
+      grid.layout(g.vw, vh, { ...g.stage, cellWidth: stage.cellWidth, cellHeight: stage.cellHeight });
     }
     lastY = NaN;
-    if (anchor === undefined) return;
-    const place = g.introEnd + anchor * (g.outroStart - g.introEnd);
-    glideTo(place, 0);
-    heldAt = place;
   }
   /** Lengths follow the viewport height, so a resize inside the section keeps the speaker rather than the pixel. */
   function anchorResize() {
-    if (anchor === undefined && lastY >= g.introEnd && lastY <= g.outroStart) anchor = (lastY - g.introEnd) / (g.outroStart - g.introEnd);
+    // The first and last rest points sit on the edges, where scroll positions round either way.
+    if (anchor === undefined && lastY > g.introEnd - 2 && lastY < g.outroStart + 2) anchor = clampUnit((lastY - g.introEnd) / (g.outroStart - g.introEnd));
     clearTimeout(anchorTimer);
-    // ScrollTrigger skips its refresh for some small height changes.
-    anchorTimer = setTimeout(settleResize, 600);
+    // ScrollTrigger may skip or postpone its own refresh; settleResize runs on whichever comes first.
+    anchorTimer = setTimeout(() => ScrollTrigger.refresh(), 600);
   }
   /** Runs once Journey's pin has its new length; any earlier measure still sees the old one. */
   function settleResize() {
     clearTimeout(anchorTimer);
     measure();
+    if (anchor === undefined) return;
+    heldAt = g.introEnd + anchor * (g.outroStart - g.introEnd);
     anchor = undefined;
+    glideTo(heldAt, 0);
   }
 
   // --- speaker changes -------------------------------------------------------------------------------------------
@@ -215,7 +209,7 @@ export function createPassage(parts: Parts) {
       if (!flag.hidden) {
         const label = out > intro.flagAt ? intro.flag : `${lastYear}:00`;
         if (flag.textContent !== label) flag.textContent = label;
-        flag.style.transform = `translate3d(${x - 1 - out * (g.flag.width - 2)}px, ${g.head.y - g.flag.height}px, 0)`;
+        flag.style.transform = `translate3d(${Math.min(x - 1, g.head.end + 1 - g.flag.width)}px, ${g.head.y - g.flag.height}px, 0)`;
         flag.style.opacity = String(1 - turn / .35);
       }
     } else placeLine(g.vw / 2, Math.min(1, sweep / intro.lineFadeFrom) * g.vh, g.vw, 0, 1 - clampUnit((sweep - intro.lineFadeFrom) / (1 - intro.lineFadeFrom)));
@@ -236,23 +230,17 @@ export function createPassage(parts: Parts) {
     stage.scan(scan - g.stage.y, Math.max(1, Math.min(intro.trailPx, limit - bottom)));
   }
 
-  // --- Speakers → Team -------------------------------------------------------------------------------------------
+  // --- Speakers → next section -------------------------------------------------------------------------------------------
 
-  function drawOutro(o: number) {
-    const leave = clampUnit(o / outro.textOut), spread = clampUnit((o - outro.textOut) / (outro.gridOut - outro.textOut));
-    const arrive = clampUnit((o - outro.gridOut) / (1 - outro.gridOut));
-    if (teamHold) {
-      const hidden = o < outro.gridOut;
-      teamHold.style.opacity = hidden ? "0" : "";
-      teamHold.style.pointerEvents = hidden ? "none" : "";
-    }
+  function drawOutro(o: number, arrive: number) {
+    const leave = clampUnit(o / outro.textOut), spread = clampUnit((o - outro.textOut) / (1 - outro.textOut));
     frame.style.setProperty("--corners", String(1 - clampUnit(spread / .4)));
     if (spread <= 0) grid.hide();
     else {
       const handover = clampUnit((spread - .5) / .15);
       stage.breakUp(clampUnit(spread / .5), 1 - handover);
-      if (o >= 1) grid.hide();
-      else if (arrive > 0) grid.resolve(arrive);
+      if (arrive >= 1) grid.hide();
+      else if (arrive > 0) grid.clear(arrive);
       else grid.spread(clampUnit((spread - .5) / .5), handover);
     }
     return { leave, broken: spread > 0 };
@@ -271,7 +259,7 @@ export function createPassage(parts: Parts) {
     // The line meets the bottom edge at lineFadeFrom; the rest carries the last rows home.
     const scan = p >= 1 ? limit : sweep <= intro.lineFadeFrom ? sweep / intro.lineFadeFrom * g.vh
       : g.vh + (sweep - intro.lineFadeFrom) / (1 - intro.lineFadeFrom) * intro.trailPx;
-    const { leave, broken } = drawOutro(o);
+    const { leave, broken } = drawOutro(o, clampUnit((y - g.outroEnd) / (g.end - g.outroEnd)));
     reveal(scan, limit);
     paintText(scan, leave);
     if (p >= 1 && !broken && !stage.changing) stage.rest();
@@ -293,15 +281,15 @@ export function createPassage(parts: Parts) {
       placeLine(g.vw / 2, g.top - y + scan, g.vw, 0, t >= 1 ? 0 : 1);
       if (t >= 1) { entering = undefined; stage.rest(); }
     }
-    if (!wiped && teamHold && g.team - y < g.vh * .7) {
+    if (!wiped && next && g.next - y < g.vh * .7) {
       wiped = true;
       wiping = now;
-      teamHold.style.opacity = "";
+      next.style.opacity = "";
     }
     if (wiping !== undefined) {
       const t = clampUnit((now - wiping) / mobile.outroMs);
       if (t >= 1) { wiping = undefined; grid.hide(); }
-      else grid.wipe(t, g.team - y);
+      else grid.wipe(t, g.next - y);
     }
   }
 
@@ -312,13 +300,13 @@ export function createPassage(parts: Parts) {
     if (pinned) {
       const at = Math.min(g.end + 1, Math.max(g.introStart - 1, y));
       if (at !== lastY && anchor === undefined) { lastY = at; scrub(at); }
-      if (at < g.introStart || at > g.outroEnd) { rest(); return; }
+      if (at < g.introStart || at > g.end) { rest(); return; }
     } else {
       const now = performance.now();
       if (mode === "flow") flow(now, y);
       else if (g.top - y < g.vh * .8) {
         view.style.opacity = "";
-        if (teamHold && g.team - y < g.vh * .8) teamHold.style.opacity = "";
+        if (next && g.next - y < g.vh * .8) next.style.opacity = "";
       }
       if (y + g.vh < g.top || y > g.end) { rest(); return; }
     }
@@ -361,7 +349,7 @@ export function createPassage(parts: Parts) {
     snap: count > 1 ? {
       // A small free zone around each rest point, so leaving the intro or the outro never flicks to the next speaker.
       snapTo: (value, self) => {
-        if (held || forced !== undefined) return value;
+        if (held || anchor !== undefined || forced !== undefined) return value;
         const position = value * (count - 1), base = Math.floor(position + 1e-4), part = position - base;
         return Math.min(1, (base + Number(self && self.direction < 0 ? part > .92 : part > .08)) / (count - 1));
       },
@@ -372,29 +360,21 @@ export function createPassage(parts: Parts) {
     } : undefined,
   }) : undefined;
 
-  const unregister = pinned ? [
-    registerSectionRest(holder, () => g.introEnd + 1),
-    ...(team ? [registerSectionRest(team, () => g.outroEnd + 1)] : []),
-  ] : [];
+  const unregister = pinned ? registerSectionRest(holder, () => g.introEnd + 1) : undefined;
 
   if (mode === "flow") {
     view.style.clipPath = "inset(0 -100vw 100%)";
-    if (teamHold) teamHold.style.opacity = "0";
+    if (next) next.style.opacity = "0";
   } else if (mode === "reduced") {
     view.style.opacity = "0";
-    if (teamHold) teamHold.style.opacity = "0";
-    for (const node of [view, teamHold]) if (node) node.style.transition = `opacity ${change.crossfadeMs}ms linear`;
+    if (next) next.style.opacity = "0";
+    for (const node of [view, next]) if (node) node.style.transition = `opacity ${change.crossfadeMs}ms linear`;
   }
   measure();
   ScrollTrigger.addEventListener("refresh", settleResize);
   if (pinned) window.addEventListener("resize", anchorResize);
   // Capture, so a key that starts a jump clears the previous one before its own handler runs.
   for (const type of ["wheel", "touchstart", "keydown"]) window.addEventListener(type, release, { passive: true, capture: true });
-  // Tabbing into Team brings it out of the transition.
-  const focusTeam = (event: FocusEvent) => {
-    if (pinned && scrollY < g.outroEnd && event.target instanceof Element && event.target.matches(":focus-visible")) glideTo(g.outroEnd + 1, config.jump.duration);
-  };
-  teamHold?.addEventListener("focusin", focusTeam);
   gsap.ticker.add(tick);
   tick();
 
@@ -411,8 +391,7 @@ export function createPassage(parts: Parts) {
       window.removeEventListener("resize", anchorResize);
       clearTimeout(anchorTimer);
       for (const type of ["wheel", "touchstart", "keydown"]) window.removeEventListener(type, release, true);
-      teamHold?.removeEventListener("focusin", focusTeam);
-      unregister.forEach(off => off());
+      unregister?.();
       trigger?.kill();
       changeLock?.();
       releaseBand();
@@ -420,7 +399,7 @@ export function createPassage(parts: Parts) {
       setLine(false);
       flag.hidden = true;
       journey?.removeAttribute("data-handoff");
-      for (const node of [view, teamHold, ruler, ...cards, ...texts.map(text => text.node)])
+      for (const node of [view, next, ruler, ...cards, ...texts.map(text => text.node)])
         for (const property of ["opacity", "transform", "clip-path", "pointer-events", "transition"]) node?.style.removeProperty(property);
       frame.style.removeProperty("--corners");
       stage.rest();

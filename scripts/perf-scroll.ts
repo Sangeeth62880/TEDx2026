@@ -20,19 +20,6 @@ try {
   await page.locator("[data-hero-painted]").waitFor({ state: "attached" });
   await page.locator(".calibration").waitFor({ state: "detached" });
   await page.evaluate(() => document.fonts.ready);
-  const cycleTeam = process.env.PERF_TEAM_CYCLE === "1";
-  if (cycleTeam) {
-    const team = page.locator("#team");
-    const open = team.getByRole("button", { name: /VIEW THE TEAM/ });
-    await open.scrollIntoViewIfNeeded();
-    const before = await page.evaluate(() => scrollY);
-    await open.click();
-    await page.locator("[data-team-overlay]:not([data-wipe])").waitFor();
-    await page.keyboard.press("Escape");
-    await page.locator("[data-team-overlay]").waitFor({ state: "detached" });
-    if (await page.evaluate(() => scrollY) !== before) throw new Error("Team changed page scroll.");
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  }
   await sleep(1500);
   const cdp = await page.context().newCDPSession(page);
   const trace: Trace[] = [];
@@ -177,7 +164,7 @@ try {
     over20: sorted.filter(ms => ms > 20).length, over20Percent: 100 * sorted.filter(ms => ms > 20).length / sorted.length,
     longTasks: data.entries.filter(entry => entry.entryType === "longtask" && at(entry.startTime)).length,
     longAnimationFrames: data.entries.filter(entry => entry.entryType === "long-animation-frame" && at(entry.startTime)).length,
-    stuck: stuck.length, teamOverlayCycle: cycleTeam, pointerSamples: pointer.filter(frame => frame.error !== null).length,
+    stuck: stuck.length, pointerSamples: pointer.filter(frame => frame.error !== null).length,
     cursorLagFrames: pointer.some(frame => frame.error !== null) ? Math.max(0, ...lag) : null,
     passes: Object.fromEntries([...new Set(scroll.map(frame => frame.pass))].map(pass => {
       const frames = scroll.filter(frame => frame.pass === pass);
@@ -188,7 +175,7 @@ try {
   await writeFile(`${root}/${stage}.json`, JSON.stringify({ limit, summary, ...data, commands, stuck, ranked, trace: attributed }) + "\n");
   console.log(JSON.stringify({ summary, stuck, ranked }, null, 2));
 
-  if (!cycleTeam && stage === "after") {
+  if (stage === "after") {
     const audit = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await audit.addInitScript(() => {
       const original = window.requestAnimationFrame;
@@ -231,15 +218,15 @@ try {
     await audit.close();
   }
 
-  for (const width of cycleTeam ? [] : [1440, 390]) {
+  for (const width of [1440, 390]) {
     const shot = await browser.newPage({ viewport: { width, height: width === 1440 ? 900 : 844 }, isMobile: width === 390, hasTouch: width === 390 });
     await shot.goto(`${base}/?quality=high`);
     await shot.evaluate(() => document.fonts.ready);
     if (width === 1440) await shot.locator("[data-hero-painted]").waitFor({ state: "attached" });
     await shot.locator(".calibration").waitFor({ state: "detached" });
-    for (const section of ["hero", "about", "team"]) {
+    for (const section of ["hero", "about"]) {
       await shot.evaluate(id => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }), section);
-      await sleep(section === "team" ? 1050 : 250);
+      await sleep(250);
       await shot.screenshot({ path: `${root}/${stage}-${width}-${section}.png` });
       if (section === "hero" && width === 1440) {
         await sleep(600);

@@ -135,6 +135,8 @@ export function Journey() {
         const inSheet = Boolean(root.querySelector("dialog"));
         let position = pinned ? Math.min(last, transport.progress * (last + handoff)) : timeline.progress * last;
         position = Math.round(position * 100000) / 100000;
+        // The handoff makes the pin a fractional number of steps long, so a tick is exact only to about a pixel.
+        if (pinned && Math.abs(position - Math.round(position)) * innerHeight < 2.5) position = Math.round(position);
         if (!pinned) {
           const probe = innerHeight*.45;
           const idx = Math.max(0,frameBoxes.findLastIndex(box => box.read(y).top <= probe));

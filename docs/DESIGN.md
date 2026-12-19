@@ -355,9 +355,22 @@ Cards, ticks, playhead and pin length (half a viewport per step, as before) all 
 The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
 Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)
 
-## Speakers: the anomalies, with its Journey intro and Team outro
+## Team moves to its own page
 
-The playhead runs past the archive to the event month, turns into a horizontal scan line and reveals Speakers. The outro breaks the portrait into the baseline grid, which opens Team tile by tile. All tunables and speaker entries live in `src/data/speakers.ts`.
-Speakers and Team use the CSS sticky hold from About instead of GSAP pins, because each overlaps its neighbour by one screen. One ScrollTrigger supplies the snap. Navigation links land after each transition through `registerSectionRest`.
+Team left the home page for `/team`; this supersedes the home wall, the lens shader and THE PATH overlay (all removed, along with `#team` deep links). Data, copy and every tunable now live in `src/data/team.ts`; departments, counts and order are derived from it, and the role-to-department grouping is editorial.
+The wave shares About's baseline sprites (`plusGrid.ts`). `GridWave` draws both the home/Team route cover (450 ms in, 450 ms out, reversed on the way back) and the scrubbed, unpinned Speakers outro, which wipes into whichever section follows. Reduced motion fades; a direct visit has no overlay.
+Back and Forward now restore the scroll position saved in each history entry, on every route. The home renderer waits for the wave to clear before it starts, so its start-up cannot swallow the clear. The header stays in view on Team because the department index docks under it.
+Open: no LinkedIn links or OG image exist in the repo. In installed Chrome 159 under automation the home intro stalls for 10 s or more at a time, identically on the previous commit; `/team` runs normally there.
+Evidence: `docs/critiques/team-page/{before,after}`, `scripts/team.spec.ts` (7/7 at 1440, production build).
+
+### Team header reduced
+
+By the owner's feedback the 72svh header read as empty: its label, hint and "+" grid are gone. The heading and the count now share one line, so faces show in the first screen. "Licensee and Organizers" is "Organizers".
+Do not reintroduce a decorative grid or instruction text on Team. Evidence: `docs/critiques/team-page/after/01-header.jpg`, `scripts/team.spec.ts` on the production build.
+
+## Speakers: the anomalies, with its Journey intro and grid outro
+
+The playhead runs past the archive to the event month, turns into a horizontal scan line and reveals Speakers. The outro breaks the portrait into the baseline grid, which fills the screen and clears diagonally over whatever section follows. It replaces `SectionWipe`, which did the clear without the portrait. All tunables and speaker entries live in `src/data/speakers.ts`.
+Speakers uses the CSS sticky hold from About instead of a GSAP pin, because it overlaps Journey by one screen. One ScrollTrigger supplies the snap. Navigation links land after the intro through `registerSectionRest`. A resize keeps the current speaker.
 No ANOMALY speaker is confirmed, so three unrevealed slots ship. The page drops every field of an unrevealed entry, the photo included. `NEXT_PUBLIC_SPEAKERS_PREVIEW=genesis` builds a layout preview from past speakers and must stay off the live site.
 This retires the Journey frame collapse, its dust exit and the lineup status copy. The drifting band holds the shared anomaly lock at the lowest priority and freezes while another effect runs.

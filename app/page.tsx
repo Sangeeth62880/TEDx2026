@@ -3,7 +3,6 @@ import { DustImage } from "@/components/DustImage";
 import { PastSpeakers } from "@/components/PastSpeakers";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Team } from "@/components/Team";
 import { Speakers } from "@/components/Speakers";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
@@ -67,9 +66,8 @@ export default async function Home({
       <div className={styles.continuation}>
         <About />
         <Speakers />
-        <Team members={content.team} />
         {speakerArchive && <PastSpeakers edition={speakerArchive} />}
-        <SiteFooter home index={speakerArchive ? "07" : "06"} />
+        <SiteFooter home index={speakerArchive ? "06" : "05"} />
       </div>
     </main>
   </>;

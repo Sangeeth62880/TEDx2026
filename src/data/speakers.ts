@@ -19,7 +19,7 @@ export type SpeakerEntry = {
   links?: { linkedin?: `https://${string}`; website?: `https://${string}` };
 };
 
-/** Every tunable of the section, its intro from Journey and its outro into Team. */
+/** Every tunable of the section, its intro from Journey and its outro. */
 export const speakersSection = {
   label: "03 - ANOMALIES",
   headline: "The people who refused the baseline.",
@@ -66,21 +66,19 @@ export const speakersSection = {
   /** Portrait change: `spread` is how far the bottom row trails the top row. */
   change: { ms: 600, spread: .6, crossfadeMs: 200, nameMs: 350 },
   band: { height: .06, ms: 8000, opacity: .9 },
-  /** Speakers to Team, fractions of `vh`. */
+  /**
+   * Speakers into whatever section follows. `textOut` is a fraction of `vh`, the held part of the transition. Then the
+   * full grid clears diagonally while the next section scrolls in over `clearVh`.
+   */
   outro: {
-    vh: 180,
-    textOut: .35,
-    gridOut: .7,
-    /** Extra hold once Team has resolved. */
-    restVh: 12,
+    vh: 126,
+    textOut: .5,
+    clearVh: 100,
     cellRatio: 2,
     glyphPx: 9,
     ringPx: 160,
-    tileCellPx: 14,
-    /** Within the last beat: how far the diagonal wave staggers tiles, how long each tile takes, when the heading starts. */
-    wave: .42,
-    tile: .38,
-    headingFrom: .82,
+    /** Share of the diagonal wave each mark spends clearing. */
+    soft: .22,
   },
   mobile: { introMs: 900, outroMs: 700, swipePx: 40 },
   /** Both dimensions stay at or under 1200 px on the long edge for a 4:5 crop. */

@@ -12,8 +12,6 @@ import styles from "./tickets.module.css";
 type TicketPassProps = {
   state: BackendRegistrationState | "loading" | "submitted" | "error";
   eventName: string;
-  dateTime: string | null;
-  venue: string | null;
   ticketPrice: string | null;
   fullName: string;
   institution: string;
@@ -25,8 +23,6 @@ const RESOLUTION_STEPS = [32, 24, 16, 12, 8, 4, 2, 1];
 export function TicketPass({
   state,
   eventName,
-  dateTime,
-  venue,
   ticketPrice,
   fullName,
   institution,
@@ -156,8 +152,8 @@ export function TicketPass({
               ? "OFFLINE"
               : "SYNCING";
 
-  const displayDate = dateTime ?? tba(content.event.date);
-  const displayVenue = venue ?? "TBA";
+  const displayDate = tba(content.event.date);
+  const displayVenue = tba(content.event.venue);
   const displayPrice = ticketPrice ? `₹${ticketPrice}` : "TBA";
 
   return (
@@ -204,7 +200,7 @@ export function TicketPass({
           </div>
         </div>
         <div>
-          <dt>DATE &amp; TIME</dt>
+          <dt>DATE</dt>
           <dd>{displayDate}</dd>
         </div>
         <div>

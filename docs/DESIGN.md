@@ -438,3 +438,8 @@ Main's footer, header, tokens and scroll setup are kept. The branch's only foote
 On `/tickets` the footer's "Back to top" now targets `#tickets-page`, the id `TicketsPortal` uses; `#tickets` left with `TicketBooking`.
 `TicketBooking` and `app/tickets/preview.lab` are no longer imported, and `RouteStage`'s lock-on variant is no longer reached; all are left in place. The branch adds no home section, dependency, Lenis instance or ScrollTrigger default.
 Checked on the production build at 1440: Tickets and Merch match the branch pixel for pixel, the home page scrolls both ways without sticking, and the route suites pass. `past-speakers.spec.ts`'s Back to top test is flaky under software GL on main before the merge too.
+
+## Tickets: event details from main
+The Tickets page and its pass show the date and venue from `content.ts`, not from the registration backend, which still holds test values (25 Dec 2026, Open Air Auditorium). The venue reads TBA until `content.event.venue` is set.
+The price still comes from the backend, because it is the amount the UPI quote charges and `content.ts` has none. The pass label is "Date", since no time is announced.
+Evidence: `scripts/tickets.spec.ts` at 1440 and 390 on the production build.

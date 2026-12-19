@@ -357,8 +357,9 @@ export function TicketsPortal() {
 
   const eventName = snapshot?.eventName ?? content.event.title;
   const contactEmail = snapshot?.contactEmail || content.contact.email;
-  const displayDate = snapshot?.dateTime ?? tba(content.event.date);
-  const displayVenue = snapshot?.venue ?? "TBA";
+  // Event details come from content.ts, like the rest of the site. The price is the backend's, because it is the amount charged.
+  const displayDate = tba(content.event.date);
+  const displayVenue = tba(content.event.venue);
   const displayAdmission = snapshot?.admissionText ?? (snapshot?.ticketPrice ? `₹${snapshot.ticketPrice} per attendee` : "TBA");
 
   return (
@@ -379,7 +380,7 @@ export function TicketsPortal() {
             <div>
               <dt>{siteCopy.date}</dt>
               <dd data-tba={displayDate === "TBA" || undefined}>
-                {snapshot?.dateTimeIso ? <time dateTime={snapshot.dateTimeIso}>{displayDate}</time> : displayDate}
+                {displayDate === "TBA" ? displayDate : <time dateTime={content.event.calendarDate}>{displayDate}</time>}
               </dd>
             </div>
             <div>
@@ -750,8 +751,6 @@ export function TicketsPortal() {
               <TicketPass
                 state={effectiveState}
                 eventName={eventName}
-                dateTime={snapshot?.dateTime ?? null}
-                venue={snapshot?.venue ?? null}
                 ticketPrice={snapshot?.ticketPrice ?? null}
                 fullName={fullName}
                 institution={institution}

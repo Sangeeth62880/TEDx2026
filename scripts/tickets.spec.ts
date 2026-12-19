@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { siteCopy } from "../src/content/content";
+import { content, siteCopy } from "../src/content/content";
 
 const output = process.env.TEDX_TICKETS_DIR ?? "test-results/tickets";
 
@@ -119,7 +119,10 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
   await page.goto("/tickets");
   await expect(page.getByRole("heading", { name: "TICKETS", level: 1 })).toBeVisible();
   await expect(page.getByText("sreerajvr10@okicici")).toBeVisible();
-  await expect(page.getByText("Open Air Auditorium").first()).toBeVisible();
+  // The date and venue are content.ts's, not the backend's.
+  await expect(page.locator("#tickets-page").getByText(content.event.date)).toHaveCount(2);
+  await expect(page.getByText("Open Air Auditorium")).toHaveCount(0);
+  await expect(page.getByText("25 Dec 2026")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "UPI payment QR code" })).toBeVisible();
 
   // Fill fields and verify the Pass updates live

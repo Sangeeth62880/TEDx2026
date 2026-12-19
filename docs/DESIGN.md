@@ -477,3 +477,9 @@ It is a CSS transform animation, so it adds no frame loop. The script only measu
 It keeps `data-about-reveal`, so it enters with the strip's old timing. Reduced motion shows one still, centred line. On phones the strip is now one line instead of wrapping, so About is 76px shorter at 390.
 By the owner's request the text is then raised from the strip's 14px to 18px; the "×" and the gaps scale with it, and the speed stays 40 px/s.
 Evidence: `scripts/about-banner.spec.ts`, `docs/critiques/about-banner/{before,after}`.
+
+## About: no hold, less space under the banner
+By the owner's request About no longer sticks on desktop: the 60vh CSS hold (`holdVh`, `--about-hold`) read as the scroll getting stuck. This supersedes the hold noted in the Anomaly X entry; Speakers and the countdown keep theirs.
+The X still completes while About's top goes from 60% to 20% of the window, and still leaves from Journey top 70%. Between the two it now rests for half a screen of scroll instead of 110vh. The dust targets already handled a section without a hold.
+The space under the banner is 32px instead of 81px at 1440 (`--space-8`, also on phones).
+Evidence: at 1440, 12 of 52 steps of 45px through About used to leave it still; now none do. `docs/critiques/about-banner/after` is refreshed.

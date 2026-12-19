@@ -39,9 +39,8 @@ export const ANOMALY_X = {
    * Exit: Journey top (About's bottom) from 70%. Where Journey pins, the X lands in its timeline bar, which only
    * enters the viewport as Journey reaches the top, so that window runs 20vh into the pin (exitEndBar −0.2);
    * on mobile it lands on the first year at 30%. The headline lifts out over 70% → 30% either way.
-   * holdVh pins About on desktop with a CSS sticky hold.
    */
-  scroll: { buildStart: .6, buildEnd: .2, exitStart: .7, exitEnd: .3, exitEndBar: -.2, holdVh: 60, gridFade: .6, headlineStagger: .06 },
+  scroll: { buildStart: .6, buildEnd: .2, exitStart: .7, exitEnd: .3, exitEndBar: -.2, gridFade: .6, headlineStagger: .06 },
   /** Arrival pulse on the timeline playhead (or the first year on mobile). */
   pulse: { scale: 1.15, ms: 220 },
   /** Recompute grid, mask, targets and photo luminance after resizes settle. */

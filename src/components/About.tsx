@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { content, siteCopy } from "@/content/content";
@@ -111,8 +111,7 @@ export function About() {
 
   return <>
     <section id="about" ref={section} className={styles.about} tabIndex={-1} aria-labelledby="about-heading"
-      data-hud-index="02" data-hud-name={siteCopy.baselineName} data-hud-reveal
-      style={{ "--about-hold": `${ANOMALY_X.scroll.holdVh}vh` } as CSSProperties}>
+      data-hud-index="02" data-hud-name={siteCopy.baselineName} data-hud-reveal>
       <div ref={hold} className={styles.aboutHold}>
         <h2 id="about-heading" className="label" data-about-reveal>{siteCopy.baseline}</h2>
         <p ref={statement} className={`display ${styles.statement}`} data-about-text><Statement text={content.about.statement} /></p>

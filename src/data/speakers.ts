@@ -19,7 +19,7 @@ export type SpeakerEntry = {
   links?: { linkedin?: `https://${string}`; website?: `https://${string}` };
 };
 
-/** Every tunable of the section, its intro from Journey and its outro. */
+/** Every tunable of the section. Its entrance and exit follow the shared `handover` (src/lib/handover.ts). */
 export const speakersSection = {
   label: "03 - ANOMALIES",
   headline: "The people who refused the baseline.",
@@ -33,53 +33,20 @@ export const speakersSection = {
   },
   flags: {
     /** The slow band that shows a strip of the portrait in the hero's red and black (grayscale on unrevealed subjects). */
-    SPEAKER_SCAN_BAND: true,
+    SPEAKER_SCAN_BAND: false,
   },
   /** Scroll length each speaker owns, in viewport heights. */
   pin: { perSpeakerVh: 60 },
   snap: { minDuration: .2, maxDuration: .45, delay: .08, ease: "power2.out" },
   /** Clicking a name or pressing an arrow key travels to that speaker's slice. */
   jump: { duration: .9 },
-  /** Journey to Speakers. Beats are fractions of `vh`, the scroll length of the whole transition. */
-  intro: {
-    vh: 190,
-    playheadOut: .3,
-    detach: .55,
-    /** The flag on the playhead once it runs past the archive: the event's year and month. */
-    flag: content.event.calendarDate?.slice(0, 7).replace("-", ":") ?? "",
-    flagAt: .15,
-    liftPx: 24,
-    /** The sweep reaches the bottom of the viewport here; the rest of its beat fades the line. */
-    lineFadeFrom: .93,
-    /** Distance behind the line over which portrait rows resolve and text reaches full opacity. */
-    trailPx: 120,
-    textFadePx: 36,
-  },
-  portrait: {
-    cellPx: 11,
-    mobileCellPx: 14,
-    contrast: 1.12,
-    maxDpr: 2,
-    /** The resting "+" between two portraits, as in the About grid. */
-    baseline: { size: .5, opacity: .32, stroke: 1.25 },
-  },
-  /** Portrait change: `spread` is how far the bottom row trails the top row. */
-  change: { ms: 600, spread: .6, crossfadeMs: 200, nameMs: 350 },
+  /** The red "×" pops in once the entrance reaches `markAt`; the first portrait settles from `portraitScale`. */
+  intro: { markAt: .6, markMs: 160, portraitScale: 1.02 },
+  portrait: { contrast: 1.12, maxDpr: 2 },
+  /** A portrait change is one crossfade; the incoming portrait settles from `scale`. */
+  change: { ms: 400, reducedMs: 200, scale: 1.02, nameMs: 350 },
   band: { height: .06, ms: 8000, opacity: .9 },
-  /**
-   * Speakers into the countdown. `textOut` is a fraction of `vh`, the held part of the transition. Then the full grid
-   * moves onto the countdown's cells as that section scrolls in (its windows are `intro` in countdown.ts).
-   */
-  outro: {
-    vh: 126,
-    textOut: .5,
-    cellRatio: 2,
-    glyphPx: 9,
-    ringPx: 160,
-    /** Share of the diagonal wave each mark spends fading. */
-    soft: .22,
-  },
-  mobile: { introMs: 900, outroMs: 700, swipePx: 40 },
+  mobile: { swipePx: 40 },
   /** Both dimensions stay at or under 1200 px on the long edge for a 4:5 crop. */
   imageWidths: [480, 960],
   resizeDebounceMs: 150,

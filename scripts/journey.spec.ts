@@ -104,7 +104,8 @@ test("Journey never holds, snaps back or drops input while scrolling", async ({p
       if (progress < 1) requestAnimationFrame(step); else resolve(result);
     });
   }), [start + 4, height * last / 2 - 8]);
-  const width = await page.locator("[data-frame]").first().evaluate(el=>(el as HTMLElement).offsetWidth);
+  // The strip ends with its last card flush right, so each year moves an equal share of that travel.
+  const width = await page.locator("[data-strip]").evaluate((el, span) => (el.scrollWidth - el.clientWidth) / span, last);
   const deltas = samples.slice(1).map((sample, i) => Math.abs(sample[0] - samples[i][0]));
   const lag = Math.max(...deltas) / (height / 2) * width + 2;
   for (const [y, x] of samples.slice(2)) expect(Math.abs(-x - (y - start) / (height / 2) * width)).toBeLessThanOrEqual(lag);

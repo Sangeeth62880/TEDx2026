@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import gsap from "gsap";
-import { content, tba } from "@/content/content";
+import { tba } from "@/content/content";
 import { speakers as lineup, speakersSection as config, subjectImage, type SpeakerEntry } from "@/data/speakers";
 import { SpeakerPanel } from "./SpeakerPanel";
 import { PortraitStage } from "./speakers/PortraitStage";
-import { createPassage, passageLengths, PINNED_MEDIA, type Passage, type PassageMode } from "./speakers/passage";
+import { createPassage, PINNED_MEDIA, type Passage, type PassageMode } from "./speakers/passage";
+import { whenIdle } from "@/lib/preloadImages";
 import styles from "./speakers.module.css";
 
 /** A pending value never reaches the page: unrevealed names get the announcement copy, other gaps stay empty. */
@@ -16,8 +17,6 @@ const speakers: SpeakerEntry[] = lineup.map((speaker, index) => speaker.revealed
   // Nothing about an unannounced speaker may reach the page, so their own photo and links are dropped too.
   : { id: `subject-${index + 1}`, name: config.copy.unrevealed, role: "", image: subjectImage, imageAlt: config.copy.unrevealed, revealed: false });
 const count = speakers.length;
-const lengths = passageLengths(count);
-const lastEdition = Math.max(...content.editions.map(edition => edition.year));
 const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
 
 function Portrait({ speaker }: { speaker: SpeakerEntry }) {
@@ -26,7 +25,7 @@ function Portrait({ speaker }: { speaker: SpeakerEntry }) {
   const sizes = "(max-width: 47.99rem) 92vw, 36vw";
   return <picture>
     {!single && <><source type="image/avif" srcSet={set("avif")} sizes={sizes} /><source type="image/webp" srcSet={set("webp")} sizes={sizes} /></>}
-    <img src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
+    <img width={4} height={5} src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
       loading="lazy" decoding="async" data-unrevealed={!speaker.revealed || undefined} />
   </picture>;
 }
@@ -38,10 +37,6 @@ export function Speakers() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<HTMLUListElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
-  const line = useRef<HTMLDivElement>(null);
-  const glow = useRef<HTMLDivElement>(null);
-  const flag = useRef<HTMLDivElement>(null);
-  const grid = useRef<HTMLCanvasElement>(null);
   const passage = useRef<Passage | null>(null);
   const mode = useRef<PassageMode>("flow");
   const opener = useRef<HTMLButtonElement>(null);
@@ -84,20 +79,25 @@ export function Speakers() {
       const control = passage.current = createPassage({
         mode: mode.current, count, stage,
         holder: holder.current!, view: view.current!, frame: frame.current!,
-        line: line.current!, glow: glow.current!, flag: flag.current!, grid: grid.current!,
-        cell: matchMedia("(max-width: 47.99rem)").matches ? config.portrait.mobileCellPx : config.portrait.cellPx,
         onActive: index => { setActive(index); setMessage([speakers[index].name, speakers[index].role].filter(Boolean).join(", ")); },
         onEscape: () => close(),
       });
+      let requested = false;
+      const load = () => {
+        if (requested || disposed) return;
+        requested = true;
+        images.forEach((image, index) => {
+          image.loading = "eager";
+          // A portrait that fails to load leaves the placeholder tone in the frame.
+          void image.decode().then(() => { if (!disposed) stage.load(index, image, speakers[index].revealed); }, () => {});
+        });
+      };
       const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        images.forEach((image, index) => {
-          image.loading = "eager";
-          // A portrait that fails to load leaves the bare grid in the frame.
-          void image.decode().then(() => { if (!disposed) stage.load(index, image, speakers[index].revealed); }, () => {});
-        });
+        load();
       }, { rootMargin: "100% 0px" });
+      const stopIdle = whenIdle(load);
       near.observe(document.getElementById("journey") ?? holder.current!);
       near.observe(holder.current!);
       let settle: ReturnType<typeof setTimeout> | undefined, first = true;
@@ -112,6 +112,7 @@ export function Speakers() {
         disposed = true;
         clearTimeout(settle);
         near.disconnect();
+        stopIdle();
         resize.disconnect();
         control.destroy();
         stage.destroy();
@@ -190,15 +191,15 @@ export function Speakers() {
 
   return <section id="speakers" ref={holder} tabIndex={-1} className={styles.holder} aria-labelledby="speakers-heading"
     data-hud-index="04" data-hud-name={config.copy.index.toUpperCase()} onKeyDown={keys}
-    style={{ "--speakers-run": lengths.reveal + lengths.slices + lengths.leave, "--name-ms": `${config.change.nameMs}ms` } as CSSProperties}>
+    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--mark-ms": `${config.intro.markMs}ms`, "--name-ms": `${config.change.nameMs}ms` } as CSSProperties}>
     <div ref={view} className={styles.view}>
-      <h2 id="speakers-heading" className="label" data-scan="late">{config.label}</h2>
-      <p className={`display ${styles.headline}`} data-scan="late">{config.headline}</p>
+      <h2 id="speakers-heading" className="label" data-enter>{config.label}</h2>
+      <p className={`display ${styles.headline}`} data-enter>{config.headline}</p>
       <div className={styles.body}>
-        <i className={styles.hair} data-scan="late" aria-hidden="true" />
+        <i className={styles.hair} aria-hidden="true" />
         <div className={styles.index}>
           <ul ref={names} role="list" aria-label={config.copy.index}>
-            {speakers.map((entry, index) => <li key={entry.id} data-speaker-item data-scan data-active={index === active || undefined}>
+            {speakers.map((entry, index) => <li key={entry.id} data-speaker-item data-active={index === active || undefined}>
               <button type="button" className="display" aria-current={index === active || undefined} data-cursor="link"
                 onFocus={event => { if (event.currentTarget.matches(":focus-visible") && passage.current?.target !== index) passage.current?.goTo(index); }}
                 onClick={() => { if (open) closeProfile(); passage.current?.goTo(index); }}>{entry.name}</button>
@@ -206,7 +207,7 @@ export function Speakers() {
                 {entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}
               </p>}
             </li>)}
-            <li className={styles.markSlot} aria-hidden="true" role="presentation"><span ref={mark} className={styles.mark} data-scan /></li>
+            <li className={styles.markSlot} aria-hidden="true" role="presentation"><span ref={mark} className={styles.mark} /></li>
           </ul>
         </div>
         <div className={styles.side}>
@@ -216,25 +217,19 @@ export function Speakers() {
                 <Portrait speaker={entry} />
                 <figcaption><strong>{entry.name}</strong>{entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}{entry.bio && <span>{entry.bio}</span>}</figcaption>
               </figure>)}
-              <canvas ref={canvas} aria-hidden="true" />
+              <canvas ref={canvas} data-content-density aria-hidden="true" />
               <span className={styles.corners} aria-hidden="true"><i /><i /><i /><i /></span>
               {speaker.revealed && <button type="button" className={styles.hit} tabIndex={-1} aria-hidden="true" data-cursor="link" onClick={openProfile} />}
             </div>
-            <div className={styles.caption} data-scan>
+            <div className={styles.caption}>
               <p><span>{speaker.name}</span>{speaker.role && <span className={styles.captionRole}>{speaker.role}</span>}</p>
               <button ref={opener} type="button" data-cursor="link" aria-haspopup="dialog" hidden={!speaker.revealed} onClick={openProfile}>{config.copy.viewProfile}</button>
             </div>
           </div>
           <SpeakerPanel speaker={speaker} open={open} close={closeProfile} />
         </div>
-        <i className={styles.hair} data-scan aria-hidden="true" />
+        <i className={styles.hair} aria-hidden="true" />
       </div>
-    </div>
-    <div className={styles.overlay} aria-hidden="true">
-      <canvas ref={grid} className={styles.grid} hidden />
-      <div ref={glow} className={styles.glow} hidden />
-      <div ref={line} className={styles.line} hidden />
-      <div ref={flag} className={styles.flag} data-year={lastEdition} hidden>{config.intro.flag}</div>
     </div>
     <p className={styles.sr} aria-live="polite">{message}</p>
   </section>;

@@ -6,7 +6,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block: clamp(2rem, 6svh, 3.5rem) clamp(1.25rem, 3svh, 2rem);
+  padding-block: clamp(1.25rem, 3svh, 2.25rem) clamp(1rem, 2svh, 1.5rem);
   border-block-end: 1px solid var(--hair);
 }
 .head > * { margin: 0; font-size: clamp(2rem, 5vw, 5.5rem); line-height: .95; }
@@ -44,7 +44,7 @@
 .group h2 { display: flex; align-items: baseline; gap: .85rem; margin-block-end: 1.25rem; }
 .groupName { font-size: clamp(1.5rem, 2.2vw, 2.5rem); }
 .group h2 .count { font-size: .75rem; }
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--columns-desktop), minmax(0, 1fr)); gap: var(--gap); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr)); gap: var(--gap); }
 
 .tile { position: relative; display: block; color: var(--ink); text-decoration: none; transition: opacity var(--hover-ms) linear; }
 .frame { position: relative; display: block; aspect-ratio: 4 / 5; overflow: clip; background: var(--bg-2); }
@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem 3rem;
-  padding-block: clamp(3rem, 9vh, 6rem);
+  padding-block: clamp(1rem, 2vh, 1.75rem);
   border-block-start: 1px solid var(--hair);
 }
 .signOff p { font-size: clamp(1.625rem, 2.6vw, 3rem); line-height: .95; }
@@ -97,12 +97,22 @@
   .mark { transition: none; }
 }
 
-/* Tiles wait as "+" cells until their group arrives. Without scripting the photos simply show. */
+/* Tiles show their "+" cell until the photo has loaded, and settle once their group arrives. Without scripting the photos simply show. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .photo { opacity: 0; transform: scale(var(--tile-from)); transition: opacity var(--tile-ms) linear, transform var(--tile-ms) cubic-bezier(.215, .61, .355, 1); transition-delay: calc(var(--order, 0) * var(--tile-step)); }
   .plus { transition: opacity var(--tile-ms) linear calc(var(--order, 0) * var(--tile-step)); }
+  .photo[data-photo="ready"] { opacity: var(--tile-opacity); }
   .group[data-seen] .photo[data-photo="ready"] { opacity: 1; transform: none; }
-  .group[data-seen] .plus:has(+ .photo[data-photo="ready"]) { opacity: 0; }
+  .plus:has(+ .photo[data-photo="ready"]) { opacity: 0; }
+}
+
+/* Small departments share a row, so no screen is one photo beside four empty columns. Headings line up above their tiles. */
+@media (min-width: 64rem) {
+  .groups { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); column-gap: var(--gap); margin-block-start: -1px; padding-block-end: 0; }
+  .group { grid-column: span var(--span); grid-row: span 2; display: grid; grid-template: subgrid / minmax(0, 1fr); padding-block: 1.1rem clamp(1rem, 2.5vh, 1.75rem); border-block-start: 1px solid var(--hair); }
+  .group h2 { align-self: end; margin-block-end: .85rem; }
+  .groupName { font-size: clamp(1.05rem, 1.6vw, 2rem); }
+  .tiles { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); align-content: start; }
 }
 
 /* Below 1024 px the index docks under the header as one scrolling row. */

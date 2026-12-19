@@ -1,9 +1,9 @@
 import gsap from "gsap";
+import type { DenseElement } from "@/lib/blankCheck";
 import { ANOMALY_X, xMask } from "@/lib/anomalyX";
 import { clampUnit } from "@/lib/baseline";
 import { baselineRotation, blitGlyph, glyphSet, glyphSprite } from "@/lib/grid/glyphs";
 import { DIGIT_COLS, DIGIT_ROWS, digitFont, digitLayout, type DigitLayout } from "@/lib/grid/digits";
-import { gridLanding } from "@/lib/grid/landing";
 import { countdownSection as config } from "@/data/countdown";
 import type { Phase, Reading } from "./clock";
 
@@ -43,13 +43,16 @@ export class CountdownField {
   private floor = 0;
   private cell = 1;
   private dpr = 1;
-  private box = { left: 0, top: 0 };
+  /** The field's offset inside its sticky view. */
+  private top = 0;
   private running = false;
   /** Set by the section from its scroll windows. */
   wave = 1;
   fall = 0;
+  /** The next section's top edge in viewport px, where falling rows land. */
+  edge = Infinity;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly stuck: () => number, private readonly beforeDraw: () => void) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly beforeDraw: () => void) {
     this.ctx = canvas.getContext("2d")!;
     this.arrange(2);
   }
@@ -94,8 +97,10 @@ export class CountdownField {
     const dpr = this.dpr = Math.min(config.maxDpr, devicePixelRatio || 1);
     this.cell = this.width / cols;
     const width = Math.round(this.width * dpr), box = frame.getBoundingClientRect();
-    // The canvas reaches down to the section's end, so the rows can drop onto the rule below it.
-    this.floor = Math.max(this.cell * rows, view.getBoundingClientRect().bottom - box.top);
+    // The canvas reaches down to the section's end, so the rows can drop onto the next section's edge.
+    const bounds = view.getBoundingClientRect();
+    this.top = box.top - bounds.top;
+    this.floor = Math.max(this.cell * rows, bounds.bottom - box.top);
     const height = Math.round(this.floor * dpr);
     this.canvas.style.height = `${this.floor}px`;
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
@@ -107,9 +112,6 @@ export class CountdownField {
       this.bold = glyphSprite(red, dpr, true, this.cell * digit.size, this.cell * digit.stroke);
       this.spriteKey = key;
     }
-    this.box.left = box.left;
-    this.box.top = box.top + scrollY - this.stuck();
-    gridLanding.field = { left: this.box.left, top: this.box.top, cell: this.cell, cols, rows };
   }
 
   /** Moves the cells to a reading. Only cells whose state differs start a flip. */
@@ -168,13 +170,12 @@ export class CountdownField {
     this.beforeDraw();
     const { ctx, sprites, bold, dpr, cell, canvas, floor } = this;
     if (!sprites || !bold) return;
-    const now = performance.now(), y = scrollY, motion = !this.reduced;
+    const now = performance.now(), motion = !this.reduced;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const { joinY } = gridLanding;
-    // Until the lattices coincide the Speakers outro draws these marks.
-    if (joinY !== undefined && y < joinY) return;
-    const sway = joinY === undefined ? 1 : clampUnit((y - joinY) / (intro.settle * innerHeight));
+    // The digits carry the section; the "+" marks around them are too faint to count.
+    (canvas as DenseElement).isDense = this.wave >= .5 && this.fall < .65;
+    const ground = Math.min(floor, this.edge - this.top);
 
     const t = now * baseline.noiseStep, half = sprites.size / 2, boldHalf = (cell * digit.size + 4) / 2, boldFrom = (sprites.size - 4) / (cell * digit.size);
     const { cols, rows } = this.layout, total = cols * rows;
@@ -184,7 +185,7 @@ export class CountdownField {
       const x = (col + .5) * cell, home = (row + .5) * cell;
       const dropped = this.fall ? clampUnit((this.fall - outro.rowLag * (rows - 1 - row) / (rows - 1)) / (1 - outro.rowLag)) : 0;
       if (dropped >= 1) continue;
-      const cy = home + (floor - home) * drop(dropped);
+      const cy = home + Math.max(0, ground - home) * drop(dropped);
       const on = this.on[i];
       if (this.mix[i] !== on) {
         const passed = clampUnit((now - this.startAt[i]) / flip.ms);
@@ -195,7 +196,7 @@ export class CountdownField {
       const fade = 1 - smooth((dropped - 1 + outro.fade) / outro.fade);
       const field = baseline.opacity + (digit.fieldOpacity - baseline.opacity) * quiet;
       const alpha = field * (1 - k) * fade;
-      const rotation = baselineRotation(col, row, t, k, motion, sway * (1 - k));
+      const rotation = baselineRotation(col, row, t, k, motion, 1 - k);
       if (alpha > .002) blitGlyph(ctx, sprites.plus, x, cy, rotation, 1, alpha, half, dpr);
       // The heavy mark grows out of the "+" as it turns.
       if (k > .002) blitGlyph(ctx, bold, x, cy, (k - 1) * Math.PI / 4, boldFrom + (1 - boldFrom) * k, k * fade, boldHalf, dpr);
@@ -206,6 +207,5 @@ export class CountdownField {
   destroy() {
     gsap.ticker.remove(this.draw);
     this.running = false;
-    gridLanding.field = undefined;
   }
 }

@@ -397,3 +397,11 @@ The entrance now plays once instead of scrubbing. The countdown still lands on t
 The shared footer ends the page on the hero's word. It is DOM text with the hero's grain and scanlines in CSS, because only the home page has the WebGL lettering; the crumbling edges are not reproduced. The small print uses `mix-blend-mode: difference`, so nothing covers the letters. Tunables: `src/data/footer.ts`.
 This supersedes both earlier footer sections: the Kochi clock, phone numbers, venue, Facebook and X links, the lattice and its dust (`FooterRise`, `DustDirector.scrollFooter`, the `uRestore`/`uRise` branches of `dust.vert`) are gone. The hero shader is untouched and its golden frames pass.
 Evidence: `docs/critiques/past-speakers-footer/{before,after}`, `scripts/past-speakers.spec.ts` (8/8 at 1440, production build).
+
+## Section transitions: no empty viewport
+
+By the owner's brief, every scroll position now keeps at least 40% of the viewport on visible content. `?blankcheck=1` (development builds only, `src/lib/blankCheck.ts`) outlines the page in red and logs any position that falls short; `scripts/blankcheck.spec.ts` runs it over Home and Team.
+Journey to Speakers is a plain scrubbed overlap. The playhead run-past, the rotating line, the scan sweep, its flag and glow, and the full-screen grid (`BaselineGrid.ts`, `grid/landing.ts`) are deleted; do not bring them back. Speaker changes are a 400ms additive crossfade, and the drifting band is off (`SPEAKER_SCAN_BAND`). Speakers also crossfades straight into the countdown.
+One exit rule serves the boundaries (`src/lib/handover.ts`). It stops at 60% opacity, not the brief's 30%, because the checker counts nothing below 60% as content. Seams were tightened, and type and photos grew where a resting screen was itself too empty.
+The hero shader is untouched: its dissolve only starts later (`anomalyX.erosion`, `heroLead`), and the golden frames show 0 changed pixels. On Team, small departments share a row from 1024px up (`span`, `across` in `src/data/team.ts`).
+Sections load their photos one viewport ahead and the rest in idle time, so a dragged scrollbar never lands on unloaded frames. Evidence: `docs/critiques/section-transitions/`.

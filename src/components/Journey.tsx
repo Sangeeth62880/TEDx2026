@@ -10,7 +10,6 @@ import { clampUnit } from "@/lib/baseline";
 import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
-import { speakersSection } from "@/data/speakers";
 import type { createJourneySmear } from "@/gl/JourneySmear";
 import { ArchivePhoto, ContactSheet } from "./ArchiveMedia";
 import styles from "./journey.module.css";
@@ -19,8 +18,6 @@ import styles from "./journey.module.css";
 const editions = [...content.editions].sort((a, b) => a.year - b.year);
 const last = editions.length - 1;
 const span = Math.max(1, last);
-/** Extra pin after the last card, in steps of half a viewport. The playhead leaves for the Speakers section during it. */
-const handoff = speakersSection.intro.vh * speakersSection.intro.detach / 50;
 const nameOf = (edition: Edition) => edition.name || edition.title;
 
 // Server only, so the gap is reported by the build and the dev terminal.
@@ -103,13 +100,15 @@ export function Journey() {
       const transport = { progress: 0 };
       const animation = pinned ? gsap.to(transport, { progress: 1, ease: "none" }).pause() : undefined;
       const rootBox = documentBox(root);
-      let frameWidth = frames[0].offsetWidth;
+      // The last card stops at the right edge, so the end of the pin never shows an empty half.
+      const travel = () => Math.max(0, track.scrollWidth - track.clientWidth) / span;
+      let step = travel();
       let height = root.clientHeight, dockWidth = dock.clientWidth, top = 0;
       let lastPosition = NaN, lastCode = -Infinity;
       const measure = (self: ScrollTrigger) => {
         lastPosition = NaN;
         rootBox.measure();
-        frameWidth = frames[0].offsetWidth;
+        step = travel();
         height = root.clientHeight;
         dockWidth = dock.clientWidth;
         top = self.start;
@@ -118,7 +117,7 @@ export function Journey() {
       const timeline = ScrollTrigger.create({
         animation,
         trigger: root, pin:pinned, scrub:pinned, start:"top top",
-        end:pinned ? () => "+="+innerHeight*(last+handoff)/2 : "bottom top",
+        end:pinned ? () => "+="+innerHeight*last/2 : "bottom top",
         invalidateOnRefresh:true, onRefresh: measure, fastScrollEnd: true, anticipatePin: pinned ? 1 : 0,
       });
       trigger.current = pinned ? timeline : null;
@@ -133,9 +132,9 @@ export function Journey() {
           return;
         }
         const inSheet = Boolean(root.querySelector("dialog"));
-        let position = pinned ? Math.min(last, transport.progress * (last + handoff)) : timeline.progress * last;
+        let position = pinned ? Math.min(last, transport.progress * last) : timeline.progress * last;
         position = Math.round(position * 100000) / 100000;
-        // The handoff makes the pin a fractional number of steps long, so a tick is exact only to about a pixel.
+        // Scroll positions round to whole pixels, so a tick is exact only to about one.
         if (pinned && Math.abs(position - Math.round(position)) * innerHeight < 2.5) position = Math.round(position);
         if (!pinned) {
           const probe = innerHeight*.45;
@@ -152,7 +151,7 @@ export function Journey() {
         if (!effect) settle();
         const intensity = release ? speed : 0;
         if (position !== lastPosition) {
-          if (pinned) track.style.transform = `translate3d(${-position * frameWidth}px,0,0)`;
+          if (pinned) track.style.transform = `translate3d(${-position * step}px,0,0)`;
           head.current!.style.transform = `translate3d(${position / span * dockWidth}px,0,0)`;
           lastPosition = position;
         }
@@ -188,7 +187,7 @@ export function Journey() {
         trigger.current = null;
       };
     });
-    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
+    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse.
     const node = root.querySelector<HTMLElement>("[data-journey-node]");
     let pulse: gsap.core.Timeline | undefined;
     const arrive = () => {
@@ -198,11 +197,10 @@ export function Journey() {
       // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
       const target = bar ? output.current : node;
       if (!target) return;
-      const glow = bar ? "boxShadow" : "textShadow";
       pulse?.kill();
-      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
-        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
-        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: "transform" }); } })
+        .to(target, { scale, duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(target, { scale: 1, duration: half, ease: "power2.in" });
     };
     window.addEventListener("journey:node-pulse", arrive);
     return () => {
@@ -251,7 +249,7 @@ export function Journey() {
               if (focused.current === e.currentTarget) return;
               focused.current = e.currentTarget;
               if (t && e.currentTarget.matches(":focus-visible") && e.currentTarget !== opener.current)
-                window.scrollTo(0,t.start+(t.end-t.start)*i/(last+handoff));
+                window.scrollTo(0,t.start+(t.end-t.start)*i/span);
             }}
             onBlur={e => { if (document.activeElement !== e.currentTarget) focused.current = null; }}
             onClick={e => open(edition,e.currentTarget)} />

@@ -1,4 +1,4 @@
-/* 04 Speakers. Desktop holds one screen (`.view`) while the section scrolls behind it; passage.ts scrubs everything. */
+/* 04 Speakers. Desktop holds one screen (`.view`) while the section scrolls behind it; passage.ts scrubs the entrance and the exit. */
 .holder { position: relative; }
 .view {
   position: relative;
@@ -38,8 +38,8 @@
 
 .side { position: relative; container-type: inline-size; }
 .portrait { width: 100%; }
-.frame { position: relative; aspect-ratio: 4 / 5; touch-action: pan-y; background: var(--bg); }
-.frame::after { content: ""; position: absolute; inset: 0; opacity: calc(.2 * var(--corners, 1)); background-image: url("/hero-2026/grain.png"); pointer-events: none; }
+.frame { position: relative; aspect-ratio: 4 / 5; touch-action: pan-y; background: var(--bg-2); }
+.frame::after { content: ""; position: absolute; inset: 0; opacity: .2; background-image: url("/hero-2026/grain.png"); pointer-events: none; }
 .frame figure { position: absolute; inset: 0; overflow: clip; }
 .frame figure[aria-hidden="true"] { visibility: hidden; }
 .frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: grayscale(1) contrast(1.12); }
@@ -48,7 +48,7 @@
 .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The canvas draws the portraits once scripts run; the images stay for assistive tech. */
 @media (scripting: enabled) { .frame img { opacity: 0; } }
-.corners { position: absolute; inset: 0; pointer-events: none; opacity: var(--corners, 1); z-index: 1; }
+.corners { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 /* Same 12px, 1px brackets the cursor locks onto a Journey card. */
 .corners i { position: absolute; width: 12px; height: 12px; border: 0 solid var(--ink); }
 .corners i:nth-child(1) { top: 0; left: 0; border-width: 1px 0 0 1px; }
@@ -74,11 +74,11 @@
   background: var(--bg);
   border-inline-start: 1px solid var(--hair);
   visibility: hidden;
-  clip-path: inset(0 0 0 100%);
-  transition: clip-path .45s var(--ease-reveal), visibility 0s .45s;
+  opacity: 0;
+  transition: opacity .3s linear, visibility 0s .3s;
 }
-.panel[data-open] { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
-.panelBody { display: grid; gap: .9rem; transform: translateX(3rem); transition: transform .45s var(--ease-reveal); }
+.panel[data-open] { visibility: visible; opacity: 1; transition-delay: 0s; }
+.panelBody { display: grid; gap: .9rem; transform: translateX(16px); transition: transform .3s var(--ease-reveal); }
 .panel[data-open] .panelBody { transform: none; }
 .panelName { margin: 0; font-size: clamp(1.75rem, 3.4vw, 4rem); overflow-wrap: anywhere; }
 .panelBody > :global(.label) { color: var(--muted); }
@@ -88,36 +88,37 @@
 .close { display: block; margin: 0 0 clamp(1rem, 5vh, 3rem) auto; padding: .5rem .8rem; min-height: 44px; background: none; border: 1px solid var(--hair); color: var(--ink); cursor: pointer; font-size: .75rem; }
 .close:hover { border-color: var(--muted); }
 
-.overlay > * { position: fixed; top: 0; left: 0; z-index: 4; pointer-events: none; }
-.overlay > [hidden] { display: none; }
-.line { width: 100%; height: 1px; background: var(--red); will-change: transform; }
-.glow { width: 100%; height: 3px; background: var(--red); filter: blur(3px); opacity: .3; }
-.flag { padding: 3px 6px; white-space: nowrap; background: var(--red); color: #000; font: .72rem var(--font-mono); }
-.grid { width: 100%; height: 100%; z-index: 3 !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (min-width: 48rem) {
-  .view { height: 100svh; min-height: 34rem; padding-block: calc(var(--masthead-height) + .5rem) 2rem; }
-  .body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 2rem; }
+  .view { height: 100svh; min-height: 34rem; padding-block: calc(var(--masthead-height) + .5rem) .5rem; }
+  .headline { font-size: clamp(1.75rem, 4.2vw, 5rem); }
+  .body { flex: 1; min-height: 0; margin-block-start: .75rem; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 1rem; }
   .index { align-self: center; }
   .index ul { padding-block-end: var(--detail, 0px); }
   .index li { position: relative; padding-inline-start: 1.6rem; padding-block: .22em; transform: translateY(var(--shift, 0px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
-  .index button { font-size: clamp(1.35rem, 2.4vw, 2.75rem); }
+  .index button { font-size: clamp(1.35rem, 3.5vw, 4rem); }
   .detail { position: absolute; inset: 100% 0 auto 1.6rem; padding-block: .1rem .55rem; opacity: 0; visibility: hidden; }
   .index [data-active] .detail { opacity: 1; visibility: visible; transition: opacity calc(var(--name-ms) * .5) linear calc(var(--name-ms) * .5); }
-  .mark { transform: translateY(calc(var(--mark, 0px) + .22em + clamp(1.35rem, 2.4vw, 2.75rem) * .52 - 5.5px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
-  .side { container-type: size; margin-block: 1.25rem; }
-  .portrait { width: min(100cqw, (100cqh - 2rem) * .8); margin-inline-start: auto; }
+  .mark { transform: translateY(calc(var(--mark, 0px) + .22em + clamp(1.35rem, 3.5vw, 4rem) * .52 - 5.5px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
+  .side { container-type: size; margin-block: .5rem .25rem; }
+  /* Fills its column at any window height, so the resting screen is never mostly empty. */
+  .frame { aspect-ratio: auto; height: min(100cqh - 2rem, 125cqw); }
+  .portrait { width: min(100cqw, (100cqh - 2rem) * 1.6); margin-inline-start: auto; }
   .captionRole { display: none; }
 }
 @media (min-width: 64rem) {
-  .body { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
-  .index button { font-size: clamp(1.5rem, 2.4vw, 2.75rem); }
+  .body { grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); }
 }
-/* The scroll-driven passage. It overlaps Journey by one screen so the scan line can wipe from one to the other. */
+/* The view sticks while the speakers change. */
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .holder { height: calc(100svh + var(--speakers-run) * 1svh); margin-block-start: -100svh; overflow-anchor: none; }
+  .holder { height: calc(100svh + var(--speakers-run) * 1svh); margin-block-start: var(--tuck); overflow-anchor: none; }
   .view { position: sticky; top: 0; min-height: 0; }
+}
+/* The one anomaly of the entrance. Set from the scroll, so it leaves again on the way back up. */
+@media (prefers-reduced-motion: no-preference) {
+  .mark::before, .mark::after { transition: scale var(--mark-ms) cubic-bezier(.34, 1.56, .64, 1); }
+  .view[data-unmarked] .mark::before, .view[data-unmarked] .mark::after { scale: 0; }
 }
 
 @media (max-width: 47.99rem) {
@@ -140,7 +141,7 @@
 @media (scripting: none) {
   .view { height: auto; }
   .body { display: block; }
-  .index, .caption, .panel, .corners, .hit, .frame canvas, .frame::after, .overlay { display: none; }
+  .index, .caption, .panel, .corners, .hit, .frame canvas, .frame::after { display: none; }
   .side { container-type: normal; }
   .portrait { width: auto; }
   .frame { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1.5rem; aspect-ratio: auto; padding-block: 1.5rem; }

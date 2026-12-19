@@ -172,14 +172,16 @@ test("the footer builds with the scroll, reverses, and leaves the triggers alone
       above: [+getComputedStyle(recede).opacity, Math.round(shift(recede).f)],
     };
   });
+  await jump(page, "#countdown", 0);
+  await page.waitForTimeout(300);
   const hidden = await state();
   expect(hidden.hair).toBe(0);
-  expect(hidden.columns).toEqual([0, 0, 0]);
+  expect(hidden.columns).toEqual(Array(3).fill(siteFooter.enter.opacity));
   expect(Math.min(...hidden.letters)).toBeGreaterThan(100);
   expect(hidden.above).toEqual([1, 0]);
   for (let i = 0; i < 2; i++) {
     await end(page);
-    await expect.poll(state).toEqual({ hair: 1, columns: [1, 1, 1], letters: hidden.letters.map(() => 0), above: [.6, -24] });
+    await expect.poll(state).toEqual({ hair: 1, columns: [1, 1, 1], letters: hidden.letters.map(() => 0), above: [siteFooter.wordmark.recede.opacity, siteFooter.wordmark.recede.shiftPx] });
     await jump(page, "#countdown", 0);
     await expect.poll(state).toEqual(hidden);
   }

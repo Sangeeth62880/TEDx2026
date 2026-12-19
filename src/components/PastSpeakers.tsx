@@ -16,7 +16,7 @@ const variables = {
   "--full-tablet": perView.tablet.full, "--peek-tablet": perView.tablet.peek,
   "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines, "--hover-ms": `${config.hoverMs}ms`,
   "--out-ms": `${switchEdition.outMs}ms`, "--in-ms": `${switchEdition.inMs}ms`, "--in-step": `${switchEdition.staggerMs}ms`,
-  "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom,
+  "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom, "--from": entrance.opacityFrom,
   "--step-ms": `${entrance.staggerMs}ms`, "--text-ms": `${entrance.textMs}ms`, "--text-shift": `${entrance.textShiftPx}px`,
 } as CSSProperties;
 /** Cards past the peeking one are out of view, so they share its delay. */

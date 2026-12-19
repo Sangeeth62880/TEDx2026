@@ -16,10 +16,10 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const total = pad(members.length);
 
 const variables = {
-  "--columns-desktop": columns.desktop, "--columns-tablet": columns.tablet, "--columns-mobile": columns.mobile,
+  "--columns-tablet": columns.tablet, "--columns-mobile": columns.mobile,
   "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--dim": hover.dim, "--mark-ms": `${nav.markMs}ms`,
   "--rise-ms": `${header.riseMs}ms`, "--rise": `${header.risePx}px`, "--stagger": `${header.staggerMs}ms`,
-  "--tile-step": `${tiles.staggerMs}ms`, "--tile-ms": `${tiles.fadeMs}ms`, "--tile-from": tiles.scaleFrom,
+  "--tile-step": `${tiles.staggerMs}ms`, "--tile-ms": `${tiles.fadeMs}ms`, "--tile-from": tiles.scaleFrom, "--tile-opacity": tiles.opacityFrom,
 } as CSSProperties;
 
 /** False while a route transition still covers the page. */
@@ -87,7 +87,7 @@ function Group({ group, first }: { group: typeof teamGroups[number]; first: bool
           (tile as HTMLElement).style.setProperty("--order", String(index % across + Math.floor(index / across)));
         });
         section.dataset.seen = "";
-      }, { threshold: tiles.threshold });
+      });
       seen.observe(section);
     };
     if (uncovered()) watch();
@@ -96,7 +96,8 @@ function Group({ group, first }: { group: typeof teamGroups[number]; first: bool
     return () => { ready.abort(); seen?.disconnect(); };
   }, [reduced]);
 
-  return <section ref={root} id={group.id} tabIndex={-1} className={styles.group} aria-labelledby={`${group.id}-heading`} data-team-group>
+  return <section ref={root} id={group.id} tabIndex={-1} className={styles.group} aria-labelledby={`${group.id}-heading`} data-team-group
+    style={{ "--span": group.span, "--across": group.across } as CSSProperties}>
     <h2 id={`${group.id}-heading`}>
       <span className={`display ${styles.groupName}`}>{group.name}</span> <span className={`label ${styles.count}`}>{pad(group.members.length)}</span>
     </h2>
@@ -110,13 +111,20 @@ function DepartmentIndex() {
   const list = useRef<HTMLUListElement>(null);
   const mark = useRef<HTMLLIElement>(null);
   const [active, setActive] = useState(teamGroups[0]?.id);
+  const chosen = useRef<string | undefined>(undefined);
+  const refresh = useRef<() => void>(undefined);
 
   useEffect(() => {
+    chosen.current = location.hash.slice(1);
     const boxes = teamGroups.map(({ id }) => ({ id, box: documentBox(document.getElementById(id)!) }));
     const update = () => {
       const y = scrollY, line = innerHeight * nav.activeAt;
-      setActive((boxes.findLast(({ box }) => box.read(y).top <= line) ?? boxes[0]).id);
+      const top = (boxes.findLast(({ box }) => box.read(y).top <= line) ?? boxes[0]).box.read(y).top;
+      // Departments that share a row arrive together. The one chosen here keeps the mark, else the first does.
+      const row = boxes.filter(({ box }) => Math.abs(box.read(y).top - top) < 1);
+      setActive((row.find(({ id }) => id === chosen.current) ?? row[0]).id);
     };
+    refresh.current = update;
     const measure = () => { boxes.forEach(({ box }) => box.measure()); update(); };
     const tracker = ScrollTrigger.create({ id: "team-index", start: 0, end: "max", onUpdate: update, onRefresh: measure });
     measure();
@@ -141,6 +149,9 @@ function DepartmentIndex() {
     const section = document.getElementById(id);
     if (!section) return;
     event.preventDefault();
+    chosen.current = id;
+    // A department in the same row needs no scroll, so nothing else would move the mark.
+    refresh.current?.();
     // Replace, so Back leaves the page instead of stepping through departments.
     history.replaceState(history.state, "", "#" + id);
     section.focus({ preventScroll: true });

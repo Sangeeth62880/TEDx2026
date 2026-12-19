@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { observer } from "@/lib/observer";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
 import { baselineRotation, blitGlyph, cursorDecay, cursorPull, glyphSet } from "@/lib/grid/glyphs";
+import type { DenseElement } from "@/lib/blankCheck";
 import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
@@ -175,6 +176,7 @@ export class AnomalyXField {
     const { cols, rows, cell } = l;
     const total = cols * rows;
     const t = now * C.baseline.noiseStep;
+    let solid = 0;
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
       let x = this.x[i], y = this.y[i];
@@ -217,6 +219,7 @@ export class AnomalyXField {
         this.scale[i] = scale;
         this.opacity[i] = alpha;
         this.rotation[i] = 0;
+        solid += present;
         blitGlyph(ctx, s.cross, x, y, 0, scale, alpha, half, dpr);
         continue;
       }
@@ -234,6 +237,8 @@ export class AnomalyXField {
       if (k > .01) blitGlyph(ctx, s.plusRed, x, y, rotation, 1, alpha * k, half, dpr);
     }
     ctx.globalAlpha = 1;
+    // The "+" marks alone are too faint to count as content; half an X is not.
+    (this.canvas as DenseElement).isDense = solid * 2 >= l.cells.length;
   }
 
   /** Optional archive layer: luminance per X cell, crossfaded with a diagonal wipe. Returns whether it applies. */

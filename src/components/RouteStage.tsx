@@ -6,6 +6,7 @@ import { createContext, useContext, useLayoutEffect, useEffect, useRef, type Com
 import { artwork, content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
 import { GridWave } from "@/lib/grid/wave";
+import { preloadImages } from "@/lib/preloadImages";
 import { Corners } from "./global/Cursor";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 
@@ -114,6 +115,16 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       disconnect();
     };
   }, []);
+
+  // Compiled out of production builds.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !new URLSearchParams(location.search).has("blankcheck")) return;
+    let stop: (() => void) | undefined, left = false;
+    void import("@/lib/blankCheck").then(({ connectBlankCheck }) => { if (!left) stop = connectBlankCheck(); });
+    return () => { left = true; stop?.(); };
+  }, []);
+
+  useEffect(() => preloadImages(page.current!), [path]);
 
   function begin(pathname: string, x: number, y: number, historyTravel: boolean, commit: () => void) {
     const dust = director.current;
@@ -483,7 +494,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
         <span className="label" ref={caption} />
       </div>
     </div>
-    <canvas ref={layer} data-route-dust="idle" aria-hidden="true" />
-    <canvas ref={sheet} data-route-grid="idle" aria-hidden="true" />
+    <canvas ref={layer} data-blank-ignore data-route-dust="idle" aria-hidden="true" />
+    <canvas ref={sheet} data-blank-ignore data-route-grid="idle" aria-hidden="true" />
   </Navigation.Provider>;
 }

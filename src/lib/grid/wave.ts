@@ -9,7 +9,8 @@ export const GRID_WAVE = {
   clearMs: 450,
   /** Share of the wave each cell spends fading. */
   soft: .28,
-  glyphOpacity: ANOMALY_X.baseline.opacity,
+  /** Brighter than the resting grid: for a moment these marks are all the screen shows. */
+  glyphOpacity: .6,
 } as const;
 
 /** A 2D canvas of opaque cells, each carrying one baseline "+". */

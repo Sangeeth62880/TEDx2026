@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import { DustImage } from "@/components/DustImage";
 import { PastSpeakers } from "@/components/PastSpeakers";
@@ -11,6 +12,7 @@ import { HeroHeadline } from "@/components/HeroHeadline";
 import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
+import { countdownSection } from "@/data/countdown";
 import { pastEditions } from "@/data/pastSpeakers";
 import styles from "./foundation.module.css";
 
@@ -49,7 +51,7 @@ export default async function Home({
             <i className={styles.frameCross} /><i className={styles.frameCross} />
             <div className={styles.ticksTop} /><div className={styles.ticksRight} />
           </div>
-          <div id="hero-plane" className={styles.plane}>
+          <div id="hero-plane" data-content-density className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>
               <DustImage fallback={artwork.subject.src} mobileSource={artwork.subject.mobile} dimensions={artwork.subject}
                 transition="static" imageProps={{ fetchPriority: "high", loading: "eager" }} />
@@ -64,7 +66,7 @@ export default async function Home({
           </div>
         </section>
       </div>
-      <div className={styles.continuation}>
+      <div className={styles.continuation} style={{ "--countdown-hold": `${countdownSection.holdVh}svh`, "--countdown-view": `${100 - countdownSection.peekVh}svh` } as CSSProperties}>
         <About />
         <Speakers />
         <Countdown />

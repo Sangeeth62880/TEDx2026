@@ -1,4 +1,8 @@
-export type Department = { id: string; name: string; order: number };
+export type Department = {
+  id: string; name: string; order: number;
+  /** Desktop: twentieths of the row it takes, and its tiles per line. Neighbours that add up to twenty share a row. */
+  span: number; across: number;
+};
 
 export type TeamMember = {
   id: string;
@@ -22,14 +26,14 @@ export const teamPage = {
   title: "Team | TEDxCUSAT",
   description: "The people behind TEDxCUSAT 2027: Anomaly.",
   signOff: (date: string) => `See you on ${date}.`,
-  /** Columns per breakpoint: desktop from 1024 px, tablet from 768 px. */
-  columns: { desktop: 5, tablet: 4, mobile: 2 },
+  /** Tiles per line below 1024 px, tablet from 768 px. Above that each department sets its own. */
+  columns: { tablet: 4, mobile: 2 },
   gapPx: 12,
   defaultFocus: "50% 20%",
   /** Header: the heading rises, then the count. */
   header: { riseMs: 400, risePx: 8, staggerMs: 80, countMs: 600 },
   /** Tiles resolve once per group: the diagonal step, each tile's fade and its starting scale. */
-  tiles: { staggerMs: 40, fadeMs: 300, scaleFrom: .98, threshold: .12 },
+  tiles: { staggerMs: 40, fadeMs: 300, scaleFrom: .98, opacityFrom: .6 },
   hover: { ms: 300, dim: .7 },
   nav: { markMs: 300, scrollS: 1, activeAt: .35 },
 } as const;
@@ -39,14 +43,14 @@ export const teamPage = {
  * change a member's `departmentId` to move them. Counts and group order follow from this file.
  */
 export const departments: Department[] = [
-  { id: "faculty", name: "Faculty Coordinators", order: 1 },
-  { id: "organizers", name: "Organizers", order: 2 },
-  { id: "curation", name: "Curation", order: 3 },
-  { id: "tech", name: "Tech", order: 4 },
-  { id: "design", name: "Design", order: 5 },
-  { id: "marketing", name: "Marketing", order: 6 },
-  { id: "operations", name: "Operations", order: 7 },
-  { id: "sponsorship", name: "Sponsorship", order: 8 },
+  { id: "faculty", name: "Faculty Coordinators", order: 1, span: 4, across: 1 },
+  { id: "organizers", name: "Organizers", order: 2, span: 8, across: 2 },
+  { id: "curation", name: "Curation", order: 3, span: 8, across: 2 },
+  { id: "tech", name: "Tech", order: 4, span: 20, across: 4 },
+  { id: "design", name: "Design", order: 5, span: 5, across: 1 },
+  { id: "marketing", name: "Marketing", order: 6, span: 15, across: 3 },
+  { id: "operations", name: "Operations", order: 7, span: 15, across: 3 },
+  { id: "sponsorship", name: "Sponsorship", order: 8, span: 5, across: 1 },
 ];
 
 /** Names, roles and photos: https://tedxcusat.in/team (docs/DATA-REPORT.md). */
@@ -98,5 +102,5 @@ export const teamGroups = [
   ...[...departments].sort(byOrder).map(department => ({
     ...department, members: members.filter(member => member.departmentId === department.id).sort(byOrder),
   })),
-  { id: "others", name: "Others", order: Infinity, members: members.filter(member => !departments.some(({ id }) => id === member.departmentId)) },
+  { id: "others", name: "Others", order: Infinity, span: 20, across: 5, members: members.filter(member => !departments.some(({ id }) => id === member.departmentId)) },
 ].filter(group => group.members.length > 0);

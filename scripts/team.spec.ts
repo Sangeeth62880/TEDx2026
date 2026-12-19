@@ -68,7 +68,7 @@ for (const [name, id] of [["About", "about"], ["Journey", "journey"], ["Speakers
     await expect(page.locator(".calibration")).toHaveCount(0);
   });
 
-test("A direct visit skips the overlay; tiles resolve on hover and focus; the index follows the page", async ({ page }) => {
+test("A direct visit skips the overlay; names and roles always show; the index follows the page", async ({ page }) => {
   await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
     const sheet = document.querySelector("canvas[data-route-grid]")!;
     new MutationObserver(() => { document.documentElement.dataset.overlayPlayed = ""; }).observe(sheet, { attributes: true });
@@ -85,20 +85,25 @@ test("A direct visit skips the overlay; tiles resolve on hover and focus; the in
   }
   await index.locator('a[href="#tech"]').click();
   await page.waitForTimeout(1300);
-  const tiles = page.locator("#tech").getByRole("group"), tile = tiles.nth(1);
-  const look = () => tile.evaluate(node => ({
-    filter: getComputedStyle(node.querySelector("img")!).filter,
-    caption: getComputedStyle(node.querySelector("img")!.closest("[role=group]")!.lastElementChild!).opacity,
-    other: getComputedStyle(node.parentElement!.previousElementSibling!.firstElementChild!).opacity,
+  const tiles = page.locator("#team [data-team-group] li");
+  await expect(tiles).toHaveCount(members.length);
+  // Under the photo, not over it, and the same with the mouse on the tile.
+  const look = () => tiles.evaluateAll(nodes => nodes.map(node => {
+    const photo = node.querySelector("[data-photo]")!, image = photo.querySelector("img"), caption = node.firstElementChild!.lastElementChild!;
+    const [name, role] = [...caption.children].map(line => getComputedStyle(line));
+    return {
+      below: caption.getBoundingClientRect().top >= photo.parentElement!.getBoundingClientRect().bottom - 1,
+      opacity: [node.firstElementChild!, caption].map(part => getComputedStyle(part).opacity),
+      mono: name.fontFamily === role.fontFamily,
+      text: [...caption.children].every(line => line.textContent!.trim()),
+      filter: image ? getComputedStyle(image).filter : "grayscale(1) contrast(1.06)",
+    };
   }));
-  await expect.poll(look).toEqual({ filter: "grayscale(1) contrast(1.06)", caption: "0", other: "1" });
-  await tile.hover();
-  await expect.poll(look).toEqual({ filter: "grayscale(0) contrast(1)", caption: "1", other: "0.7" });
-  await page.mouse.move(2, 400);
-  await tiles.first().focus();
-  await page.keyboard.press("Tab");
-  await expect(tile).toBeFocused();
-  await expect.poll(async () => (await look()).caption).toBe("1");
+  const still = { below: true, opacity: ["1", "1"], mono: true, text: true, filter: "grayscale(1) contrast(1.06)" };
+  expect(await look()).toEqual(members.map(() => still));
+  await page.locator("#tech li").nth(1).hover();
+  await page.waitForTimeout(400);
+  expect(await look()).toEqual(members.map(() => still));
 });
 
 test("Reduced motion fades between the pages without the grid", async ({ page }) => {

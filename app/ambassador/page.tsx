@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Cursor } from "@/components/global/Cursor";
 import { AmbassadorPortal } from "@/components/AmbassadorPortal";
 
 export const metadata: Metadata = {
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 export default function AmbassadorPage() {
   return (
     <>
-      <Cursor />
       <AmbassadorPortal />
     </>
   );

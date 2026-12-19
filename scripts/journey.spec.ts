@@ -117,20 +117,3 @@ test("Journey never holds, snaps back or drops input while scrolling", async ({p
   await page.keyboard.press("PageDown");
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(start + 100 + height * .7);
 });
-
-test("the cursor label stays with the pointer and out of the header", async ({page,isMobile}) => {
-  test.skip(isMobile, "The cursor label needs a fine pointer.");
-  await page.goto("/?quality=high");
-  await enterExperience(page);
-  const start = await page.locator("#journey").evaluate(el=>el.getBoundingClientRect().top+scrollY);
-  await page.evaluate(y=>window.scrollTo(0,y), start + 20);
-  await page.mouse.move(500, 400);
-  const label = page.locator("[data-cursor-lock] > .label");
-  await expect(label).toHaveText(siteCopy.view);
-  await expect.poll(async () => {
-    const box = (await label.boundingBox())!;
-    return Math.hypot(box.x - 500, box.y - 400);
-  }).toBeLessThan(30);
-  await page.mouse.move(700, 30);
-  await expect(label).toBeHidden();
-});

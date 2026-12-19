@@ -30,7 +30,7 @@ export const teamPage = {
   header: { riseMs: 400, risePx: 8, staggerMs: 80, countMs: 600 },
   /** Tiles resolve once per group: the diagonal step, each tile's fade and its starting scale. */
   tiles: { staggerMs: 40, fadeMs: 300, scaleFrom: .98, threshold: .12 },
-  hover: { ms: 300, dim: .7 },
+  hover: { ms: 300 },
   nav: { markMs: 300, scrollS: 1, activeAt: .35 },
 } as const;
 

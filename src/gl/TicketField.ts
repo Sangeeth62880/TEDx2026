@@ -1,6 +1,4 @@
 import { AttentionField } from "./AttentionField";
-import { observer } from "@/lib/observer";
-import { prefersReducedMotion } from "@/lib/motion";
 
 export function connectTicketField(canvas: HTMLCanvasElement) {
   const frame = document.querySelector<HTMLElement>("[data-ticket-frame]");
@@ -30,13 +28,11 @@ export function connectTicketField(canvas: HTMLCanvasElement) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (bounds.bottom <= 0 || bounds.top >= innerHeight) { field.pause(); return; }
-    const point = observer.getPointer();
     field.draw({
       now, bootAt: now - 1200, progress: 0, entry: 1, still: true, intro: true,
       surface, frame: bounds, lattice: bounds, plane: badge, mobile: innerWidth < 768,
       head: [badge.left + badge.width / 2, badge.top + badge.height / 2],
-      pointer: { ...point, active: point.active && point.type !== "touch" && !prefersReducedMotion() },
-      overFigure: false, opacity: .07, clearRadius: .12,
+      opacity: .07, clearRadius: .12,
       portrait: mask,
       viewport: {
         x: (badge.left - surface.left) * dpr, y: height - (badge.bottom - surface.top) * dpr,

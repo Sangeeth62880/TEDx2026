@@ -10,14 +10,13 @@ const width = 640;
 const height = 400;
 const pageColor = [14, 13, 15];
 const points = [[192, 160], [320, 192], [448, 224]] as const;
-const samples = [
+const samples: { name: string; time: number; point?: readonly [number, number] }[] = [
   { name: "t0", time: 0 },
   { name: "t1", time: 1 },
   { name: "t2", time: 2 },
   { name: "t4", time: 4 },
-  { name: "pointer-left", time: 2, point: points[0] },
-  { name: "pointer-middle", time: 2, point: points[1] },
-  { name: "pointer-right", time: 2, point: points[2] },
+  // The site feeds the shader no pointer, so moving the mouse must give the same frame.
+  ...points.map(point => ({ name: "t2", time: 2, point })),
 ];
 
 const originals = {
@@ -163,7 +162,7 @@ test.describe("P2 hero shader", () => {
     }
   });
 
-  test("golden frames, animation, pointer and compositing hooks", async ({ page }) => {
+  test("golden frames, animation and compositing hooks, with the mouse ignored", async ({ page }) => {
     test.skip(process.env.TEDX_PLAYWRIGHT_SERVER === "production", "The shader laboratory is development-only.");
     await mkdir(output, { recursive: true });
     await page.setViewportSize({ width, height });
@@ -182,7 +181,6 @@ test.describe("P2 hero shader", () => {
 
     const frames: { name: string; reference: Buffer; port: Buffer }[] = [];
     const comparisons: Record<string, { ssim: number; changedPixels: number; maxChannelDelta: number }> = {};
-    const portFrames = new Map<string, Buffer>();
     let baseline = 0;
     for (const { name, time, point } of samples) {
       if (point) await page.mouse.move(point[0], point[1]);
@@ -190,7 +188,6 @@ test.describe("P2 hero shader", () => {
       const actual = await rgba(await capture(page, time));
       if (name === "t2") baseline = visiblePixels(actual);
       const port = composite(actual, [0, 0, 0]);
-      portFrames.set(name, port);
       const expected = await rgb(reference);
       const similarity = ssim(expected, port);
       const differences = diff(expected, port);
@@ -208,14 +205,7 @@ test.describe("P2 hero shader", () => {
     const coveragePercent = baseline / (width * height) * 100;
     expect(coveragePercent).toBeGreaterThan(8);
 
-    const left = portFrames.get("pointer-left")!;
-    const right = portFrames.get("pointer-right")!;
-    const pointer = [points[0], points[2]].map(([x, y]) =>
-      diff(left, right, 2, pixel => Math.hypot(pixel % width - x, Math.floor(pixel / width) - y) < 90).percent,
-    );
-    for (const local of pointer) expect(local).toBeGreaterThan(.5);
-
-    // Reload to reset the observer and reference momentum for the hook captures.
+    // Reload to reset the reference momentum for the hook captures.
     await page.reload();
     await page.waitForFunction(() => Boolean(window.captureHeroFrame));
     const dissolved = await capture(page, 2, .6);
@@ -236,8 +226,6 @@ test.describe("P2 hero shader", () => {
       coveragePercent,
       comparisons,
       liveAnimationPercent: liveAnimation.percent,
-      pointerLeftRoiPercent: pointer[0],
-      pointerRightRoiPercent: pointer[1],
       dissolveDropPercent: dissolveDrop,
       revealZeroTransparent,
     };

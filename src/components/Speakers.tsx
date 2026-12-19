@@ -43,10 +43,10 @@ function Profile({ speaker, index, active }: { speaker: SpeakerEntry; index: num
     {speaker.talkTitle && <div data-line><p className={`display ${styles.talk}`}>{speaker.talkTitle}</p></div>}
     {speaker.bio && <div data-line><p className={styles.bio}>{speaker.bio}</p></div>}
     {!speaker.revealed && <div data-line><p className={styles.bio}>
-      <a className={styles.follow} href={config.instagram} target="_blank" rel="noopener noreferrer" data-cursor="link">{copy.follow.before}<span>{copy.follow.handle}</span>{copy.follow.after}</a>
+      <a className={styles.follow} href={config.instagram} target="_blank" rel="noopener noreferrer">{copy.follow.before}<span>{copy.follow.handle}</span>{copy.follow.after}</a>
     </p></div>}
     {links.length > 0 && <div data-line><ul className={`label ${styles.links}`} role="list">{links.map(key =>
-      <li key={key}><a href={speaker.links![key]} target="_blank" rel="noopener noreferrer" data-cursor="link">{copy.links[key]} <span aria-hidden="true">↗</span></a></li>)}</ul></div>}
+      <li key={key}><a href={speaker.links![key]} target="_blank" rel="noopener noreferrer">{copy.links[key]} <span aria-hidden="true">↗</span></a></li>)}</ul></div>}
   </article>;
 }
 
@@ -167,10 +167,9 @@ export function Speakers() {
         <h2 id="speakers-heading" className={`display ${styles.heading}`}>{config.copy.heading}</h2>
         <ul ref={numbers} role="list" aria-label={config.copy.heading} className={styles.index} style={{ "--active": active } as CSSProperties}>
           {speakers.map((entry, index) => <li key={entry.id} data-speaker-item>
-            <button type="button" aria-label={`${config.copy.slot} ${index + 1}: ${entry.name}`} aria-current={index === active || undefined} data-cursor="link"
+            <button type="button" aria-label={`${config.copy.slot} ${index + 1}: ${entry.name}`} aria-current={index === active || undefined}
               onFocus={event => { if (event.currentTarget.matches(":focus-visible")) passage.current?.reveal(); }}
               onClick={() => passage.current?.goTo(index)}>{two(index + 1)}</button>
-            {entry.revealed && <span className={styles.tip} aria-hidden="true">{entry.name}</span>}
           </li>)}
           <li className={styles.markSlot} aria-hidden="true" role="presentation"><span className={styles.mark} /><span className={styles.segment} /></li>
         </ul>

@@ -39,24 +39,16 @@ export function blitGlyph(ctx: CanvasRenderingContext2D, image: HTMLCanvasElemen
   ctx.drawImage(image, -half, -half, half * 2, half * 2);
 }
 
-/** The "+", red "+" and red "×" sprites for one cell size. Glyphs keep ~40% of each cell clear so dense grids read as marks, not a mesh. */
+/** The "+" and red "×" sprites for one cell size. Glyphs keep ~40% of each cell clear so dense grids read as marks, not a mesh. */
 export function glyphSet(ink: string, red: string, dpr: number, cell: number) {
   const glyph = Math.min(ANOMALY_X.glyph.size, cell * ANOMALY_X.glyph.maxCell);
   return {
-    plus: glyphSprite(ink, dpr, false, glyph), plusRed: glyphSprite(red, dpr, false, glyph), cross: glyphSprite(red, dpr, true, glyph),
+    plus: glyphSprite(ink, dpr, false, glyph), cross: glyphSprite(red, dpr, true, glyph),
     size: glyph + 4,
   };
 }
 
-/** How far the cursor turns a cell towards the anomaly, 1 under the pointer and 0 at the observer radius. */
-export function cursorPull(distance: number) {
-  const t = Math.min(1, Math.max(0, 1 - distance / ANOMALY_X.cursor.radius));
-  return t * t * (3 - 2 * t);
-}
-/** The per-frame decay that lets a cell recover over `recoverMs`. */
-export const cursorDecay = (dt: number) => Math.exp(-dt / (ANOMALY_X.cursor.recoverMs / 3));
-
-/** The idle micro rotation plus the turn to "×" near the cursor (k). Squaring the noise keeps the ±6° extremes rare. `sway` eases the idle part in. */
+/** The idle micro rotation plus the turn to "×" (k). Squaring the noise keeps the ±6° extremes rare. `sway` eases the idle part in. */
 export function baselineRotation(col: number, row: number, t: number, k: number, motion: boolean, sway = 1) {
   const n = motion ? noise(col * .37, row * .37 + t) : 0;
   return (Math.sign(n) * n * n * ANOMALY_X.baseline.wobbleDeg * sway + 45 * k) * Math.PI / 180;

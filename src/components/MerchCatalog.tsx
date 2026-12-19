@@ -23,24 +23,17 @@ function sizeRange(sizes: string[]) {
 }
 
 function Specimen({ item, index, open }: { item: MerchItem; index: number; open: (event: MouseEvent<HTMLButtonElement>) => void }) {
-  const [alternate, setAlternate] = useState(false);
-  const [primary, secondary] = item.images;
+  const [primary] = item.images;
   const sizes = "(max-width: 47.99rem) 100vw, 50vw";
   const out = unavailable(item);
 
   return <li>
-    <button type="button" className={styles.specimen} data-cursor="media" data-cursor-label={siteCopy.view}
-      onPointerEnter={event => { if (event.pointerType !== "touch" && secondary) setAlternate(true); }}
-      onPointerLeave={() => setAlternate(false)} onClick={open}>
+    <button type="button" className={styles.specimen} onClick={open}>
       <span className={styles.specimenHead}>
         <span className={styles.index}>{indexLabel(index)}</span>
       </span>
       <div className={styles.media}>
         <DustImage photo={primary} fit="contain" className={styles.image} imageProps={{ sizes, alt: "" }} />
-        {secondary && <div className={styles.alternate} data-alternate={alternate}>
-          <DustImage photo={secondary} active={alternate} transition="interaction" fit="contain" className={styles.image}
-            imageProps={{ sizes, alt: "", loading: "eager" }} />
-        </div>}
       </div>
       <span className={styles.specimenFoot}>
         <span className={styles.caption}>

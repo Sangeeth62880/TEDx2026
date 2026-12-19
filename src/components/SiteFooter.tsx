@@ -19,7 +19,7 @@ const venue: Record<keyof typeof siteFooter.venue, string> = siteFooter.venue;
 const socials = (Object.entries(siteFooter.socials) as [keyof typeof siteFooter.socials, string][]).filter(([, url]) => url);
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
-  return <a className={styles.external} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${children} (${copy.newTab})`} data-cursor="link">{children} <span aria-hidden="true">↗</span></a>;
+  return <a className={styles.external} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${children} (${copy.newTab})`}>{children} <span aria-hidden="true">↗</span></a>;
 }
 
 export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; index?: string }) {
@@ -79,10 +79,10 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
             <p className={`display ${styles.name}`}>{person.name}</p>
             <p className={styles.muted}>{person.role}</p>
             <i className={styles.rule} aria-hidden="true" />
-            <a className={styles.phone} href={`tel:${person.phone.replace(/\s/g, "")}`} data-cursor="link">{person.phone}</a>
+            <a className={styles.phone} href={`tel:${person.phone.replace(/\s/g, "")}`}>{person.phone}</a>
           </li>)}</ul>
           <p className={styles.muted}>{copy.write}</p>
-          <a href={`mailto:${email}`} data-cursor="link">{email}</a>
+          <a href={`mailto:${email}`}>{email}</a>
         </address>
       </section>
       <section className={styles.venue} aria-labelledby="footer-venue">
@@ -98,8 +98,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
             </div>
           </address>
         </div>
-        {/* The cursor locks onto the frame, because the embed swallows the pointer. */}
-        {venue.mapEmbedUrl && <div className={styles.map} data-cursor="link" data-footer-column>
+        {venue.mapEmbedUrl && <div className={styles.map} data-footer-column>
           <iframe src={venue.mapEmbedUrl} title={copy.map} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
         </div>}
       </section>
@@ -112,7 +111,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       </div>
       <nav aria-label={copy.navigation}>
         <ul role="list">{links.map(key => <li key={key}>
-          <RouteLink href={key === "team" || key === "merch" || key === "ambassador" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
+          <RouteLink href={key === "team" || key === "merch" || key === "ambassador" ? `/${key}` : `${home ? "" : "/"}#${key}`} onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
         </li>)}</ul>
       </nav>
       <div className={styles.follow}>
@@ -123,7 +122,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
     <FooterWordmark title={content.event.title} />
     <div className={styles.base}>
       <p>{copy.copyright}</p>
-      <a href={`#${top}`} onClick={back} data-cursor="link">{siteCopy.backToTop} <span aria-hidden="true">↑</span></a>
+      <a href={`#${top}`} onClick={back}>{siteCopy.backToTop} <span aria-hidden="true">↑</span></a>
     </div>
   </footer>;
 }

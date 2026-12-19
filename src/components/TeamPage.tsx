@@ -17,7 +17,7 @@ const total = pad(members.length);
 
 const variables = {
   "--columns-desktop": columns.desktop, "--columns-tablet": columns.tablet, "--columns-mobile": columns.mobile,
-  "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--dim": hover.dim, "--mark-ms": `${nav.markMs}ms`,
+  "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--mark-ms": `${nav.markMs}ms`,
   "--rise-ms": `${header.riseMs}ms`, "--rise": `${header.risePx}px`, "--stagger": `${header.staggerMs}ms`,
   "--tile-step": `${tiles.staggerMs}ms`, "--tile-ms": `${tiles.fadeMs}ms`, "--tile-from": tiles.scaleFrom,
 } as CSSProperties;
@@ -47,17 +47,15 @@ function Tile({ member, eager }: { member: TeamMember; eager: boolean }) {
       <span className={styles.photo} data-photo>
         {member.photo && <Portrait photo={member.photo} alt={label} focus={member.focus ?? teamPage.defaultFocus} eager={eager} />}
       </span>
-      <span className={`${styles.cross} ${styles.corner}`} aria-hidden="true" />
     </span>
     <span className={styles.caption} aria-hidden={member.photo ? true : undefined}>
-      <span className={`display ${styles.name}`}>{name}</span>
+      <span className={styles.name}>{name}</span>
       <span className={styles.role}>{role}{member.linkedin && <span aria-hidden="true"> ↗</span>}</span>
     </span>
   </>;
-  // Unlinked tiles take focus too, so the keyboard reaches the same name and role as the pointer.
   return member.linkedin
-    ? <a className={styles.tile} href={member.linkedin} target="_blank" rel="noopener noreferrer" data-cursor="link">{body}</a>
-    : <div className={styles.tile} role="group" aria-label={label} tabIndex={0}>{body}</div>;
+    ? <a className={styles.tile} href={member.linkedin} target="_blank" rel="noopener noreferrer">{body}</a>
+    : <div className={styles.tile} role="group" aria-label={label}>{body}</div>;
 }
 
 function Group({ group, first }: { group: typeof teamGroups[number]; first: boolean }) {
@@ -150,7 +148,7 @@ function DepartmentIndex() {
   return <nav className={styles.index} aria-label={teamPage.index}>
     <ul ref={list} role="list">
       {teamGroups.map(group => <li key={group.id}>
-        <a href={`#${group.id}`} className="label" aria-current={group.id === active || undefined} data-cursor="link" onClick={event => go(event, group.id)}>
+        <a href={`#${group.id}`} className="label" aria-current={group.id === active || undefined} onClick={event => go(event, group.id)}>
           <span>{group.name}</span><span className={styles.count}>{pad(group.members.length)}</span>
         </a>
       </li>)}

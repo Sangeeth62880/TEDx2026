@@ -41,9 +41,10 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   if (!desktop(info.project.name)) await page.getByRole("button", { name: siteCopy.close }).click();
 
   if (desktop(info.project.name)) {
+    const image = products.first().locator("[data-dust-image]");
     await products.first().hover();
-    await expect(products.first().locator("[data-alternate]")).toHaveAttribute("data-alternate", "true");
-    await expect(page.locator("[data-cursor-lock]")).toContainText(siteCopy.view);
+    await expect(image).toHaveCount(1);
+    await expect(image).toHaveCSS("opacity", "1");
   }
   await products.first().click();
   const panel = page.getByRole("dialog");

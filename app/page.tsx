@@ -8,7 +8,6 @@ import { Countdown } from "@/components/Countdown";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
-import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
 import { pastEditions } from "@/data/pastSpeakers";
@@ -36,7 +35,6 @@ export default async function Home({
 
   return <>
     <SiteHeader />
-    <Cursor />
     <main>
       <div className={styles.page}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>

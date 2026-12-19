@@ -1,8 +1,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { observer } from "@/lib/observer";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
-import { baselineRotation, blitGlyph, cursorDecay, cursorPull, glyphSet } from "@/lib/grid/glyphs";
+import { baselineRotation, blitGlyph, glyphSet } from "@/lib/grid/glyphs";
 import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
@@ -40,13 +39,11 @@ export class AnomalyXField {
   private height = 0;
   private running = false;
   private lastTime = 0;
-  private pointer = { x: -1e4, y: -1e4 };
   private glitch?: { from: number; to: number; shift: number; until: number; release: () => void };
   private nextGlitch = 0;
   private lastGlitch = -Infinity;
   private debounce?: ReturnType<typeof setTimeout>;
   private photos?: { images: HTMLImageElement[]; maps: Float32Array[]; index: number; wipeAt: number };
-  private readonly fine = matchMedia("(hover: hover) and (pointer: fine)");
   private disposed = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly panel: HTMLElement, private readonly reduced: boolean) {
@@ -87,7 +84,7 @@ export class AnomalyXField {
       this.x[i] = padX + (i % cols + .5) * cell;
       this.y[i] = padY + (Math.floor(i / cols) + .5) * cell;
       this.isAnomaly[i] = layout.anomaly[i];
-      this.present[i] = this.progress[i] = 0;
+      this.present[i] = 0;
       this.changedAt[i] = -Infinity;
       this.lum[i] = 1;
     }
@@ -158,15 +155,6 @@ export class AnomalyXField {
       this.nextGlitch = now + random(C.glitch.minDelay, C.glitch.maxDelay);
     }
 
-    // Cursor in panel space, smoothed.
-    const raw = observer.getPointer();
-    const panel = anomalyX.panelBox();
-    const observing = motion && this.fine.matches && l.tier !== "mobile" && raw.active && raw.type !== "touch" && Boolean(panel);
-    if (observing) {
-      this.pointer.x += (raw.x - panel!.left - this.pointer.x) * C.cursor.lerp;
-      this.pointer.y += (raw.y - panel!.top - this.pointer.y) * C.cursor.lerp;
-    }
-    const decay = cursorDecay(dt);
     const photoMix = this.photoMix(now);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -177,12 +165,8 @@ export class AnomalyXField {
     const t = now * C.baseline.noiseStep;
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
-      let x = this.x[i], y = this.y[i];
-      const dx = x - this.pointer.x, dy = y - this.pointer.y;
-      const distance = Math.hypot(dx, dy);
-      const influence = observing ? cursorPull(distance) : 0;
-      this.progress[i] = Math.max(influence, this.progress[i] * decay);
-      const k = this.progress[i];
+      let x = this.x[i];
+      const y = this.y[i];
 
       if (this.isAnomaly[i]) {
         const present = Number(!motion || (build >= l.arrival[i] && exit < l.emit[i]));
@@ -209,10 +193,6 @@ export class AnomalyXField {
             alpha *= C.photos.opacity[0] + (C.photos.opacity[1] - C.photos.opacity[0]) * lum;
           }
           if (this.glitch && row >= this.glitch.from && row <= this.glitch.to) x += this.glitch.shift * cell;
-          if (k > 0 && distance > .5) {
-            x += dx / distance * C.cursor.push * k;
-            y += dy / distance * C.cursor.push * k;
-          }
         }
         this.scale[i] = scale;
         this.opacity[i] = alpha;
@@ -224,14 +204,13 @@ export class AnomalyXField {
       const fadeIn = smooth(C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2),
         C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2) + .4, enter);
       const fadeOut = 1 - smooth(.65 * exitOrder(col, row, cols, rows), .65 * exitOrder(col, row, cols, rows) + .35, gridExit);
-      const alpha = (C.baseline.opacity + (.8 - C.baseline.opacity) * k) * fadeIn * fadeOut;
+      const alpha = C.baseline.opacity * fadeIn * fadeOut;
       this.opacity[i] = alpha;
       if (alpha <= .002) continue;
-      const rotation = baselineRotation(col, row, t, k, motion);
+      const rotation = baselineRotation(col, row, t, 0, motion);
       this.rotation[i] = rotation;
       this.scale[i] = 1;
-      if (k < .99) blitGlyph(ctx, s.plus, x, y, rotation, 1, alpha * (1 - k), half, dpr);
-      if (k > .01) blitGlyph(ctx, s.plusRed, x, y, rotation, 1, alpha * k, half, dpr);
+      blitGlyph(ctx, s.plus, x, y, rotation, 1, alpha, half, dpr);
     }
     ctx.globalAlpha = 1;
   }

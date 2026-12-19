@@ -30,9 +30,9 @@ try {
   const limit = await page.evaluate(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>("main section[data-hud-name][id], #footer"))
       .map(node => ({ id: node.id, y: node.getBoundingClientRect().top + scrollY }));
-    const frames: { t: number; dt: number; y: number; section: string; wheel: number; direction: number; pass: string; pointer: number; cursor: number; error: number | null }[] = [];
+    const frames: { t: number; dt: number; y: number; section: string; wheel: number; direction: number; pass: string }[] = [];
     const entries: unknown[] = [];
-    const inputs: { t: number; kind: string; x?: number; y?: number; delta?: number }[] = [];
+    const inputs: { t: number; kind: string; delta?: number }[] = [];
     function serialize(entry: PerformanceEntry) {
       const frame = entry as PerformanceEntry & { scripts?: PerformanceEntry[] };
       return { ...entry.toJSON(), scripts: frame.scripts?.map(script => script.toJSON()) };
@@ -41,18 +41,12 @@ try {
       entries.push(...list.getEntries().map(serialize));
     });
     for (const type of ["longtask", "long-animation-frame"]) if (PerformanceObserver.supportedEntryTypes.includes(type)) observer.observe({ type });
-    let pass = "", last = 0, raf = 0, wheels = 0, direction = 0, sequence = 0, rendered = 0, x = 0, y = 0;
+    let pass = "", last = 0, raf = 0, wheels = 0, direction = 0;
     document.addEventListener("wheel", event => {
       if (!pass) return;
       wheels++;
       direction = Math.sign(event.deltaY);
       inputs.push({ t: performance.now(), kind: "wheel", delta: event.deltaY });
-    }, { passive: true });
-    document.addEventListener("pointermove", event => {
-      sequence++;
-      x = event.clientX;
-      y = event.clientY;
-      if (pass) inputs.push({ t: performance.now(), kind: "pointer", x, y });
     }, { passive: true });
     performance.mark("perf-origin");
     window.addEventListener("perf-pass", event => {
@@ -62,11 +56,7 @@ try {
     });
     const run = (t: number) => {
       if (pass) {
-        const mark = document.querySelector<HTMLElement>("[data-cursor-crosshair]:not([hidden])");
-        const transform = mark?.style.transform.match(/translate3d\(([-.0-9]+)px, ([-.0-9]+)px/);
-        const error = sequence && transform ? Math.hypot(Number(transform[1]) + 4.5 - x, Number(transform[2]) + 4.5 - y) : null;
-        if (error !== null && error <= 1) rendered = sequence;
-        if (last) frames.push({ t, dt: t - last, y: scrollY, section: sections.findLast(section => section.y <= scrollY + innerHeight * .5)?.id ?? "hero", wheel: wheels, direction, pass, pointer: sequence, cursor: rendered, error });
+        if (last) frames.push({ t, dt: t - last, y: scrollY, section: sections.findLast(section => section.y <= scrollY + innerHeight * .5)?.id ?? "hero", wheel: wheels, direction, pass });
         last = t;
       }
       raf = requestAnimationFrame(run);
@@ -101,23 +91,17 @@ try {
     await page.waitForFunction(y => Math.abs(scrollY - y) <= 2, end, { timeout: 4500 }).catch(() => undefined);
     commands.push({ pass: name, delta, offsets, startY, finalY: await page.evaluate(() => scrollY) });
   }
-  await pass("pointer");
-  for (let i = 0; i < 40; i++) {
-    await page.mouse.move(60 + (i % 20) * 20, 145);
-    await sleep(32);
-  }
-  await sleep(650);
   await pass("");
   await sleep(150);
   const data = await page.evaluate(() => (window as unknown as { perfFinish: () => {
-    frames: { t: number; dt: number; y: number; section: string; wheel: number; direction: number; pass: string; pointer: number; cursor: number; error: number | null }[];
+    frames: { t: number; dt: number; y: number; section: string; wheel: number; direction: number; pass: string }[];
     entries: { name: string; entryType: string; startTime: number; duration: number; scripts?: { sourceURL: string; sourceFunctionName: string; invoker: string; duration: number }[] }[];
     inputs: unknown[]; sections: unknown[]; quality: string | null; origin: number;
   } }).perfFinish());
   await cdp.send("Tracing.end");
   await finished;
 
-  const scroll = data.frames.filter(frame => frame.pass !== "pointer");
+  const scroll = data.frames;
   const stuck: { y: number; section: string; pass: string; duration: number; wheelEvents: number }[] = [];
   for (let i = 1; i < scroll.length; i++) {
     const first = scroll[i - 1], next = scroll[i];
@@ -130,16 +114,6 @@ try {
     }
     i = j;
   }
-  const pointer = data.frames.filter(frame => frame.pass === "pointer");
-  const lag: number[] = [];
-  let behind = 0;
-  for (const frame of pointer) {
-    if (frame.error === null || frame.pointer === frame.cursor) {
-      if (behind) lag.push(behind);
-      behind = 0;
-    } else behind++;
-  }
-  if (behind) lag.push(behind);
   const origin = trace.find(event => event.name === "perf-origin");
   const main = origin ? trace.filter(event => event.pid === origin.pid && event.tid === origin.tid && event.dur && event.ph === "X") : [];
   const at = (t: number) => {
@@ -164,8 +138,7 @@ try {
     over20: sorted.filter(ms => ms > 20).length, over20Percent: 100 * sorted.filter(ms => ms > 20).length / sorted.length,
     longTasks: data.entries.filter(entry => entry.entryType === "longtask" && at(entry.startTime)).length,
     longAnimationFrames: data.entries.filter(entry => entry.entryType === "long-animation-frame" && at(entry.startTime)).length,
-    stuck: stuck.length, pointerSamples: pointer.filter(frame => frame.error !== null).length,
-    cursorLagFrames: pointer.some(frame => frame.error !== null) ? Math.max(0, ...lag) : null,
+    stuck: stuck.length,
     passes: Object.fromEntries([...new Set(scroll.map(frame => frame.pass))].map(pass => {
       const frames = scroll.filter(frame => frame.pass === pass);
       const command = commands.find(command => command.pass === pass)!;

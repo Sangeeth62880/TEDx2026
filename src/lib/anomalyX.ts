@@ -27,8 +27,6 @@ export const ANOMALY_X = {
    * The brief asked for every 3-5 s; AGENTS.md's shared anomaly scheduler needs a 6 s minimum gap, which wins.
    */
   glitch: { minDelay: 6000, maxDelay: 8000, rows: [1, 3], shift: [1, 2], holdMs: [80, 140] },
-  /** Cursor observer (fine pointers only): radius px, pointer lerp per frame, recovery ms, anomaly repulsion px. */
-  cursor: { radius: 110, lerp: .15, recoverMs: 600, push: 4 },
   /** Dust hand-off: particles per anomaly cell, caps, the share of travel spent in normal dust motion, path bend px. */
   particles: { perCell: 3, capDesktop: 2500, capMobile: 900, buildLead: .30, exitLead: .35, bend: 140,
     /**

@@ -447,3 +447,10 @@ Evidence: `scripts/tickets.spec.ts` at 1440 and 390 on the production build.
 ## Tickets: heading clears the navbar
 `/tickets` was the only route whose top padding left out `--masthead-height`, so the fixed header covered the status row and touched the title. It now adds it, like Merch, Team and Ambassador.
 The title is pulled left by .037em to cancel the T's side bearing, so its edge lines up with the hairlines below.
+
+## The mouse no longer changes anything but colour
+By the owner's brief the custom cursor (the "+", the corner brackets, their labels and the dust trail) and every pointer reaction are removed. This overrides the Observer Effect's "clean near the cursor" rule, the cursor and erode-hover sections of HANDOVER, and `lib/observer.ts`, which is deleted. Do not bring them back.
+Hover is a 150ms colour or opacity change only. `Corners` stays in its own file for the keyboard focus frame. Presses still send the dust burst; the press scale is gone.
+The ported hero shader is untouched: `Experience` now always feeds it the resting pointer (.5, .5, no hover), and the golden frames match with the mouse moving. The additive shaders (lettering, shedding, attention field, dust) lose their pointer terms, which equals their old no-pointer output. Idle glitches no longer pause when the mouse is near.
+Team names and roles always sit under the tile in mono; Team and Past speakers photos stay grey. Merch no longer swaps to the second photo on hover; it is still in the product detail. "RESOLVE" is gone from all copy.
+Evidence: `scripts/pointer.spec.ts`, `scripts/shader.spec.ts`, `docs/critiques/no-cursor/{before,after}`.

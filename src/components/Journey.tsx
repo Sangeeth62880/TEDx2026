@@ -231,8 +231,7 @@ export function Journey() {
     <div className={styles.window} data-journey-window><div className={styles.strip} data-strip ref={strip}>
       {editions.map((edition,i) => {
         const { year } = edition, name = nameOf(edition);
-        return <article key={year} className={styles.frame} data-frame={year}
-          data-cursor="media" data-cursor-label={siteCopy.view}>
+        return <article key={year} className={styles.frame} data-frame={year}>
           <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
           <div className={styles.images}>
             <ArchivePhoto photo={edition.photos[0]} date={edition.date} />
@@ -241,7 +240,6 @@ export function Journey() {
             {edition.theme && edition.theme !== TODO && <p>{edition.theme}</p>}
           </div>
           <button className={styles.hit} aria-label={[siteCopy.view,year,name].filter(Boolean).join(" ")}
-            data-cursor="media" data-cursor-label={siteCopy.view}
             onFocus={e => {
               const t=trigger.current;
               // Returning to the window focuses the same card again. Leave the page where it is.

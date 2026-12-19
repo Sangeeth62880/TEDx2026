@@ -160,10 +160,6 @@ export function TicketPass({
     <aside
       className={styles.pass}
       data-pass-state={state}
-      data-cursor="media"
-      data-cursor-label="RESOLVE"
-      onPointerEnter={(event) => { if (event.pointerType !== "touch") resolvePass(true); }}
-      onPointerLeave={() => resolvePass(false)}
       onClick={() => resolvePass(!resolved)}
       aria-label="Event pass preview"
     >

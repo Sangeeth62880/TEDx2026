@@ -3,7 +3,7 @@ precision highp float;
 precision highp int;
 in vec2 vUV;
 uniform sampler2D uGlyphs;
-uniform vec2 uSize, uPointer, uCap, uShiftGlyph, uShiftInk;
+uniform vec2 uSize, uCap, uShiftGlyph, uShiftInk;
 uniform float uTick, uErode, uEntry, uEm, uScan, uDistance;
 out vec4 fragColor;
 
@@ -42,12 +42,11 @@ void main() {
   float alpha = mask.r;
   if (alpha < .004) discard;
 
-  float farFromObserver = smoothstep(25., 155., length(pixel - uPointer));
   vec2 cell = floor(sampleAt);
-  if (mask.g < .94 && farFromObserver > 0.) {
+  if (mask.g < .94) {
     float fbm = .6 * hash(cell) + .28 * hash(floor(cell * .5)) + .12 * hash(floor(cell * .25));
-    float threshold = mix(.05, .85, fbm) * farFromObserver;
-    alpha *= mix(1., smoothstep(threshold - .16, threshold + .12, mask.g), .88 * farFromObserver);
+    float threshold = mix(.05, .85, fbm);
+    alpha *= mix(1., smoothstep(threshold - .16, threshold + .12, mask.g), .88);
   }
   float lower = smoothstep(.70, .86, row);
   alpha *= 1. - .12 * lower * step(4., mod(floor(pixel.y - uCap.x), 6.));

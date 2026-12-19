@@ -41,23 +41,6 @@ async function capture(page: Page, info: TestInfo, name: string, regions: Locato
   await page.screenshot({ path: join(output, `${name}.png`), clip });
 }
 
-async function erosionCells(mask: Locator, middle: number) {
-  const path = await mask.evaluate((element) => (element as HTMLElement).style.clipPath);
-  const cells = [...path.matchAll(/M\s*(\d+)[,\s]+(\d+)/gu)];
-  return {
-    left: cells.filter((cell) => Number(cell[1]) < middle).length,
-    right: cells.filter((cell) => Number(cell[1]) >= middle).length,
-  };
-}
-
-async function cursorBounds(lock: Locator) {
-  return lock.evaluate((node) => {
-    const topLeft = node.children[0].getBoundingClientRect();
-    const bottomRight = node.children[2].getBoundingClientRect();
-    return { x: topLeft.x, y: topLeft.y, width: bottomRight.right - topLeft.x, height: bottomRight.bottom - topLeft.y };
-  });
-}
-
 async function scrollToViewport(locator: Locator, fraction: number) {
   await locator.evaluate((node, value) => {
     const y = scrollY + node.getBoundingClientRect().top - innerHeight * value;
@@ -66,141 +49,35 @@ async function scrollToViewport(locator: Locator, fraction: number) {
   }, fraction);
 }
 
-test("primary erodes from both entry sides, reverses and dispatches one press burst", async ({ page, isMobile }, info) => {
-  test.skip(isMobile, "Erosion is a fine-pointer interaction.");
+test("controls only change colour under the mouse, and a press sends one dust burst", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Hover needs a fine pointer.");
   await boot(page);
-  const button = page.getByRole("button", { name: siteCopy.button });
-  const mask = button.locator("[data-erosion-mask]");
-  const box = (await button.boundingBox())!;
-  const centre = box.y + box.height / 2;
-  const proof = [button];
-
-  await page.mouse.move(box.x - 10, centre);
-  await capture(page, info, "erode-00-rest", proof);
-  await page.mouse.move(box.x + 3, centre);
-  await page.clock.runFor(82);
-  const left = await erosionCells(mask, box.width / 2);
-  expect(left.right).toBeGreaterThan(left.left + 15);
-  await capture(page, info, "erode-left-01", proof);
-  await page.clock.runFor(78);
-  await capture(page, info, "erode-left-02", proof);
-  await page.clock.runFor(135);
-  await expect(mask).toHaveCSS("clip-path", "inset(100%)");
-  await capture(page, info, "erode-left-03", proof);
-
-  await page.mouse.move(box.x - 15, centre);
-  await page.clock.runFor(100);
-  const reverse = await erosionCells(mask, box.width / 2);
-  expect(reverse.left + reverse.right).toBeGreaterThan(0);
-  await capture(page, info, "erode-return-01", proof);
-  await page.clock.runFor(190);
-  await expect(mask).toHaveCSS("clip-path", "none");
-
-  await page.mouse.move(box.x + box.width + 15, centre);
-  await page.mouse.move(box.x + box.width - 3, centre);
-  await page.clock.runFor(82);
-  const right = await erosionCells(mask, box.width / 2);
-  expect(right.left).toBeGreaterThan(right.right + 15);
-  await capture(page, info, "erode-right-01", proof);
-  await page.clock.runFor(78);
-  await capture(page, info, "erode-right-02", proof);
-  await page.clock.runFor(125);
-  await expect(mask).toHaveCSS("clip-path", "inset(100%)");
-  expect(await button.boundingBox()).toEqual(box);
-
-  const point = { x: Math.round(box.x + box.width / 2), y: Math.round(centre) };
-  await page.mouse.move(point.x, point.y);
-  await page.mouse.down();
-  const result = await button.evaluate((node) => {
-    const animations = node.getAnimations({ subtree: true });
-    const press = animations.find((animation) => animation.effect?.getTiming().duration === 80);
-    if (!press) return undefined;
-    press.pause();
-    press.currentTime = 40;
-    return { duration: press.effect?.getTiming().duration, easing: press.effect?.getTiming().easing };
-  });
-  expect(result).toEqual({ duration: 80, easing: "steps(1)" });
-  await capture(page, info, "erode-press", proof);
-  await page.mouse.up();
-  expect(await page.evaluate(() => (window as Window & { bursts?: unknown[] }).bursts)).toEqual([point]);
-  await page.clock.runFor(100);
-  expect(await page.evaluate(() => (window as Window & { shifts?: unknown[] }).shifts)).toEqual([]);
-});
-
-test("link slices, nav scrambles and cursor locks the link and media bounds", async ({ page, isMobile }, info) => {
-  test.skip(isMobile, "Cursor and link shift are fine-pointer interactions.");
-  await boot(page);
+  // Only shifts caused by the mouse count, not the ones from loading.
   await page.evaluate(() => { ((window as Window & { shifts?: unknown[] }).shifts ?? []).length = 0; });
-  const text = page.getByRole("link", { name: copy.scrollToMotion });
+  const primary = page.getByRole("button", { name: siteCopy.button });
   const nav = page.getByRole("link", { name: copy.sections.motion.name, exact: true });
-  const resolved = copy.sections.motion.name.toUpperCase();
-  const lock = page.locator("[data-cursor-lock]");
-  const crosshair = page.locator("[data-cursor-crosshair]");
-  const media = page.locator('[data-cursor="media"]');
-  const box = (await text.boundingBox())!;
-
-  await page.mouse.move(box.x + 2, box.y - 12);
-  await page.clock.runFor(25);
-  await expect(crosshair).toBeVisible();
-  await expect(crosshair).toHaveCSS("width", "9px");
-  await capture(page, info, "link-00-dashed", [text]);
-  await page.mouse.move(box.x + 8, box.y + box.height / 2);
-  await page.clock.runFor(48);
-  await expect(text).toHaveAttribute("data-underline", "shift");
-  await capture(page, info, "link-01-slice", [text]);
-  await page.clock.runFor(80);
-  await expect(text).toHaveAttribute("data-underline", "joined");
-  await capture(page, info, "link-02-joined", [text]);
-  await page.clock.runFor(260);
-  await expect(lock).toHaveAttribute("data-lock", "link");
-  expect((await cursorBounds(lock)).width).toBeCloseTo(box.width, 0);
-  await capture(page, info, "link-03-locked", [text]);
-
-  const navBox = (await nav.boundingBox())!;
-  await page.mouse.move(navBox.x + navBox.width / 2, navBox.y + navBox.height / 2);
-  await page.clock.runFor(50);
-  await expect(nav.locator("[data-nav-label]")).not.toHaveText(resolved);
-  expect(await nav.boundingBox()).toEqual(navBox);
-  await capture(page, info, "nav-01-scramble", [nav]);
-  await page.clock.runFor(85);
-  await expect(nav.locator("[data-nav-label]")).not.toHaveText(resolved);
-  await capture(page, info, "nav-02-resolving", [nav]);
-  await page.clock.runFor(140);
-  await expect(nav.locator("[data-nav-label]")).toHaveText(resolved);
-  await capture(page, info, "nav-03-settled", [nav]);
-  await expect(page.getByRole("link", { name: copy.sections.baseline.name, exact: true })).toHaveAttribute("aria-current", "location");
-
-  const region = (await media.boundingBox())!;
-  await page.mouse.move(region.x - 20, region.y + region.height / 2);
-  await page.clock.runFor(40);
-  await capture(page, info, "cursor-00-crosshair", [media]);
-  await page.mouse.move(region.x + region.width / 2, region.y + region.height / 2);
-  await page.clock.runFor(75);
-  await expect(lock).toHaveAttribute("data-lock", "media");
-  await capture(page, info, "cursor-01-locking", [media]);
-  await page.clock.runFor(340);
-  const bounds = await cursorBounds(lock);
-  expect(bounds.x).toBeCloseTo(region.x, 0);
-  expect(bounds.y).toBeCloseTo(region.y, 0);
-  expect(bounds.width).toBeCloseTo(region.width, 0);
-  expect(bounds.height).toBeCloseTo(region.height, 0);
-  await expect(lock).toContainText(copy.resolve);
-  await capture(page, info, "cursor-02-locked", [media]);
-
-  const dust = page.locator("[data-cursor-dust]");
-  const alphaPixels = () => dust.evaluate((node) => {
-    const canvas = node as HTMLCanvasElement;
-    return canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0);
-  });
-  for (let step = 0; step < 12; step++) {
-    await page.mouse.move(200 + step * 50, 570);
-    await page.clock.runFor(25);
+  for (const control of [primary, page.getByRole("link", { name: copy.scrollToMotion }), nav]) {
+    const look = () => control.evaluate(node => [...node.querySelectorAll("*")].map(part => {
+      const { x, y, width, height } = part.getBoundingClientRect();
+      return [x, y, width, height, getComputedStyle(part).transform, part.textContent];
+    }));
+    await page.mouse.move(2, 300);
+    const rest = await look(), box = (await control.boundingBox())!;
+    for (const x of [.1, .5, .9]) {
+      await page.mouse.move(box.x + box.width * x, box.y + box.height / 2);
+      await page.clock.runFor(60);
+      expect(await look()).toEqual(rest);
+    }
+    await expect(control).toHaveCSS("cursor", "pointer");
   }
-  expect(await alphaPixels()).toBe(true);
-  await capture(page, info, "cursor-03-dust");
-  await page.clock.runFor(1150);
-  expect(await alphaPixels()).toBe(false);
-  await capture(page, info, "cursor-04-dust-settled");
+  await expect(nav).toHaveCSS("color", "rgb(140, 138, 134)");
+  await primary.hover();
+  await expect(primary.locator("[data-primary-fill]")).toHaveCSS("opacity", "0");
+  await primary.click({ position: { x: 20, y: 10 } });
+  const bursts = () => page.evaluate(() => (window as Window & { bursts?: unknown[] }).bursts);
+  expect(await bursts()).toHaveLength(1);
+  await primary.press("Enter");
+  expect(await bursts()).toHaveLength(2);
   expect(await page.evaluate(() => (window as Window & { shifts?: unknown[] }).shifts)).toEqual([]);
 });
 
@@ -309,11 +186,6 @@ test("keyboard focus is visible, and reduced motion retains static controls and 
   const visibleCorners = await primary.evaluate((node) => getComputedStyle(node.lastElementChild!).opacity);
   expect(visibleCorners).toBe("1");
   await capture(page, info, "keyboard-focus", [primary]);
-  await primary.hover();
-  await page.clock.runFor(320);
-  await expect(primary.locator("[data-erosion-mask]")).toHaveCSS("clip-path", "none");
-  await expect(page.locator("[data-cursor-crosshair]")).toBeHidden();
-  await expect(page.locator("[data-cursor-lock]")).toBeHidden();
   await page.keyboard.press("Space");
   expect(await page.evaluate(() => (window as Window & { bursts?: unknown[] }).bursts)).toEqual([]);
   await capture(page, info, "reduced-01-static");
@@ -326,20 +198,9 @@ test("keyboard focus is visible, and reduced motion retains static controls and 
   await capture(page, info, "reduced-02-motion");
 });
 
-test("touch holds the last tap and hides the HUD track", async ({ page, isMobile }, info) => {
+test("small screens hide the HUD track", async ({ page, isMobile }, info) => {
   test.skip(!isMobile, "This check uses a coarse-pointer viewport.");
   await boot(page);
-  const region = (await page.locator('[data-cursor="media"]').boundingBox())!;
-  const x = Math.round(region.x + region.width / 2);
-  const y = Math.round(region.y + region.height / 2);
-  await page.touchscreen.tap(x, y);
-  await page.clock.runFor(600);
-  await expect(page.locator("[data-observer-readout] [data-x]")).toHaveText(String(x).padStart(4, "0"));
-  await expect(page.locator("[data-observer-readout] [data-y]")).toHaveText(String(y).padStart(4, "0"));
-  await expect(page.locator("[data-cursor-crosshair]")).toBeHidden();
-  await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-u", (x / page.viewportSize()!.width).toFixed(3));
-  await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-vx", "0.00");
-  await expect(page.locator("[data-observer-readout]")).toHaveAttribute("data-vy", "0.00");
   await expect(page.locator("[data-hud-track]")).toBeHidden();
   await capture(page, info, "touch");
 });

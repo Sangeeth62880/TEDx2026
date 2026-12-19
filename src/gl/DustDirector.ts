@@ -2,7 +2,6 @@ import vertex from "./shaders/dust.vert";
 import fragment from "./shaders/dust.frag";
 import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
-import { observer } from "@/lib/observer";
 import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
 import { sample, raster, scatter } from "./targets";
 import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
@@ -31,8 +30,6 @@ export class DustDirector {
   private progress = () => 0;
   private bursts: { x: number; y: number; count: number; start: number }[] = [];
 
-  private observerStrength = 0;
-  private lastFrame?: number;
   get hasBursts() { return this.bursts.length > 0; }
   opacity = 0;
   amplitude = 75;
@@ -382,14 +379,12 @@ export class DustDirector {
     renderStats.particles += particles;
   }
 
-  pause() { this.lastFrame = undefined; }
-
   get needsPaint() { return this.opacity > 0 || this.bursts.length > 0; }
   get animating() {
     return this.bursts.length > 0 || (this.opacity > 0 && this.baselineMode !== "");
   }
 
-  drawAmbient(now: number, opacity: number, fallback: WebGLTexture, pointer: { x: number; y: number; active: boolean }) {
+  drawAmbient(now: number, opacity: number, fallback: WebGLTexture) {
     const gl = this.gl;
     const count = 300;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -398,11 +393,9 @@ export class DustDirector {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
-    gl.uniform2f(this.location("uMouse"), pointer.active ? pointer.x - innerWidth / 2 : 0, pointer.active ? pointer.y - innerHeight / 2 : 0);
     this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);
     this.scalar("uHeroAmbient", opacity);
     this.scalar("uTime", now / 1000);
-    this.scalar("uObserver", Number(pointer.active));
     this.scalar("uFlight", 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fallback);
@@ -419,7 +412,7 @@ export class DustDirector {
     for (let i = this.bursts.length - 1; i >= 0; i--) {
       if (now - this.bursts[i].start >= 700) this.bursts.splice(i, 1);
     }
-    if (!this.needsPaint) { this.pause(); return false; }
+    if (!this.needsPaint) return false;
     const count = Math.floor(this.capacity * getQuality().dust);
     const gl = this.gl;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -441,19 +434,9 @@ export class DustDirector {
     gl.uniform1i(this.location("uArrivalMap"), 1);
     gl.activeTexture(gl.TEXTURE0);
     const baseline = this.baselineMode !== "";
-    const mouse = observer.getSnapshot();
-    const pointer = observer.getPointer();
-    const active = pointer.active && pointer.type !== "touch";
-    const elapsed = this.lastFrame === undefined ? 16 : Math.max(0, now - this.lastFrame);
-    this.lastFrame = now;
-    this.observerStrength += (Number(active) - this.observerStrength) * (1 - Math.exp(-elapsed / 85));
     gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
-    const position = baseline && active ? pointer : mouse;
-    gl.uniform2f(this.location("uMouse"), position.x - innerWidth / 2, position.y - innerHeight / 2);
-    gl.uniform2f(this.location("uMouseVel"), mouse.vx, mouse.vy);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
     gl.uniform4fv(this.location("uToRect"), this.targets.get(this.to)!.rect());
-    this.scalar("uObserver", this.introTime !== undefined ? 0 : baseline ? Number(active) : this.observerStrength);
     this.scalar("uTime", this.introTime ?? now / 1000);
     this.scalar("uSkip", this.skipProgress);
     if (this.skipProgress > 0) gl.uniform4fv(this.location("uSkipRect"), this.targets.get("figure")!.rect());

@@ -45,13 +45,13 @@ export class TicketLockOn {
     this.caption.textContent = [...text].map((char, i) => i < step ? char : glyphs[(i * 7 + step * 13) % glyphs.length]).join("");
   }
 
-  resolve(origin: Point, destination: Frame, progress: number, label: boolean) {
+  resolve(origin: Point, destination: Frame, progress: number) {
     this.overlay.dataset.lockPhase = "resolve";
     this.page.style.removeProperty("visibility");
     this.brackets.removeAttribute("data-slice");
     this.frame(pointFrame(origin), destination, progress);
     this.brackets.hidden = progress >= 1;
-    this.caption.textContent = label ? siteCopy.booking.resolved : "";
+    this.caption.textContent = "";
   }
 
   frame(from: Frame, to: Frame, progress: number, steps = 6, easeIn = false) {

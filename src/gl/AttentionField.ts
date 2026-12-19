@@ -8,7 +8,6 @@ import fragment from "./shaders/attentionField.frag";
 
 export const attentionFieldDefaults = {
   clearRadius: .22,
-  observerRadius: .26,
   opacity: .13,
   lengthMin: 6,
   lengthMax: 22,
@@ -22,12 +21,11 @@ const pulseDuration = 1400;
 const pulseDelay = () => 8500 + Math.random() * 4000;
 type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
 type Grid = { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; cols: number; rows: number };
-type Pointer = { x: number; y: number; active: boolean };
 type WordMask = { rect: [number, number, number, number]; texture: WebGLTexture; emUv: number };
 type Scene = {
   now: number; bootAt: number; progress: number; entry: number; still: boolean; intro: boolean;
   surface: Box; frame: Box; plane: Box; lattice: Box; mobile: boolean;
-  head: readonly [number, number]; pointer: Pointer; overFigure: boolean;
+  head: readonly [number, number];
   opacity?: number; clearRadius?: number;
   portrait: WebGLTexture; viewport: PlaneViewport; word?: WordMask;
 };
@@ -43,7 +41,7 @@ export class AttentionField {
   constructor(private readonly gl: WebGL2RenderingContext,
     private readonly claim?: (now: number, settle: () => void) => (() => void) | undefined) {
     this.canvas = gl.canvas as HTMLCanvasElement;
-    this.pass = compileMaterialPass(gl, vertex, fragment, "uRes uFrame uLattice uHead uObs uClear uRamp[0] uFollow uPitch uAspect uObsRadius uStepTime uPulse uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord");
+    this.pass = compileMaterialPass(gl, vertex, fragment, "uRes uFrame uLattice uHead uClear uRamp[0] uPitch uAspect uStepTime uPulse uBoot uOrder uOpacity uLenMin uLenMax uTransfer uPortraitRect uWordRect uWordShift uPortrait uWord");
     if (new URLSearchParams(location.search).has("fieldDebug")) {
       this.debug = document.createElement("pre");
       this.debug.dataset.fieldDebug = "";
@@ -97,7 +95,7 @@ export class AttentionField {
     }
     if (this.pulse && now - this.pulse.start >= pulseDuration) this.settlePulse();
     if (this.nextPulse === Infinity) this.nextPulse = now + pulseDelay();
-    if (this.pulse || now < this.nextPulse || scene.overFigure) return;
+    if (this.pulse || now < this.nextPulse) return;
     const release = this.claim(now, this.settlePulse);
     if (!release) return;
     this.nextPulse = now + pulseDelay();
@@ -119,7 +117,7 @@ export class AttentionField {
   }
 
   draw(scene: Scene) {
-    const { now, bootAt, progress, frame, surface, lattice, pointer, viewport, word, still, mobile } = scene;
+    const { now, bootAt, progress, frame, surface, lattice, viewport, word, still, mobile } = scene;
     if (now < bootAt || scene.entry <= 0 || progress >= .94 || frame.top + frame.height <= 0) { this.pause(); return; }
     const quality = getQuality().name;
     const tier = mobile && quality === "HIGH" ? "MID" : quality;
@@ -131,7 +129,6 @@ export class AttentionField {
     const order = clampUnit(progress / .6);
     const tick = still ? -1 : Math.floor(now * .008) / 8;
     const head = [(scene.head[0] - frame.left) / frame.width, (scene.head[1] - frame.top) / frame.height] as const;
-    const obs = [(pointer.x - frame.left) / frame.width, (pointer.y - frame.top) / frame.height] as const;
     const opacity = (scene.opacity ?? defaults.opacity) * scene.entry;
     const { gl } = this;
     const { program, uniforms: u } = this.pass;
@@ -145,10 +142,7 @@ export class AttentionField {
     gl.uniform1f(u.uAspect, frame.width / frame.height);
     gl.uniform2f(u.uHead, ...head);
     gl.uniform3f(u.uClear, ...head, scene.clearRadius ?? defaults.clearRadius);
-    gl.uniform2f(u.uObs, ...obs);
-    gl.uniform2f(u.uFollow, 0, Number(pointer.active && !still));
     gl.uniform2f(u.uPitch, frame.width / grid.cols, frame.height / grid.rows);
-    gl.uniform1f(u.uObsRadius, defaults.observerRadius);
     gl.uniform1f(u.uStepTime, tick);
     gl.uniform1f(u.uPulse, pulse);
     gl.uniform1f(u.uBoot, boot);
@@ -183,7 +177,7 @@ export class AttentionField {
       this.debug.hidden = false;
       const values = {
         uRes: [surface.width, surface.height], uAspect: frame.width / frame.height,
-        uHead: head, uClear: [...head, defaults.clearRadius], uObs: obs, uObsRadius: defaults.observerRadius,
+        uHead: head, uClear: [...head, defaults.clearRadius],
         uStepTime: tick,
         uBoot: boot, uOrder: order, uOpacity: opacity, uLenMin: defaults.lengthMin,
         uLenMax: defaults.lengthMax, uRamp: ["#EDECE7", "#E02D2D"],

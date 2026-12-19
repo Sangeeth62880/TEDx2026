@@ -1,27 +1,16 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { globalCopy, siteCopy } from "@/content/content";
 import { GlobalMotion } from "@/components/global/GlobalMotion";
 import { NavLink, TextLink } from "@/components/global/Links";
 import { PrimaryButton } from "@/components/global/PrimaryButton";
 import { Decrypt, SliceReveal, WordScrub, WrongLetter } from "@/components/global/TextEffects";
-import { observer } from "@/lib/observer";
 import { useScrollVelocity } from "@/lib/scroll";
 import styles from "./lab.module.css";
 
 const copy = globalCopy;
 const { baseline, motion, drift } = copy.sections;
-
-function ObserverReadout() {
-  const { x, y, u, v, vx, vy } = useSyncExternalStore(observer.subscribe, observer.getSnapshot, observer.getServerSnapshot);
-  return (
-    <span data-observer-readout data-u={u.toFixed(3)} data-v={v.toFixed(3)} data-vx={vx.toFixed(2)} data-vy={vy.toFixed(2)}>
-      {copy.x} <span data-x>{String(Math.round(x)).padStart(4, "0")}</span>{" "}
-      {copy.y} <span data-y>{String(Math.round(y)).padStart(4, "0")}</span>
-    </span>
-  );
-}
 
 function Velocity() {
   const speed = Math.round(useScrollVelocity());
@@ -34,7 +23,7 @@ function DecryptTest() {
     <div className={styles.decrypt}>
       <h3 className="label" id="decrypt-heading">{copy.decrypt}</h3>
       <Decrypt text={copy.decrypted} run={run} />
-      <button type="button" className={`label ${styles.replay}`} data-cursor="link" aria-describedby="decrypt-heading" onClick={() => setRun((count) => count + 1)}>
+      <button type="button" className={`label ${styles.replay}`} aria-describedby="decrypt-heading" onClick={() => setRun((count) => count + 1)}>
         {copy.replay}
       </button>
     </div>
@@ -64,15 +53,6 @@ export function GlobalLab() {
                 <NavLink href="#motion" index={motion.index}>{motion.name}</NavLink>
               </nav>
             </div>
-            <figure className={styles.media}>
-              <div className={styles.target} data-cursor="media" data-cursor-label={copy.resolve} aria-hidden="true">
-                {Array.from({ length: 15 }, (_, index) => <span key={index} />)}
-              </div>
-              <figcaption className={`label ${styles.caption}`}>
-                <span>{copy.media}</span>
-                <ObserverReadout />
-              </figcaption>
-            </figure>
           </div>
         </section>
 

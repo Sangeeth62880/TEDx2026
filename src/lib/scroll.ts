@@ -6,7 +6,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { prefersReducedMotion, settleAnomaly } from "./motion";
 import { connectPerformance, renderStats } from "./performance";
-import { connectObserver } from "./observer";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -65,7 +64,6 @@ export function connectGlobalMotion() {
   };
   if (perfDebug) window.addEventListener("perf:lenis", reportLenis);
   if (perfDebug) window.addEventListener("perf:scroll-triggers", reportTriggers);
-  const pointer = connectObserver();
   const perf = connectPerformance();
   gsap.ticker.lagSmoothing(0);
   ScrollTrigger.config({ ignoreMobileResize: true, autoRefreshEvents: "resize" });
@@ -100,7 +98,6 @@ export function connectGlobalMotion() {
     // gesture. Yield to it, or the next raf would write the old target over that input.
     if (scroller.isScrolling === "smooth" && Math.abs(scroller.actualScroll - scroller.animatedScroll) > 2) scroller.reset();
     scroller.raf(time * 1000);
-    pointer.update(deltaMs);
     const y = scroller.isScrolling === "smooth" ? scroller.scroll : scroller.actualScroll;
     const dt = Math.max(deltaMs, 1);
     const raw = (y - lastY) * 1000 / dt;
@@ -140,7 +137,6 @@ export function connectGlobalMotion() {
     unlisten();
     scroller.destroy();
     activeLenisInstances--;
-    pointer.destroy();
     settleAnomaly();
     if (lenis === scroller) lenis = undefined;
     setScroll(0, 0, 0);

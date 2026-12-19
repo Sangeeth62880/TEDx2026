@@ -180,6 +180,8 @@ body:has([data-site-header]) #hero {
   pointer-events: none;
 }
 
+button:not(:disabled, [aria-disabled="true"]), summary { cursor: pointer; }
+
 canvas[data-route-dust] {
   position: fixed;
   inset: 0;
@@ -245,8 +247,6 @@ html[data-ticket-lock] canvas[data-route-dust="converge"] { z-index: 10001; poin
 html[data-ticket-frame="expanding"] [data-ticket-frame] { border-color: transparent; }
 html[data-ticket-lock] [data-route-page] { pointer-events: none; }
 html[data-ticket-boot]:not([data-loading]) [data-route-page] { pointer-events: none; }
-html[data-ticket-lock] [data-cursor-overlay],
-html[data-ticket-boot] [data-cursor-overlay] { visibility: hidden; }
 canvas[data-route-dust="ambient"][data-tickets-ambient] { z-index: 4; }
 @media (prefers-reduced-motion: reduce) {
   html[data-ticket-boot]:not([data-loading]) [data-route-page] { animation: ticket-boot-fade 200ms linear both; }

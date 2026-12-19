@@ -1,5 +1,4 @@
 import { artwork } from "@/content/content";
-import { observer } from "@/lib/observer";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { HeroShader, loadHeroImage, type GlitchFrame, type PlaneViewport } from "./HeroShader";
 
@@ -13,6 +12,7 @@ import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
 
+/** The hero shader's pointer input at rest. The site no longer feeds it the mouse. */
 const idle = { x: 0.5, y: 0.5, hover: 0 };
 const origin = 1000;
 const stillSeconds = 2;
@@ -106,7 +106,6 @@ export class Experience {
   private lastHandover = NaN;
   private clock = origin;
   private previousFrame?: number;
-  private lastInput = { ...idle };
   private manual = false;
   private routePaused = false;
   private disposed = false;
@@ -128,14 +127,6 @@ export class Experience {
     if (!this.materials || this.introActive || this.reduced.matches || this.revealAmount < 1 || this.dissolveAmount > 0 || scrollY > 0) {
       this.stopFigureGlitch();
       if (this.introActive || this.dissolveAmount > 0 || scrollY > 0) this.nextFigureGlitch = Infinity;
-      return;
-    }
-    const raw = observer.getPointer();
-    const plane = this.box(this.plane);
-    const overFigure = raw.active && raw.type !== "touch" &&
-      raw.x >= plane.left && raw.x <= plane.right && raw.y >= plane.top && raw.y <= plane.bottom;
-    if (overFigure) {
-      this.stopFigureGlitch();
       return;
     }
     if (this.figureGlitch) {
@@ -221,7 +212,6 @@ export class Experience {
     window.addEventListener("resize", this.measureLayout);
     ScrollTrigger.addEventListener("refresh", this.measureLayout);
     window.addEventListener("dust:wake", this.requestFrame);
-    window.addEventListener("pointermove", this.requestFrame, { passive: true });
     window.addEventListener("scroll", this.requestFrame, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibility);
     this.reduced.addEventListener("change", this.onPreference);
@@ -319,7 +309,6 @@ export class Experience {
     this.shader?.resetClock();
     this.clock = origin;
     this.previousFrame = undefined;
-    Object.assign(this.lastInput, idle);
     this.requestFrame();
   };
 
@@ -330,7 +319,7 @@ export class Experience {
   }
 
   private onVisibility = () => {
-    if (document.hidden) { this.stopFrame(); this.stopFigureGlitch(); this.nextFigureGlitch = Infinity; this.dust?.pause(); this.materials?.pause(); this.field?.pause(); }
+    if (document.hidden) { this.stopFrame(); this.stopFigureGlitch(); this.nextFigureGlitch = Infinity; this.materials?.pause(); this.field?.pause(); }
     else this.requestFrame();
   };
 
@@ -345,18 +334,6 @@ export class Experience {
       this.cancelFrame = nextFrame(this.frame);
     }
   };
-
-  private readInput() {
-    const pointer = observer.getPointer();
-    if (pointer.active) {
-      // Use the store's raw target because the reference applies two separate
-      // momentum curves to it. The store's smoothed sample serves the DOM.
-      this.lastInput.x = pointer.x / window.innerWidth;
-      this.lastInput.y = 1 - pointer.y / window.innerHeight;
-    }
-    this.lastInput.hover = Number(pointer.active && pointer.type !== "touch");
-    return this.lastInput;
-  }
 
   private box = (element: HTMLElement) => {
     let tracked = this.layout.get(element);
@@ -405,14 +382,14 @@ export class Experience {
     this.gl.clear(this.gl.COLOR_BUFFER_BIT);
   }
 
-  private replay(seconds: number, viewport: PlaneViewport, input: typeof idle) {
+  private replay(seconds: number, viewport: PlaneViewport) {
     const shader = this.shader!;
     shader.resetClock();
     const ticks = Math.round(seconds * 60);
     for (let tick = 0; tick < ticks; tick++) {
-      shader.render(origin + tick * 1000 / 60, viewport, input, false);
+      shader.render(origin + tick * 1000 / 60, viewport, idle, false);
     }
-    shader.render(origin + ticks * 1000 / 60, viewport, input);
+    shader.render(origin + ticks * 1000 / 60, viewport, idle);
   }
 
   private frame = (now: number) => {
@@ -501,7 +478,7 @@ export class Experience {
     this.drawHeroGround(now);
 
     if (this.reduced.matches) {
-      this.replay(stillSeconds, viewport, idle);
+      this.replay(stillSeconds, viewport);
       this.canvas.dataset.heroPainted = "";
       return;
     }
@@ -510,7 +487,7 @@ export class Experience {
     const restingTouch = this.touch.matches && !this.introActive && !this.figureGlitch && this.dissolveAmount === 0 && this.clock > origin + 1100;
     if (this.previousFrame !== undefined && !restingTouch) this.clock += now - this.previousFrame;
     if (restingTouch && shader.drawRestingPortrait(viewport)) passes = 1;
-    else shader.render(this.clock, viewport, this.introActive ? idle : this.readInput());
+    else shader.render(this.clock, viewport, idle);
     this.previousFrame = now;
     renderStats.calls += passes;
     renderStats.triangles += passes * 2;
@@ -524,14 +501,11 @@ export class Experience {
   private drawHeroGround(now: number) {
     const materials = this.materials;
     if (!materials) return;
-    const raw = observer.getPointer();
-    const smooth = observer.getSnapshot();
-    const drift = { x: smooth.x - this.surface.left, y: smooth.y - this.surface.top, active: raw.active && raw.type !== "touch" };
     const opacity = this.entry * (1 - clampUnit(this.dissolveAmount * 1.18));
     const still = this.reduced.matches;
-    materials.drawGround(now, this.box(this.plane), this.surface, drift, opacity, still);
+    materials.drawGround(now, this.box(this.plane), this.surface, opacity, still);
     if (!still && this.dust && materials.variant !== "b" && materials.variant !== "off" && opacity > 0 && materials.glyphTexture) {
-      this.dust.drawAmbient(now, opacity, materials.glyphTexture, drift);
+      this.dust.drawAmbient(now, opacity, materials.glyphTexture);
     }
   }
 
@@ -540,22 +514,18 @@ export class Experience {
     const materials = this.materials;
     if (!materials || !this.heading) return;
     const heading = this.box(this.heading);
-    const raw = observer.getPointer();
-    const smooth = observer.getSnapshot();
-    const pointer = { x: raw.x - this.surface.left, y: raw.y - this.surface.top, active: raw.active && raw.type !== "touch" };
     const still = this.reduced.matches;
     const frame = this.heroFrame && this.box(this.heroFrame);
     if (this.field && frame && this.baseline) {
       const plane = this.box(this.plane);
-      const overFigure = raw.active && raw.x >= plane.left && raw.x <= plane.right && raw.y >= plane.top && raw.y <= plane.bottom;
       this.field.draw({
         now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
         intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
-        lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane), pointer: { x: smooth.x, y: smooth.y, active: raw.active },
-        overFigure, portrait, viewport, word: materials.wordMask(heading, this.surface),
+        lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane),
+        portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }
-    materials.drawWord(now, heading, this.surface, pointer, this.entry, this.dissolveAmount, still,
+    materials.drawWord(now, heading, this.surface, this.entry, this.dissolveAmount, still,
       !this.introActive && scrollY === 0, this.dissolveAmount > 0 ? frame : undefined);
   };
 
@@ -590,7 +560,7 @@ export class Experience {
     shader.reveal = reveal;
     shader.dissolve = dissolve;
     this.clear();
-    this.replay(time, viewport, this.readInput());
+    this.replay(time, viewport);
     return this.canvas.toDataURL("image/png");
   }
 
@@ -604,7 +574,6 @@ export class Experience {
     ScrollTrigger.removeEventListener("refresh", this.measureLayout);
     window.removeEventListener("dust:wake", this.requestFrame);
     this.stopFigureGlitch();
-    window.removeEventListener("pointermove", this.requestFrame);
     window.removeEventListener("scroll", this.requestFrame);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.reduced.removeEventListener("change", this.onPreference);

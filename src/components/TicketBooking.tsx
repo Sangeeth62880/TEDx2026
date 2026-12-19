@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { artwork, content, siteCopy, tba, type EventStatus, type TicketTier } from "@/content/content";
-import { claimAnomaly, hasActiveAnomaly, hasFinePointer, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
+import { claimAnomaly, hasActiveAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
@@ -22,12 +22,12 @@ function Value({ value }: { value?: string }) {
   return <span data-tba={text === "TBA" || undefined}>{text}</span>;
 }
 
-function Redaction({ label, value, nearby, valid }: { label: string; value: string; nearby: boolean; valid: boolean }) {
+function Redaction({ label, value, shown, valid }: { label: string; value: string; shown?: boolean; valid: boolean }) {
   const [touched, setTouched] = useState(false);
   const [focused, setFocused] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const text = useRef<HTMLSpanElement>(null);
-  const resolved = valid || nearby || touched || focused;
+  const resolved = valid || shown || touched || focused;
   const reduced = useReducedMotion();
   const next = resolved ? value : copy.mask;
 
@@ -54,45 +54,7 @@ function Redaction({ label, value, nearby, valid }: { label: string; value: stri
 function TicketPass({ access, valid, revealAccess }: { access: string; valid: boolean; revealAccess: boolean }) {
   const pass = useRef<HTMLElement>(null);
   const scan = useRef<HTMLSpanElement>(null);
-  const [nearby, setNearby] = useState<number>();
   const reduced = useReducedMotion();
-
-  useEffect(() => {
-    const fields = Array.from(pass.current!.querySelectorAll("[data-pass-field]"));
-    let x = -Infinity, y = -Infinity;
-    function measure() {
-      let nearest = -1, distance = 120;
-      fields.forEach((field, index) => {
-        const box = field.getBoundingClientRect();
-        const delta = Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
-        if (delta < distance && box.bottom >= 0 && box.top < innerHeight) {
-          nearest = index;
-          distance = delta;
-        }
-      });
-      setNearby(nearest);
-    }
-    function point(event: PointerEvent) {
-      const root = document.documentElement;
-      if (!hasFinePointer() || event.pointerType === "touch" ||
-          root.hasAttribute("data-ticket-boot") || root.hasAttribute("data-ticket-lock")) return;
-      x = event.clientX;
-      y = event.clientY;
-      measure();
-    }
-    function clear() { x = y = -Infinity; setNearby(undefined); }
-    function leave(event: PointerEvent) { if (!event.relatedTarget) clear(); }
-    window.addEventListener("pointermove", point, { passive: true });
-    window.addEventListener("pointerout", leave);
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("blur", clear);
-    return () => {
-      window.removeEventListener("pointermove", point);
-      window.removeEventListener("pointerout", leave);
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("blur", clear);
-    };
-  }, []);
 
   useEffect(() => {
     if (reduced) return;
@@ -122,8 +84,8 @@ function TicketPass({ access, valid, revealAccess }: { access: string; valid: bo
     </header>
     <TicketPortrait />
     <div className={styles.fields}>
-      <Redaction label={copy.name} value={copy.you} nearby={nearby === 0} valid={valid} />
-      <Redaction label={copy.access} value={access} nearby={nearby === 1 || revealAccess} valid={valid} />
+      <Redaction label={copy.name} value={copy.you} valid={valid} />
+      <Redaction label={copy.access} value={access} shown={revealAccess} valid={valid} />
       <p><span>{siteCopy.date}</span><Value value={event.date} /></p>
       <p><span>{siteCopy.venue}</span><Value value={event.venue} /></p>
     </div>
@@ -202,7 +164,7 @@ export function TicketBooking({ status, url, tiers }: { status: EventStatus; url
   return <>
     <section className={styles.frame} ref={frame} id="tickets" data-ticket-frame data-route-entry tabIndex={-1} aria-labelledby="tickets-title">
       <div className={styles.intro}>
-        <p className={`label ${styles.eyebrow}`}>01 / {siteCopy.resolve}</p>
+        <p className={`label ${styles.eyebrow}`}>01</p>
         <h1 id="tickets-title" className={`display ${styles.title}`}>
           <span>{copy.title}</span><span className={styles.titleBands} aria-hidden="true"><SliceRevealBands text={copy.title} /></span>
         </h1>

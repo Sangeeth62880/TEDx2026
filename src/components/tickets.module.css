@@ -832,11 +832,3 @@
     transition: none;
   }
 }
-
-@media (hover: hover) and (pointer: fine) {
-
-  :global(html[data-observer-cursor]) .input,
-  :global(html[data-observer-cursor]) .input * {
-    cursor: text !important;
-  }
-}

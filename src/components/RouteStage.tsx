@@ -6,7 +6,7 @@ import { createContext, useContext, useLayoutEffect, useEffect, useRef, type Com
 import { artwork, content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
 import { GridWave } from "@/lib/grid/wave";
-import { Corners } from "./global/Cursor";
+import { Corners } from "./global/Corners";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 
 const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "grid", "/ambassador": "dust" } as const;
@@ -188,7 +188,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
             if (destination) {
               const resolvingFor = elapsed - revealStart;
               const progress = Math.min(1, resolvingFor / expandFor);
-              effect.resolve(origin, destination, progress, !historyTravel && resolvingFor < 300);
+              effect.resolve(origin, destination, progress);
               const next = progress === 1 ? "settled" : "expanding";
               if (destinationLock && phase !== next) {
                 phase = next;

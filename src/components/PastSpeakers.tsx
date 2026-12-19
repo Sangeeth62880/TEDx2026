@@ -13,7 +13,7 @@ const { perView, entrance, switchEdition, drag, copy } = config;
 const variables = {
   "--full-desktop": perView.desktop.full, "--peek-desktop": perView.desktop.peek,
   "--full-tablet": perView.tablet.full, "--peek-tablet": perView.tablet.peek,
-  "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines, "--hover-ms": `${config.hoverMs}ms`,
+  "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines,
   "--out-ms": `${switchEdition.outMs}ms`, "--in-ms": `${switchEdition.inMs}ms`, "--in-step": `${switchEdition.staggerMs}ms`,
   "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom,
   "--step-ms": `${entrance.staggerMs}ms`, "--text-ms": `${entrance.textMs}ms`, "--text-shift": `${entrance.textShiftPx}px`,
@@ -33,7 +33,6 @@ function Card({ speaker, index }: { speaker: Speaker; index: number }) {
           <DustImage photo={speaker.photo} className={styles.photo} transition="static"
             imageProps={{ alt: "", sizes: "(max-width: 47.99rem) 80vw, (max-width: 63.99rem) 45vw, 28vw" }} />
         </div>
-        <span className={styles.cross} aria-hidden="true" />
       </div>
       <div className={styles.copy}>
         <h3 id={id}>{tba(speaker.name)}</h3>
@@ -221,7 +220,7 @@ export function PastSpeakers() {
         <div className={`label ${styles.edition}`}>
           {pastEditions.length > 1
             ? <div className={styles.switcher} role="group" aria-label={copy.editions}>
-              {pastEditions.map(({ id, name }, i) => <button key={id} type="button" aria-pressed={i === active} data-cursor="link" onClick={() => setActive(i)}>{name}</button>)}
+              {pastEditions.map(({ id, name }, i) => <button key={id} type="button" aria-pressed={i === active} onClick={() => setActive(i)}>{name}</button>)}
             </div>
             : <strong>{selected.name}</strong>}
           <span>{selected.date}</span>
@@ -240,8 +239,8 @@ export function PastSpeakers() {
           <span ref={bar} />
         </div>
         <div className={`label ${styles.buttons}`}>
-          <button type="button" aria-disabled={edge.start} data-cursor={edge.start ? undefined : "link"} onClick={() => { if (!edge.start) transport.current?.go(-1); }}><span aria-hidden="true">← </span>{copy.previous}</button>
-          <button type="button" aria-disabled={edge.end} data-cursor={edge.end ? undefined : "link"} onClick={() => { if (!edge.end) transport.current?.go(1); }}>{copy.next}<span aria-hidden="true"> →</span></button>
+          <button type="button" aria-disabled={edge.start} onClick={() => { if (!edge.start) transport.current?.go(-1); }}><span aria-hidden="true">← </span>{copy.previous}</button>
+          <button type="button" aria-disabled={edge.end} onClick={() => { if (!edge.end) transport.current?.go(1); }}>{copy.next}<span aria-hidden="true"> →</span></button>
         </div>
       </div>
     </div>

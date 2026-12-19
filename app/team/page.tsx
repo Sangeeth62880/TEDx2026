@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Cursor } from "@/components/global/Cursor";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TeamPage } from "@/components/TeamPage";
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 export default function Page() {
   return <>
     <SiteHeader team />
-    <Cursor />
     <main className={styles.page}>
       <TeamPage />
       <SiteFooter team />

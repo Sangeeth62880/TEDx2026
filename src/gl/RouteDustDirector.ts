@@ -9,7 +9,6 @@ export class RouteDustDirector {
   private finish?: () => void;
   private ambient = false;
   private tickets = false;
-  private border?: HTMLElement;
   private burst?: Point & { time: number };
 
   private strike = (event: Event) => {
@@ -22,7 +21,7 @@ export class RouteDustDirector {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.context = canvas.getContext("2d");
     window.addEventListener("dust:burst", this.strike);
-    for (const event of ["resize", "scroll", "pointermove", "pointerout", "focusin", "focusout"]) {
+    for (const event of ["resize", "scroll"]) {
       window.addEventListener(event, this.wakeTickets, { passive: true });
     }
   }
@@ -46,24 +45,12 @@ export class RouteDustDirector {
     const context = this.context;
     const driftTime = this.tickets ? 0 : time;
     if (context) {
-      const border = this.border && matchMedia("(hover: hover) and (pointer: fine)").matches &&
-        this.border.matches(":hover, :focus-visible") ? this.border.getBoundingClientRect() : undefined;
       context.clearRect(0, 0, width, height);
       context.fillStyle = "#edece7";
       for (const [x, y, seed] of this.grains) {
         context.globalAlpha = .075 + seed * .15;
         context.fillRect((x * width + 7 * Math.sin(driftTime * .00018 + y * 12) + width) % width,
           (1 + y - (driftTime * (.000006 + seed * .000008)) % 1) % 1 * height, seed > .94 ? 2 : 1, 1);
-      }
-      if (border) {
-        context.fillStyle = "#edece7";
-        for (const [x, y, seed] of this.grains) {
-          context.globalAlpha = .12 + seed * .38;
-          const vertical = y > .62;
-          const side = seed > .5 ? 1 : -1;
-          context.fillRect(vertical ? (side > 0 ? border.right : border.left) + side * y * 4 : border.left + x * border.width,
-            vertical ? border.top + x * border.height : (side > 0 ? border.bottom : border.top) + side * y * 4, 1, 1);
-        }
       }
       if (this.burst) {
         const age = (time - this.burst.time) / 450;
@@ -82,7 +69,6 @@ export class RouteDustDirector {
   idle(ambient: boolean, tickets = this.tickets) {
     this.ambient = ambient;
     this.tickets = tickets;
-    this.border = tickets ? document.querySelector<HTMLElement>('[data-booking-status]:not([data-booking-status="soldout"]) [data-wide-primary]') ?? undefined : undefined;
     this.canvas.toggleAttribute("data-tickets-ambient", tickets);
     if (!tickets) this.burst = undefined;
     if (this.finish || ["covered", "converge"].includes(this.canvas.dataset.routeDust ?? "")) return;
@@ -214,7 +200,7 @@ export class RouteDustDirector {
 
   destroy() {
     window.removeEventListener("dust:burst", this.strike);
-    for (const event of ["resize", "scroll", "pointermove", "pointerout", "focusin", "focusout"]) {
+    for (const event of ["resize", "scroll"]) {
       window.removeEventListener(event, this.wakeTickets);
     }
     this.finish?.();

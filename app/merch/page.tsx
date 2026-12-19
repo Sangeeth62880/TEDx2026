@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { content, siteCopy, tba } from "@/content/content";
-import { Cursor } from "@/components/global/Cursor";
 import { SliceReveal } from "@/components/global/TextEffects";
 import { MerchCatalog } from "@/components/MerchCatalog";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -14,7 +13,6 @@ export default function MerchPage() {
   return <>
     <div className={styles.ground} aria-hidden="true" />
     <SiteHeader merch />
-    <Cursor />
     <main className={styles.page}>
       <section id="merch" data-route-entry tabIndex={-1} aria-labelledby="merch-title">
         <div className={styles.intro}>

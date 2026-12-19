@@ -29,11 +29,8 @@
 .mark::before, .mark::after { content: ""; position: absolute; left: calc(50% - 5.175px); top: calc(50% - .72px); width: 10.35px; height: 1.44px; background: var(--red); transform: rotate(45deg); }
 .mark::after { transform: rotate(-45deg); }
 .segment { bottom: -1px; height: 1px; background: var(--red); }
-.tip { position: absolute; top: calc(100% + .5rem); right: 0; padding-block: .2rem; background: var(--bg); color: var(--ink); font-size: .75rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s linear; }
-.index button:focus-visible + .tip { opacity: 1; }
 @media (hover: hover) {
   .index button:hover { opacity: 1; }
-  .index button:hover + .tip { opacity: 1; }
 }
 
 .spotlight { display: grid; gap: 1.75rem; margin-block-start: 1.25rem; }

@@ -583,7 +583,7 @@ export function AmbassadorPortal() {
 
                     <div className={`label ${styles.credentialFooter}`}>
                       <span className={styles.barcode} aria-hidden="true" />
-                      <span>{ambassador.type.toUpperCase()} / {siteCopy.resolve}</span>
+                      <span>{ambassador.type.toUpperCase()}</span>
                     </div>
                   </div>
                 </aside>

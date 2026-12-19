@@ -33,7 +33,6 @@ export const pastSpeakersSection = {
   },
   /** Without scroll events for this long, a scroll has ended. Only for browsers without `scrollend`. */
   settleMs: 140,
-  hoverMs: 300,
   switchEdition: { outMs: 200, inMs: 300, staggerMs: 40 },
   /** Plays once. Positions are the share of the viewport height above which the element starts it. */
   entrance: {

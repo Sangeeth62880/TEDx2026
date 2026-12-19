@@ -50,6 +50,28 @@ test("Merch loads directly and refreshes with the live catalog and product detai
     await expect(alternate).toHaveAttribute("data-alternate", "false");
     await expect(images.first()).toHaveCSS("opacity", "1");
     await expect(images.last()).toHaveAttribute("data-image-visible", "false");
+    // Going straight from one product to the other dissolves both photos; neither may cancel the other.
+    await page.evaluate(() => {
+      const steps: number[][] = [];
+      Object.assign(window, { steps });
+      document.querySelectorAll("#merch [data-alternate] [data-dust-image]").forEach((image, index) => {
+        steps[index] = [];
+        new MutationObserver(() => steps[index].push(Number((image as HTMLElement).dataset.resolve)))
+          .observe(image, { attributes: true, attributeFilter: ["data-resolve"] });
+      });
+    });
+    await products.first().hover();
+    await page.waitForTimeout(700);
+    for (const index of [1, 0]) {
+      await page.evaluate(() => (window as unknown as { steps: number[][] }).steps.forEach(values => { values.length = 0; }));
+      await products.nth(index).hover();
+      await page.waitForTimeout(700);
+      const partial = await page.evaluate(() => (window as unknown as { steps: number[][] }).steps
+        .map(values => values.filter(value => value > 0 && value < 1).length));
+      expect(Math.min(...partial)).toBeGreaterThan(3);
+    }
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(700);
   }
   await products.first().click();
   const panel = page.getByRole("dialog");

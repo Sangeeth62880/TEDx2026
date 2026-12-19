@@ -77,7 +77,7 @@ export function DustImage({ photo, className, imageProps, fallback, active = tru
         release = claimAnomaly(transition === "viewport" ? motionPriority.reveal : motionPriority.interaction, () => {
           frame?.();
           show();
-        });
+        }, transition === "interaction" ? "photo" : undefined);
         if (!release) { show(); return; }
       }
       const canvas = document.createElement("canvas");

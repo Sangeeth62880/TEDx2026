@@ -25,8 +25,9 @@ export const heroColor = {
   stripeOpacity: .5,
   /** Background grain, against its original strength. */
   grainOpacity: .8,
-  /** The faint marks behind the figure. They were .13: the figure's deeper blacks would make them stand out more. */
-  fieldOpacity: .09,
+  /** The short lines behind the figure and the word: their opacity, and how much lighter than their original grey. */
+  fieldOpacity: .117,
+  fieldLight: 1.25,
 } as const;
 
 /** "#rrggbb" as three values from 0 to 1. */

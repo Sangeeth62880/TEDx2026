@@ -97,9 +97,9 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
   const box = (await page.locator(".calibration-logo").boundingBox())!;
   const plane = (await page.locator("#hero-plane").boundingBox())!;
   const frames = new Map<number, Buffer>();
-  for (const ms of [0, 600, 1500, 2600, 3300, 3500, 3750, 3800, 4400, 5000, 5600, 5900, 6200, 6500, 6800, 7133, 7150, 7167, 7333, 7350, 7367, 7500]) {
+  for (const ms of [0, 600, 1500, 2600, 3300, 3500, 3750, 3800, 4400, 5000, 5600, 5900, 6200, 6500, 6800, 7233, 7250, 7267, 7433, 7450, 7467, 7600]) {
     await clock(page, ms);
-    if (ms >= 1500 && ms < 7250) {
+    if (ms >= 1500 && ms < 7300) {
       // Under SwiftShader the renderer can still be waiting on the previous GPU frame.
       await page.waitForFunction(ms => Math.abs(window.submittedDustTime * 1000 - ms) < .5, ms);
     }
@@ -135,7 +135,7 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
     for (let i = 0; i < first.length; i++) sum += Math.abs(first[i] - second[i]);
     return sum / first.length / 255;
   }
-  const differences = await Promise.all([[7133, 7150], [7150, 7167], [7333, 7350], [7350, 7367]].map(([a, b]) => diff(a, b)));
+  const differences = await Promise.all([[7233, 7250], [7250, 7267], [7433, 7450], [7450, 7467]].map(([a, b]) => diff(a, b)));
   const heldDifference = await diff(3300, 3800, logoRegion);
   const sliceDifference = await diff(3300, 3500, logoRegion);
   await writeFile(join(dir, "continuity.json"), JSON.stringify({ iou, earlyIoU, heldDifference, sliceDifference, meanAbsoluteDifferences: differences, threshold: .025 }, null, 2));
@@ -164,10 +164,10 @@ test("late critical assets extend black without shortening the master", async ({
   await expect(page.locator("#hero")).toBeHidden();
   releaseDepth();
   await expect(loader(page)).toHaveAttribute("data-still", "false");
-  await clock(page, 9340);
+  await clock(page, 9440);
   await expect(loader(page)).toHaveCount(1);
   await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
-  await clock(page, 9351);
+  await clock(page, 9451);
   await expect(loader(page)).toHaveCount(0);
   await scrolls(page);
 });
@@ -179,11 +179,11 @@ test("review modes hold and slow the master clock and L shows the active beat", 
     await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
     await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
     await expect(loader(page)).toHaveAttribute("data-still", "false");
-    await clock(page, 14500);
+    await clock(page, 14700);
     await page.keyboard.press("L");
     const panel = loader(page).locator(".calibration-debug");
     await expect(panel).toBeVisible();
-    await clock(page, 14500);
+    await clock(page, 14700);
     await expect(panel).toContainText(mode === "hold" ? "LOGO HOLD" : "HERO HAND-OFF");
     await expect(loader(page)).toHaveCount(1);
     await page.keyboard.press("l");

@@ -50,7 +50,7 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
     bottom = Math.max(bottom, y);
   }
   const span = Math.max(1e-6, bottom - top);
-  for (let i = 0; i < count; i++) stagger[i] = .85 * (points[3 * i + 1] - top) / span + .15 * random();
+  for (let i = 0; i < count; i++) stagger[i] = .95 * (points[3 * i + 1] - top) / span + .05 * random();
   return { points, uv, stagger };
 }
 

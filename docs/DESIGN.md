@@ -499,3 +499,7 @@ The figure starts to erode at 32% (`heroExit` in `src/lib/anomalyX.ts`), so the 
 The owner disliked the row-by-row flight and saw a pause before the shader. The logo now crumbles in soft patches, spreads into a drifting haze and condenses onto the figure, head first. Pairs are loosened (`loosen` in `pairPoints`) so the dust mingles instead of moving as a sheet.
 The .15 s hold is gone, so the real figure no longer waits for the last grain. It fades in from the head down behind the landing dust (`uSweep`, additive in `composite.frag`), while the shoulders are still settling. The header and ANOMALY arrive on the last .1 s of that fade. The loader runs 7.35 s.
 Golden frames still differ by 0 pixels. Timing: `src/gl/formation.ts`.
+
+### Loader outro: one stream to the right, formed from the top down
+By the owner's request the haze no longer spreads both ways. The dust leaves the logo heading right and arrives still heading right (`c1` and `c2` in `dust.vert`), then settles into the figure.
+It forms clearly from the crown to the shoulders: landing takes 1.2 s from top to bottom instead of .6 s, dust for the head leaves first, and the real figure fades in behind it in the same order. The loader runs 7.45 s.

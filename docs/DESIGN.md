@@ -541,3 +541,10 @@ Evidence: `docs/critiques/hero-contrast/{before,after}`.
 The owner rejected the solid grey frame: at full strength the ruler ticks read as new lines and the border as too heavy. The border is `--hair` again, the ticks 8% and the corner crosses 35% of `--ink`, exactly as before the contrast work. `greyValue` now only colours ANOMALY's stripes.
 Two `polish.spec.ts` checks described parts that are gone: the loader's CALIBRATING label (removed on purpose in 7e0ddab) and the old booking component. They now check the loader's named logo, and that the address cannot open registration on the current Tickets page.
 Evidence: `docs/critiques/hero-contrast/after`.
+
+## Home sections settle full screen when the scroll stops
+By the owner's brief, stopping within 18% of the window height of a rest position glides there in .7 s (`easeOutCubic`). Rest positions are the top of Hero, About, Countdown, Past speakers and the footer, and the pin start and end of Journey and Speakers; they are read again on every ScrollTrigger refresh. Speakers' pin end is its trigger's end, where the last portrait is still whole, not the later point where the section lets go. Values and flags: `src/config/scrollSettle.ts`; logic: `src/lib/scrollSettle.ts`, run from the one master loop.
+Only the visitor's own wheel, key or touch scrolling can lead to a settle. Links, Back to top, route changes, restored positions, snaps inside a pin, the carousel and scrollbar drags never do, and any input cancels it from the current position. Off inside pins, off `/`, under reduced motion, while scrolling is locked (loader, menu, dialogs) and on touch.
+One rule goes beyond the brief: a section being left does not pull the visitor back while they move away from it. Otherwise one wheel notch and a pause (100 px, inside the reach) would return them to the same section every time.
+The dwell trims the wheel delta in Lenis's `virtualScroll` hook by up to 30% within 6vh, for at most 400 ms, and not at all above one window height per second. A slow pass loses about 16 px of 300.
+Evidence: `scripts/scroll-settle.spec.ts`. No capture pairs: nothing changes while the page is at rest.

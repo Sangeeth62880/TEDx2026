@@ -17,7 +17,7 @@ const total = pad(members.length);
 
 const variables = {
   "--columns-desktop": columns.desktop, "--columns-tablet": columns.tablet, "--columns-mobile": columns.mobile,
-  "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--mark-ms": `${nav.markMs}ms`,
+  "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--dim": hover.dim, "--mark-ms": `${nav.markMs}ms`,
   "--rise-ms": `${header.riseMs}ms`, "--rise": `${header.risePx}px`, "--stagger": `${header.staggerMs}ms`,
   "--tile-step": `${tiles.staggerMs}ms`, "--tile-ms": `${tiles.fadeMs}ms`, "--tile-from": tiles.scaleFrom,
 } as CSSProperties;
@@ -47,6 +47,7 @@ function Tile({ member, eager }: { member: TeamMember; eager: boolean }) {
       <span className={styles.photo} data-photo>
         {member.photo && <Portrait photo={member.photo} alt={label} focus={member.focus ?? teamPage.defaultFocus} eager={eager} />}
       </span>
+      <span className={`${styles.cross} ${styles.corner}`} aria-hidden="true" />
     </span>
     <span className={styles.caption} aria-hidden={member.photo ? true : undefined}>
       <span className={styles.name}>{name}</span>

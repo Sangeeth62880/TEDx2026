@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { enterExperience } from "./intro";
 
-/** Every visible element's box, transform, filter and text. Canvases are covered by the shader tests. */
+/** Every visible element's box, transform and text. Photos may change colour. Canvases are covered by the shader tests. */
 const layout = (page: Page, root: string) => page.locator(root).evaluate(node => [...node.querySelectorAll("*")].map(part => {
-  const { x, y, width, height } = part.getBoundingClientRect(), { transform, filter } = getComputedStyle(part);
-  return [part.tagName, x, y, width, height, transform, filter, part.childElementCount ? "" : part.textContent].join(" | ");
+  const { x, y, width, height } = part.getBoundingClientRect(), { transform } = getComputedStyle(part);
+  return [part.tagName, x, y, width, height, transform, part.childElementCount ? "" : part.textContent].join(" | ");
 }));
 
 async function sweep(page: Page, root: string) {

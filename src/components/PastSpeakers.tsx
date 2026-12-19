@@ -13,7 +13,7 @@ const { perView, entrance, switchEdition, drag, copy } = config;
 const variables = {
   "--full-desktop": perView.desktop.full, "--peek-desktop": perView.desktop.peek,
   "--full-tablet": perView.tablet.full, "--peek-tablet": perView.tablet.peek,
-  "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines,
+  "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines, "--hover-ms": `${config.hoverMs}ms`,
   "--out-ms": `${switchEdition.outMs}ms`, "--in-ms": `${switchEdition.inMs}ms`, "--in-step": `${switchEdition.staggerMs}ms`,
   "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom,
   "--step-ms": `${entrance.staggerMs}ms`, "--text-ms": `${entrance.textMs}ms`, "--text-shift": `${entrance.textShiftPx}px`,
@@ -33,6 +33,7 @@ function Card({ speaker, index }: { speaker: Speaker; index: number }) {
           <DustImage photo={speaker.photo} className={styles.photo} transition="static"
             imageProps={{ alt: "", sizes: "(max-width: 47.99rem) 80vw, (max-width: 63.99rem) 45vw, 28vw" }} />
         </div>
+        <span className={styles.cross} aria-hidden="true" />
       </div>
       <div className={styles.copy}>
         <h3 id={id}>{tba(speaker.name)}</h3>

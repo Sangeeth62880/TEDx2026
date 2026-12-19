@@ -465,3 +465,8 @@ By the owner's request the hero glitches less. The figure burst loses its full d
 It now comes every 24-34 s instead of 9-13.5 s. Lettering effects come every 14-20 s instead of 6-9 s, and any two hero effects are at least 11 s apart instead of 6 s (`heroGap`).
 The ported hero shader and its resting output are unchanged; `scripts/shader.spec.ts` golden frames still match.
 Evidence: `docs/critiques/calm-hero/`, the first frames of a burst before and after.
+
+## Photo hover returns on Past speakers and Team
+By the owner's request, hovering or focusing a Past speakers card or a Team tile resolves its photo to colour and shows the red "×". On Team the other photos in the group dim to .7, as before.
+Team names and roles stay under every tile; the old overlay caption does not return. Nothing moves or scales.
+Evidence: `scripts/team.spec.ts`, `scripts/pointer.spec.ts`, `docs/critiques/photo-hover/`.

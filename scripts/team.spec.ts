@@ -68,7 +68,7 @@ for (const [name, id] of [["About", "about"], ["Journey", "journey"], ["Speakers
     await expect(page.locator(".calibration")).toHaveCount(0);
   });
 
-test("A direct visit skips the overlay; names and roles always show; the index follows the page", async ({ page }) => {
+test("A direct visit skips the overlay; names and roles always show; hover colours one tile; the index follows the page", async ({ page }) => {
   await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
     const sheet = document.querySelector("canvas[data-route-grid]")!;
     new MutationObserver(() => { document.documentElement.dataset.overlayPlayed = ""; }).observe(sheet, { attributes: true });
@@ -87,7 +87,7 @@ test("A direct visit skips the overlay; names and roles always show; the index f
   await page.waitForTimeout(1300);
   const tiles = page.locator("#team [data-team-group] li");
   await expect(tiles).toHaveCount(members.length);
-  // Under the photo, not over it, and the same with the mouse on the tile.
+  // The caption sits under the photo, not over it, with or without the mouse on the tile.
   const look = () => tiles.evaluateAll(nodes => nodes.map(node => {
     const photo = node.querySelector("[data-photo]")!, image = photo.querySelector("img"), caption = node.firstElementChild!.lastElementChild!;
     const [name, role] = [...caption.children].map(line => getComputedStyle(line));
@@ -95,15 +95,21 @@ test("A direct visit skips the overlay; names and roles always show; the index f
       below: caption.getBoundingClientRect().top >= photo.parentElement!.getBoundingClientRect().bottom - 1,
       opacity: [node.firstElementChild!, caption].map(part => getComputedStyle(part).opacity),
       mono: name.fontFamily === role.fontFamily,
+      frame: getComputedStyle(photo.parentElement!).opacity,
+      cross: getComputedStyle(photo.nextElementSibling!).opacity,
       text: [...caption.children].every(line => line.textContent!.trim()),
       filter: image ? getComputedStyle(image).filter : "grayscale(1) contrast(1.06)",
     };
   }));
-  const still = { below: true, opacity: ["1", "1"], mono: true, text: true, filter: "grayscale(1) contrast(1.06)" };
+  const still = { below: true, opacity: ["1", "1"], mono: true, frame: "1", cross: "0", text: true, filter: "grayscale(1) contrast(1.06)" };
   expect(await look()).toEqual(members.map(() => still));
   await page.locator("#tech li").nth(1).hover();
-  await page.waitForTimeout(400);
-  expect(await look()).toEqual(members.map(() => still));
+  const inTech = await tiles.evaluateAll(nodes => nodes.map(node => Boolean(node.closest("#tech")))), hovered = inTech.indexOf(true) + 1;
+  await expect.poll(look).toEqual(inTech.map((dimmed, i) => i === hovered
+    ? { ...still, cross: "1", filter: "grayscale(0) contrast(1)" }
+    : { ...still, frame: dimmed ? "0.7" : "1" }));
+  await page.mouse.move(2, 400);
+  await expect.poll(look).toEqual(members.map(() => still));
 });
 
 test("Reduced motion fades between the pages without the grid", async ({ page }) => {

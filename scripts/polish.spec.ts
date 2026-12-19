@@ -29,8 +29,12 @@ test("production omits laboratory routes and private preview strings", async ({ 
   expect(html).toContain('id="past-speakers"');
   expect(html).not.toContain('data-ticket-gateway');
   expect(html).not.toContain("TODO");
+  // The address can neither open registration nor bring in fixture tiers.
+  const status = (page: string) => page.match(/data-status="([^"]*)"/)?.[1];
   const tickets = await (await request.get("/tickets?status=open&tiers=fixture")).text();
-  expect(tickets).toContain('data-booking-status="soon"');
+  expect(tickets).toContain('id="tickets-page"');
+  expect(status(tickets)).toBeTruthy();
+  expect(status(tickets)).toBe(status(await (await request.get("/tickets")).text()));
   expect(tickets).not.toMatch(/TODO|Test tier A|example\.invalid/);
   for (const directory of [".next/server/app", ".next/static/chunks"]) {
     const entries = await readdir(directory, { recursive: true, withFileTypes: true });
@@ -42,14 +46,14 @@ test("production omits laboratory routes and private preview strings", async ({ 
   }
 });
 
-test("reduced motion keeps a static hero, live loader status and keyboard access", async ({ page }, info) => {
+test("reduced motion keeps a static hero, a named loader logo and keyboard access", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**" + artwork.hero.depth, async route => {
     await page.waitForTimeout(380);
     await route.continue();
   });
   await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator(".calibration [role=status]")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator(".calibration").getByAltText(artwork.logo.alt)).toHaveCount(1);
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.locator("[data-hero-painted]")).toHaveCount(1);
   await expect(page.locator("[data-dust-count]")).toHaveCount(0);

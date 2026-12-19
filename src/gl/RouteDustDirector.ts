@@ -1,11 +1,13 @@
 import { erodeCells } from "@/lib/erodeCells";
+import { nextFrame } from "@/lib/scroll";
 
 type Point = { x: number; y: number };
 type Phase = "cover" | "reveal";
 
 export class RouteDustDirector {
   private context: CanvasRenderingContext2D | null;
-  private frame = 0;
+  /** Cancels the frame queued on the shared loop. */
+  private frame?: () => void;
   private finish?: () => void;
   private ambient = false;
   private tickets = false;
@@ -26,6 +28,11 @@ export class RouteDustDirector {
     }
   }
 
+  private stop() {
+    this.frame?.();
+    this.frame = undefined;
+  }
+
   private resize() {
     const { canvas } = this;
     if (canvas.width !== innerWidth) canvas.width = innerWidth;
@@ -34,12 +41,17 @@ export class RouteDustDirector {
 
   private wakeTickets = () => {
     if (!this.frame && this.tickets && this.canvas.dataset.routeDust === "ambient") {
-      this.frame = requestAnimationFrame(this.drift);
+      this.frame = nextFrame(this.drift);
     }
   };
 
   private drift = (time: number) => {
-    this.frame = 0;
+    this.frame = undefined;
+    // The footer hides this layer, and every position depends on the time alone, so nothing is lost by waiting.
+    if (!this.tickets && document.documentElement.hasAttribute("data-footer-visible")) {
+      this.frame = nextFrame(this.drift);
+      return;
+    }
     this.resize();
     const { width, height } = this.canvas;
     const context = this.context;
@@ -63,7 +75,7 @@ export class RouteDustDirector {
       }
       context.globalAlpha = 1;
     }
-    if (!this.tickets || this.burst) this.frame = requestAnimationFrame(this.drift);
+    if (!this.tickets || this.burst) this.frame = nextFrame(this.drift);
   };
 
   idle(ambient: boolean, tickets = this.tickets) {
@@ -72,11 +84,10 @@ export class RouteDustDirector {
     this.canvas.toggleAttribute("data-tickets-ambient", tickets);
     if (!tickets) this.burst = undefined;
     if (this.finish || ["covered", "converge"].includes(this.canvas.dataset.routeDust ?? "")) return;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
+    this.stop();
     if (ambient) {
       this.canvas.dataset.routeDust = "ambient";
-      this.frame = requestAnimationFrame(this.drift);
+      this.frame = nextFrame(this.drift);
     } else {
       this.canvas.dataset.routeDust = "idle";
     }
@@ -84,13 +95,15 @@ export class RouteDustDirector {
 
   play(phase: Phase, origin: Point, duration: number, reduced: boolean) {
     this.finish?.();
-    cancelAnimationFrame(this.frame);
+    this.stop();
     this.resize();
     const { canvas, context } = this;
     const { width, height } = canvas;
     const reveal = phase === "reveal";
     const rows = reduced ? [] : erodeCells(width, height, origin.x, origin.y, width < 768 ? 8 : 12, .78, .12);
     canvas.dataset.routeDust = phase;
+    /** The cells on the front: x, y, size, slide and tone for each, reused from frame to frame. */
+    const edge: number[] = [];
 
     return new Promise<void>(resolve => {
       let started: number | undefined;
@@ -111,7 +124,7 @@ export class RouteDustDirector {
           return;
         }
         const threshold = progress * 1.02;
-        const edge: { x: number; y: number; size: number; slide: number; tone: number }[] = [];
+        edge.length = 0;
         for (const { y, h, cells } of rows) {
           let start = -1, end = 0;
           for (const { x, w, delay } of cells) {
@@ -125,12 +138,13 @@ export class RouteDustDirector {
               start = -1;
             }
             if (progress > 0 && progress < 1 && delta > -.045 && delta < .15) {
-              edge.push({ x, y, size: w, slide: delta, tone: (Math.imul(x + 47, y + 131) % 97) / 97 });
+              edge.push(x, y, w, delta, (Math.imul(x + 47, y + 131) % 97) / 97);
             }
           }
           if (start >= 0) context.fillRect(start, y, end - start, h);
         }
-        for (const { x, y, size, slide, tone } of edge) {
+        for (let i = 0; i < edge.length; i += 5) {
+          const x = edge[i], y = edge[i + 1], size = edge[i + 2], slide = edge[i + 3], tone = edge[i + 4];
           const fleckX = x + (x - origin.x) * slide * .38 + size * tone;
           const fleckY = y + (y - origin.y) * slide * .38 + size * (1 - tone);
           context.fillStyle = "#151317";
@@ -147,7 +161,7 @@ export class RouteDustDirector {
       };
       const settle = () => {
         clearTimeout(timeout);
-        cancelAnimationFrame(this.frame);
+        this.stop();
         this.finish = undefined;
         paint(1);
         if (reveal) {
@@ -164,11 +178,11 @@ export class RouteDustDirector {
         if (progress === 1) settle();
         else {
           paint(progress);
-          this.frame = requestAnimationFrame(tick);
+          this.frame = nextFrame(tick);
         }
       };
       paint(0);
-      this.frame = requestAnimationFrame(tick);
+      this.frame = nextFrame(tick);
     });
   }
 
@@ -178,6 +192,6 @@ export class RouteDustDirector {
       window.removeEventListener(event, this.wakeTickets);
     }
     this.finish?.();
-    cancelAnimationFrame(this.frame);
+    this.stop();
   }
 }

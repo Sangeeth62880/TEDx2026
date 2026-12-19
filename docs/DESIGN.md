@@ -572,3 +572,10 @@ Evidence: `scripts/tickets.spec.ts`, `docs/critiques/ticket-types/{after,states}
 ## Tickets: placeholders held at coming soon
 By the owner's decision, Early Bird, Student and General are set to `coming_soon` by hand in `src/config/tickets.ts` until their names and prices are real. Their pages redirect to the cards, so the form cannot be reached on the site.
 The tests that need a type on sale skip while there is none.
+
+## Footer: sized to its content
+By the owner's brief, Contact and Venue no longer take the spare height; the word's row does. The map block is always there: a static "+" grid with "MAP AVAILABLE SOON" until `mapEmbedUrl` is set. This supersedes "Row A takes the spare height" and the hidden map in "Footer: contact and venue".
+Contacts sit side by side (three to a row from three people on). The 16:9 map is taller than the contact text, so the left column spreads its heading, people and email over that height, and the email ends level with the map.
+Steps: 8px from name to role, 16px either side of the hairline, 3vh + 3vh around the rule between the details and the site row, 4vh below the site row plus the rest above the word. The footer is exactly one screen at 1440×900 and 1920×1080.
+The site row is one line from 1280px, with tighter gaps below 1400px. At 1024–1279px the links drop to a second line, because the row needs about 1,180px.
+Evidence: `docs/critiques/footer-layout/{before,after}` (`*-test-map` uses last year's embed, for testing only), `scripts/past-speakers.spec.ts`.

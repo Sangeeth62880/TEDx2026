@@ -5,7 +5,7 @@ const social = (label: string) => content.contact.socials.find(link => link.labe
 /** Everything the shared footer says, and every tunable. Text in CAPITALS and "X" digits are placeholders. */
 export const siteFooter = {
   event: { dateLabel: "Sunday, January 10, 2027", timeLabel: "" },
-  /** The links and the map show once they have a URL. `mapEmbedUrl` is the src of Google Maps' "Embed a map" code. */
+  /** Open in Maps shows once it has a URL; until the map has one, a placeholder holds its place. `mapEmbedUrl` is the src of Google Maps' "Embed a map" code. */
   venue: { name: "VENUE NAME", address: "FULL ADDRESS", note: "Free parking available", mapsUrl: "", mapEmbedUrl: "" },
   contacts: [
     { name: "ORGANIZER NAME", role: "Organizer · TEDxCUSAT'27", phone: "+91 XXXXX XXXXX" },
@@ -26,6 +26,7 @@ export const siteFooter = {
     write: "Write to us",
     maps: "Open in Maps",
     map: "Venue map",
+    mapSoon: "Map available soon",
     newTab: "opens in a new tab",
     socials: { instagram: "Instagram", linkedin: "LinkedIn", x: "X", facebook: "Facebook", youtube: "YouTube" },
     copyright: "© 2027 TEDxCUSAT",

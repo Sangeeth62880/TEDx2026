@@ -154,6 +154,152 @@
   padding-top: clamp(1.5rem, 4vh, 3rem);
 }
 
+/* The ticket types */
+.notice {
+  border-top: 1px solid var(--hair);
+  padding-block: 1rem;
+  color: var(--red-hot);
+}
+
+.cards {
+  display: grid;
+  --card-gap: clamp(1rem, 2vw, 1.75rem);
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--card-gap);
+  margin: 0;
+  border-top: 1px solid var(--hair);
+  padding: clamp(1.5rem, 4vh, 3rem) 0 0;
+  list-style: none;
+}
+
+/* Name, price, copy, perks, status and button share rows, so they line up across the cards. */
+.card {
+  position: relative;
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  /* A row gap on the list would also open between a card's own rows, even empty ones. */
+  margin-bottom: var(--card-gap);
+  border: 1px solid var(--hair);
+  background: var(--bg-2);
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+}
+
+.card[data-ticket-status="sold_out"],
+.card[data-ticket-status="closed"] {
+  opacity: .4;
+}
+
+/* The card already dims it. */
+.card:is([data-ticket-status="sold_out"], [data-ticket-status="closed"]) button {
+  opacity: 1;
+}
+
+/* The same 12px, 1px brackets as the Speakers portrait. */
+.cardCorners > span {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--ink);
+}
+
+.cardCorners > :nth-child(1) { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.cardCorners > :nth-child(2) { top: -1px; right: -1px; border-width: 1px 1px 0 0; }
+.cardCorners > :nth-child(3) { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+.cardCorners > :nth-child(4) { bottom: -1px; left: -1px; border-width: 0 0 1px 1px; }
+.cardCorners { position: absolute; inset: 0; pointer-events: none; }
+
+.cardName {
+  grid-row: 1;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.cardPrice {
+  grid-row: 2;
+  margin-top: 1rem;
+  font-size: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.cardCopy {
+  grid-row: 3;
+  margin-top: 1rem;
+  color: rgb(237 236 231 / .8);
+}
+
+.cardPerks {
+  grid-row: 4;
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: .74rem;
+  list-style: none;
+}
+
+.cardStatus {
+  grid-row: 5;
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1rem;
+  font-size: .74rem;
+}
+
+.cardAction {
+  grid-row: 6;
+  display: grid;
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 64rem) {
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The chosen type, above its form */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1.5rem;
+  border: 1px solid var(--hair);
+  background: var(--bg-2);
+  padding: .5rem clamp(1.25rem, 2.8vw, 2rem);
+}
+
+.summary > a {
+  margin-inline-start: auto;
+}
+
+.summaryName {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.passType {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .15rem 1rem;
+}
+
+.guest {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  padding: 1.25rem 0 0;
+}
+
 .mainColumn {
   display: grid;
   gap: clamp(1.5rem, 3.5vh, 2.75rem);
@@ -162,7 +308,7 @@
 
 .metadata {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem;
   margin: 0;
   border-top: 1px solid var(--hair);
@@ -457,11 +603,11 @@
   place-items: center;
 }
 
-.qrFrame img {
+.qrFrame svg {
   display: block;
   width: 148px;
   height: 148px;
-  image-rendering: pixelated;
+  fill: var(--bg);
 }
 
 .qrFigure figcaption {

@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { ENABLE_EXTENDED_FIELDS, type TicketType } from "@/config/tickets";
 import { content, siteCopy, tba } from "@/content/content";
 import type { TicketFieldErrors, TicketFormField, TicketPublicSnapshot } from "@/lib/ticketsBackend";
+import { formatPrice, qrPath, upiLink } from "@/lib/ticketTypes";
+import { useReferralQuery } from "@/lib/useReferralQuery";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { SliceReveal } from "./global/TextEffects";
+import { TicketExtraFields } from "./TicketExtraFields";
 import { TicketPass } from "./TicketPass";
 import styles from "./tickets.module.css";
 
@@ -15,7 +19,7 @@ type LoadPhase = "loading" | "ready" | "error" | "submitted";
 
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 
-export function TicketsPortal() {
+export function TicketsPortal({ ticket }: { ticket: TicketType }) {
   const [phase, setPhase] = useState<LoadPhase>("loading");
   const [slowWakeup, setSlowWakeup] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -50,6 +54,12 @@ export function TicketsPortal() {
   const announcedField = useRef<Element | null>(null);
 
   const upiElementId = useId();
+  const referralQuery = useReferralQuery();
+  const upiId = snapshot?.upiId?.trim();
+  const qr = useMemo(
+    () => upiId ? qrPath(upiLink(upiId, snapshot?.eventName ?? content.event.title, ticket.price)) : undefined,
+    [upiId, snapshot?.eventName, ticket.price],
+  );
 
   const loadSnapshot = useCallback(async () => {
     setPhase("loading");
@@ -206,15 +216,14 @@ export function TicketsPortal() {
   }
 
   async function copyUpiId() {
-    const value = snapshot?.upiId?.trim();
-    if (!value) return;
+    if (!upiId) return;
     clearTimeout(copyTimer.current);
     setCopyState("idle");
     setCopyAnnouncement("");
 
     let ok = false;
     try {
-      await navigator.clipboard.writeText(value);
+      await navigator.clipboard.writeText(upiId);
       ok = true;
     } catch {
       ok = false;
@@ -357,10 +366,10 @@ export function TicketsPortal() {
 
   const eventName = snapshot?.eventName ?? content.event.title;
   const contactEmail = snapshot?.contactEmail || content.contact.email;
-  // Event details come from content.ts, like the rest of the site. The price is the backend's, because it is the amount charged.
+  // Event details come from content.ts, like the rest of the site. The price is the ticket type's, from src/config/tickets.ts.
   const displayDate = tba(content.event.date);
   const displayVenue = tba(content.event.venue);
-  const displayAdmission = snapshot?.admissionText ?? (snapshot?.ticketPrice ? `₹${snapshot.ticketPrice} per attendee` : "TBA");
+  const displayPrice = formatPrice(ticket.price);
 
   return (
     <>
@@ -389,12 +398,18 @@ export function TicketsPortal() {
             </div>
             <div>
               <dt>ADMISSION</dt>
-              <dd data-tba={displayAdmission === "TBA" || undefined}>{displayAdmission}</dd>
+              <dd>{displayPrice}</dd>
             </div>
           </dl>
 
           <div className={styles.layout}>
             <div className={styles.mainColumn}>
+              <section className={styles.summary} aria-labelledby="summary-heading">
+                <h2 id="summary-heading" className={`display ${styles.summaryName}`}>{ticket.name}</h2>
+                <p className={`display ${styles.summaryName}`}>{displayPrice}</p>
+                {phase !== "submitted" && <TextLink clientRoute href={`/tickets${referralQuery}`} arrow=""><span className="label">Change</span></TextLink>}
+              </section>
+
               {phase === "loading" && (
                 <section className={styles.panel} aria-live="polite">
                   <div className={styles.panelHeading}>
@@ -608,6 +623,8 @@ export function TicketsPortal() {
                         </p>
                       </div>
                     </div>
+
+                    {ENABLE_EXTENDED_FIELDS && <TicketExtraFields ticket={ticket} />}
                   </section>
 
                   <section className={styles.stepGroup} aria-labelledby="payment-step-heading">
@@ -616,15 +633,15 @@ export function TicketsPortal() {
                       <span className="label">MANUAL STAFF VERIFICATION</span>
                     </div>
 
-                    {snapshot.upiId && snapshot.ticketPrice && (
+                    {upiId && (
                       <div className={styles.upiBox}>
                         <div className={styles.upiDetails}>
-                          <strong className={`display ${styles.upiAmount}`}>Pay ₹{snapshot.ticketPrice}</strong>
+                          <strong className={`display ${styles.upiAmount}`}>Pay {displayPrice}</strong>
                           <p className={styles.upiCopy}>
                             Open your UPI app, choose Pay to UPI ID, verify the recipient, pay the exact amount shown, and upload your receipt below.
                           </p>
                           <div className={styles.upiIdRow}>
-                            <code id={upiElementId} className={styles.upiCodeValue}>{snapshot.upiId}</code>
+                            <code id={upiElementId} className={styles.upiCodeValue}>{upiId}</code>
                             <span className={styles.copyWrap}>
                               <button
                                 type="button"
@@ -643,11 +660,13 @@ export function TicketsPortal() {
                           </div>
                         </div>
 
-                        {snapshot.qrDataUrl && (
+                        {qr && (
                           <figure className={styles.qrFigure}>
                             <div className={styles.qrFrame}>
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={snapshot.qrDataUrl} width={150} height={150} alt="UPI payment QR code" />
+                              {/* Drawn here, not taken from the backend, whose QR always carries its own single price. */}
+                              <svg viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges" role="img" aria-label="UPI payment QR code">
+                                <path d={qr.path} />
+                              </svg>
                             </div>
                             <figcaption className="label">SCAN FROM ANOTHER DEVICE</figcaption>
                           </figure>
@@ -734,9 +753,7 @@ export function TicketsPortal() {
                     <PrimaryButton submit disabled={submitting}>
                       {submitting
                         ? "Submitting registration"
-                        : snapshot.ticketPrice
-                          ? `Submit registration · ₹${snapshot.ticketPrice}`
-                          : "Submit registration"}
+                        : `Submit registration · ${displayPrice}`}
                     </PrimaryButton>
                     <p className={`label ${styles.submitNote}`}>
                       Details are shared only with the {eventName} organizing team for payment verification. Questions:{" "}
@@ -751,7 +768,9 @@ export function TicketsPortal() {
               <TicketPass
                 state={effectiveState}
                 eventName={eventName}
-                ticketPrice={snapshot?.ticketPrice ?? null}
+                ticketName={ticket.name}
+                ticketPrice={displayPrice}
+                attendees={ticket.attendeesPerTicket}
                 fullName={fullName}
                 institution={institution}
                 utr={utr}

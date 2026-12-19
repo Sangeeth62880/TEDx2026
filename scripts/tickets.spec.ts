@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { SHOW_CLOSED_TICKETS, ticketTypes, type TicketType } from "../src/config/tickets";
 import { content, siteCopy } from "../src/content/content";
+import { formatPrice, getTicketStatus, getTicketTypes, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
 
 const output = process.env.TEDX_TICKETS_DIR ?? "test-results/tickets";
 
@@ -22,6 +24,118 @@ const MOCK_OPEN_SNAPSHOT = {
   csrfToken: "mock-csrf-token",
   paymentQuote: "mock-payment-quote",
 };
+
+// The page tests read the config, so they hold for whatever types and statuses it lists.
+const statusOf = (type: TicketType) => getTicketStatus(type, Date.now());
+const shown = ticketTypes.filter(type => SHOW_CLOSED_TICKETS || statusOf(type) !== "closed");
+const onSale = ticketTypes.filter(type => statusOf(type) === "open");
+const ticket = onSale[onSale.length - 1];
+const ticketPath = `/tickets/${ticket?.slug}`;
+
+/** Every field the registration form has ever sent. The backend accepts no others. */
+const SUBMISSION_FIELDS = ["csrfmiddlewaretoken", "payment_quote", "full_name", "email", "phone", "institution", "referral_code", "utr", "payment_screenshot"];
+
+test("Ticket status follows the sale window unless it is set by hand", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Logic only.");
+  const type: TicketType = {
+    id: "a", slug: "a", name: "A", description: "", price: 1, attendeesPerTicket: 1, requiresStudentId: false, sortOrder: 1,
+    status: "open", saleStart: "2026-01-10T09:00:00+05:30", saleEnd: "2026-01-20T09:00:00+05:30",
+  };
+  const start = Date.parse(type.saleStart!), end = Date.parse(type.saleEnd!);
+  expect(getTicketStatus(type, start - 1)).toBe("coming_soon");
+  expect(getTicketStatus(type, start)).toBe("open");
+  expect(getTicketStatus(type, end - 1)).toBe("open");
+  expect(getTicketStatus(type, end)).toBe("closed");
+  for (const status of ["sold_out", "coming_soon", "closed"] as const) expect(getTicketStatus({ ...type, status }, start)).toBe(status);
+  expect(getTicketStatus({ ...type, saleStart: undefined, saleEnd: undefined }, 0)).toBe("open");
+  expect([start - 1, start, end].map(now => nextStatusChange([type], now))).toEqual([start, end, undefined]);
+  expect(formatPrice(1250)).toBe("₹1,250");
+  // The link the backend's own QR carries today.
+  expect(upiLink("name@bank", "TEDxCUSAT", 1)).toBe("upi://pay?pa=name%40bank&pn=TEDxCUSAT&am=1.00&cu=INR");
+  expect((await getTicketTypes()).map(({ sortOrder }) => sortOrder)).toEqual(ticketTypes.map(({ sortOrder }) => sortOrder).sort((a, b) => a - b));
+});
+
+test("Ticket cards show each type's state, and only types on sale can be bought", async ({ page }, info) => {
+  test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the cards.");
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/tickets?ref=AMB-1");
+  const cards = page.locator("[data-ticket-type]");
+  await expect(cards).toHaveCount(shown.length);
+  for (const type of shown) {
+    const card = page.locator(`[data-ticket-type="${type.slug}"]`), status = statusOf(type);
+    await expect(card).toHaveAttribute("data-ticket-status", status);
+    await expect(card.getByRole("heading", { name: type.name, exact: true })).toBeVisible();
+    await expect(card).toContainText(formatPrice(type.price));
+    const buy = card.getByRole("link", { name: "Buy" });
+    if (status === "open") {
+      await expect(buy).toHaveAttribute("href", `/tickets/${type.slug}?ref=AMB-1`);
+    } else {
+      await expect(buy).toHaveCount(0);
+      await expect(card.getByRole("button", { name: { sold_out: "Sold out", coming_soon: "Soon", closed: "Closed" }[status] })).toBeDisabled();
+    }
+  }
+  await expect(page.locator("body")).not.toContainText("TODO");
+  await page.waitForTimeout(700);
+  const dir = join(output, info.project.name);
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, "tickets-cards.jpg"), fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+test("Types that are not on sale and unknown addresses return to the cards", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "Redirects do not depend on the viewport.");
+  const slugs = [...ticketTypes.filter(type => statusOf(type) !== "open").map(type => type.slug), "unknown-ticket"];
+  for (const slug of slugs) {
+    const response = await page.request.get(`/tickets/${slug}`, { maxRedirects: 0 });
+    expect(response.status(), slug).toBe(307);
+    const type = ticketTypes.find(type => type.slug === slug), reason = type ? statusOf(type) : "not_found";
+    expect(response.headers().location).toBe(`/tickets?notice=${reason}`);
+    await page.goto(`/tickets/${slug}?ref=AMB-1`);
+    await expect(page).toHaveURL(/\/tickets\?ref=AMB-1$/);
+    await expect(page.locator("main").getByRole("status")).toHaveText({
+      sold_out: "That ticket is sold out", coming_soon: "That ticket is not on sale yet", closed: "That ticket is closed",
+    }[reason as string] ?? "Ticket not found");
+    await expect(page.locator("[data-ticket-type]")).toHaveCount(shown.length);
+  }
+});
+
+test("Buy opens the chosen type and Change returns to the cards", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440" || !ticket, "Desktop covers the route transition.");
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("**/api/tickets", route => route.fulfill({ json: { ok: true, snapshot: MOCK_OPEN_SNAPSHOT } }));
+  await page.goto("/tickets?ref=AMB-1");
+  const settled = () => expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "", { timeout: 5000 });
+
+  await page.locator(`[data-ticket-type="${ticket.slug}"]`).getByRole("link", { name: "Buy" }).click();
+  await expect(page).toHaveURL(new RegExp(`${ticketPath}\\?ref=AMB-1$`));
+  await settled();
+  await expect(page.locator("#tickets-page")).toBeFocused();
+  const price = formatPrice(ticket.price);
+  const summary = page.getByRole("region", { name: ticket.name, exact: true });
+  await expect(summary).toContainText(price);
+  await expect(page.getByText(`Pay ${price}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: `Submit registration · ${price}` })).toBeVisible();
+  const pass = page.getByLabel("Event pass preview");
+  await expect(pass).toContainText(price);
+  await expect(pass).toContainText(ticket.name);
+  if (ticket.attendeesPerTicket > 1) await expect(pass).toContainText(`ADMITS ${ticket.attendeesPerTicket}`);
+  else await expect(pass).not.toContainText("ADMITS");
+  await expect(page.getByLabel(/Referral code/i)).toHaveValue("AMB-1");
+
+  await summary.getByRole("link", { name: "Change" }).click();
+  await expect(page).toHaveURL(/\/tickets\?ref=AMB-1$/);
+  await settled();
+  await expect(page.locator("[data-ticket-type]")).toHaveCount(shown.length);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(ticketPath));
+  await settled();
+  await expect(summary).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test("Home #tickets routes to /tickets and preserves header/footer", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover #tickets routing.");
@@ -78,6 +192,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
   page.on("pageerror", (error) => errors.push(error.message));
 
   let postCount = 0;
+  const sent: string[][] = [];
   await page.route("**/api/tickets", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({
@@ -89,6 +204,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
     }
 
     postCount += 1;
+    sent.push([...(route.request().postDataBuffer()?.toString("latin1") ?? "").matchAll(/; name="([^"]+)"/g)].map(match => match[1]));
     if (postCount === 1) {
       await route.fulfill({
         status: 400,
@@ -116,7 +232,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
     });
   });
 
-  await page.goto("/tickets");
+  await page.goto(ticketPath);
   await expect(page.getByRole("heading", { name: "TICKETS", level: 1 })).toBeVisible();
   await expect(page.getByText("sreerajvr10@okicici")).toBeVisible();
   // The date and venue are content.ts's, not the backend's.
@@ -185,6 +301,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
   await page.getByRole("button", { name: "Copy UPI ID" }).click();
   await expect(page.getByRole("button", { name: "Copy UPI ID" })).toHaveAttribute("data-copied", "");
 
+  expect(sent).toEqual([SUBMISSION_FIELDS, SUBMISSION_FIELDS]);
   expect(errors).toEqual([]);
 });
 
@@ -211,7 +328,7 @@ test("Tickets page handles coming soon and closed backend states", async ({ page
     });
   });
 
-  await page.goto("/tickets");
+  await page.goto(ticketPath);
   await expect(page.getByText("Payment details will be announced soon.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Refresh status/i })).toBeVisible();
 });

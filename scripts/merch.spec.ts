@@ -81,6 +81,8 @@ test("Merch loads directly and refreshes with the live catalog and product detai
     await expect(buy.nth(i)).toHaveAttribute("target", "_blank");
     const card = (await products.nth(i).boundingBox())!, button = (await buy.nth(i).boundingBox())!;
     expect(Math.abs(button.width - card.width)).toBeLessThan(1);
+    // On desktop the products and their buttons share the first screen.
+    if (desktop(info.project.name)) expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   }
   await products.first().click();
   const panel = page.getByRole("dialog");

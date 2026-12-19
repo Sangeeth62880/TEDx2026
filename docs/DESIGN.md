@@ -587,3 +587,6 @@ Journey: the space under the ruler goes to the cards. The flag counted 24 steps 
 Speakers loses the "×" over the active number. Footer: columns stack from the top and sit in the middle of the spare height, the map (16:10) moves beside the venue text so both columns are about as tall, and Ambassadors leaves the links. This supersedes the column spread in "Footer: sized to its content".
 Merch cards get the ticket cards' BUY button, linked to the store address their detail view already uses. The favicon set is traced from the logo file by `scripts/favicon.py`.
 Evidence: `docs/critiques/final-polish/{before,after}` (`scripts/polish-capture.mjs`), `scripts/{scroll-settle,journey,merch,foundation}.spec.ts`.
+
+### Merch: products and BUY on one screen
+By the owner's request the photos give way to the buttons: their height is capped at what the window leaves after the header, title, text and button, so both products end 32px above the fold from 720px tall up. Below that the photo keeps 11rem and the page scrolls. Evidence: `scripts/merch.spec.ts`, `docs/critiques/final-polish/after/*-merch.jpg`.

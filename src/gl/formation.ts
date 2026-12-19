@@ -1,11 +1,13 @@
 /**
- * Loader formation, in seconds from the moment the dust leaves the logo: one short, straight move.
- * Grains leave almost together (over `launch`) and land from the head (`land`) to the shoulders (`stagger` later).
- * The real figure follows the landing dust down the plane: it starts `lead` before the head settles,
- * takes `stagger` to reach the shoulders, and each point fades over `fade`.
+ * Loader formation, in seconds from the moment the dust leaves the logo. It mirrors the hero's exit into About:
+ * a line sweeps down the plane at a steady speed, and the figure exists only above it.
+ * Grains stay in the logo until the line reaches their place (`sweep` seconds from top to bottom, loosened by
+ * `grain`), then fly straight there in `travel`. The real figure fades in over `fade` as each row lands.
  */
-export const FORMATION = { launch: .15, land: .85, stagger: .45, lead: .2, fade: .35 } as const;
-export const revealStart = FORMATION.land - FORMATION.lead;
-export const revealLength = FORMATION.stagger + FORMATION.fade;
+export const FORMATION = { sweep: 1.15, travel: .5, grain: .12, fade: .3 } as const;
+/** Where the top of the head sits on the plane, from its top edge. The line starts here. */
+export const crown = .036;
+export const revealStart = FORMATION.travel - .05 - crown * FORMATION.sweep;
+export const revealLength = FORMATION.sweep + FORMATION.fade;
 /** How far the bottom of the plane trails the top, in units of one point's fade. */
-export const revealSweep = FORMATION.stagger / FORMATION.fade;
+export const revealSweep = FORMATION.sweep / FORMATION.fade;

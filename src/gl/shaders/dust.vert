@@ -10,7 +10,7 @@ layout(location=6) in vec2 aFigureUV;
 layout(location=7) in float aStagger;
 layout(location=8) in float aEnd;
 uniform float uHeroAmbient;
-// Loader formation: seconds since it began, then launch, land and stagger in seconds (see formation.ts).
+// Loader formation: seconds since it began, then sweep, travel and grain in seconds (see formation.ts).
 uniform float uFlight;
 uniform vec4 uFlightTime;
 uniform float uHandover, uSweep;
@@ -113,10 +113,9 @@ void main(){
   vFigureUV = aFigureUV;
   vFlightMix = 0.;
   if (uFlight > .5 && uBurst < 0.) {
-    // Every grain flies straight from its place in the logo to its place in the figure. The head lands first.
-    float launch = uFlightTime.y * (.7 * aStagger + .3 * fract(aSeed * 5.3));
-    float land = uFlightTime.z + uFlightTime.w * aStagger;
-    float travel = clamp((uFlightTime.x - launch) / (land - launch), 0., 1.);
+    // A line sweeps down the figure. Each grain waits in the logo for it, then flies straight to its place.
+    float launch = uFlightTime.y * aStagger + uFlightTime.w * fract(aSeed * 5.3);
+    float travel = clamp((uFlightTime.x - launch) / uFlightTime.z, 0., 1.);
     e = .5 - .5 * cos(3.14159265 * travel);
     pos.xy = mix(start.xy, end.xy, e);
     pos.z = 0.;

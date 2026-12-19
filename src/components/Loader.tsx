@@ -12,7 +12,7 @@ import { DustImage } from "./DustImage";
 const preRoll = .6;
 /** Rounds to the millisecond, so a sum of decimals cannot miss its own end by a float error. */
 const seconds = (value: number) => Math.round(value * 1000) / 1000;
-/** The outro: the logo's dust condenses into the figure, and the real figure fades in behind the landing dust. */
+/** The outro: a line sweeps down the figure, built from the logo's dust, and the real figure fades in as each row lands. */
 const formAt = 4.2;
 const revealAt = seconds(formAt + revealStart);
 // The page arrives on the last of the fade, so nothing stands still before it.

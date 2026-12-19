@@ -1,3 +1,5 @@
+import { crown } from "../formation";
+
 export type FigureLook = { texture: WebGLTexture; pixels: Uint8Array; width: number; height: number };
 
 /** Extra weight for a pixel on the silhouette's edge, against at most 257 for a solid white one. */
@@ -5,7 +7,7 @@ const edgeWeight = 160;
 
 /**
  * Picks the loader's figure targets from a render of the hero: weighted by alpha and luminance, denser on the
- * silhouette's edge. `stagger` (0..1) grows from the top of the head to the shoulders, loosened a little so rows do not move as sheets.
+ * silhouette's edge. `stagger` is each target's distance below the top of the head, in plane heights.
  */
 export function sampleFigureLook(look: FigureLook, count: number, random: () => number) {
   const { width, height, pixels } = look;
@@ -30,7 +32,6 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
   const points = new Float32Array(count * 3);
   const uv = new Float32Array(count * 2);
   const stagger = new Float32Array(count);
-  let top = Infinity, bottom = -Infinity;
 
   for (let i = 0; i < count; i++) {
     const pick = random() * total;
@@ -45,12 +46,9 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
     uv[2 * i] = u;
     uv[2 * i + 1] = v;
     points[3 * i] = u - .5 + (random() - .5) * .5 / width;
-    const y = points[3 * i + 1] = .5 - v + (random() - .5) * .5 / height;
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
+    points[3 * i + 1] = .5 - v + (random() - .5) * .5 / height;
+    stagger[i] = Math.max(0, 1 - v - crown);
   }
-  const span = Math.max(1e-6, bottom - top);
-  for (let i = 0; i < count; i++) stagger[i] = .95 * (points[3 * i + 1] - top) / span + .05 * random();
   return { points, uv, stagger };
 }
 

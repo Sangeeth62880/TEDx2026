@@ -507,3 +507,8 @@ It forms clearly from the crown to the shoulders: landing takes 1.2 s from top t
 ### Loader outro: back to one short, straight move
 The owner wanted the original single motion, not a curved flight: the stream read as an S shape before going right. The curve, drift and haze are gone. Every grain now flies straight from its place in the logo to its place in the figure (`dust.vert`), as in the 12 December version.
 The move takes 1.3 s. The head lands at .85 s and the shoulders .45 s later, and the real figure fades in behind them in the same order. Paired points and the pause-free fade stay. The loader runs 5.75 s, down from 7.45 s. Timing: `src/gl/formation.ts`.
+
+### Loader outro: a line builds the figure from the crown down
+The owner wanted the entrance to mirror the hero's exit into About, not the whole figure at once. A line now sweeps down the plane at a steady speed in 1.15 s. Grains wait in the logo until the line reaches their place, then fly straight there in .5 s. The real figure fades in row by row as they land, so nothing shows below the line.
+The line starts at the crown (`crown`, measured as 3.6% of the plane at 1440 and 390). The loader runs 6.16 s. Timing: `src/gl/formation.ts`.
+`loader-r2.spec.ts` now compares the hair, neck and shoulders with the still reference, with the same limits. The face's streaks run live for longer before the hand-off, so they no longer match a still.

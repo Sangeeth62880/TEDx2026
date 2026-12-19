@@ -17,6 +17,7 @@ const sequence = ["slice", "shedding", "slice", "scan"] as const;
 const duration = { slice: 120, shedding: 2500, scan: 600 };
 /** Quiet time between any two hero effects. */
 const heroGap = 11000;
+const grey = hexToRgb(heroColor.greyValue);
 const letterDelay = () => 14000 + Math.random() * 6000;
 type Anomaly = typeof sequence[number];
 type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
@@ -168,7 +169,7 @@ export class HeroMaterials {
     gl.uniform1f(u.uErode, erosion);
     gl.uniform1f(u.uEntry, entry);
     gl.uniform1f(u.uEm, glyphs.em);
-    gl.uniform3fv(u.uGrey, hexToRgb(heroColor.greyValue));
+    gl.uniform3fv(u.uGrey, grey);
     gl.uniform1f(u.uStripe, heroColor.stripeOpacity);
     gl.uniform1f(u.uScan, effect?.kind === "scan" ? (now - effect.start) / duration.scan : -1);
     this.submitQuad();

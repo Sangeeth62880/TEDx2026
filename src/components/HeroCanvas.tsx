@@ -112,12 +112,15 @@ export function HeroCanvas({ debug = false, className, active = true, intro = fa
       if (experience.current) experience.current.dissolve = 0;
       return;
     }
+    let written = NaN;
     const trigger = gsap.fromTo(state, { value: 0 }, {
       value: 1,
       ease: "none",
       onUpdate: () => {
         if (experience.current) experience.current.dissolve = state.value;
-        hero.style.setProperty("--erosion", String(state.value));
+        // The styles that read it are spent at .36, long before the hero has left.
+        const erosion = Math.min(.36, state.value);
+        if (erosion !== written) hero.style.setProperty("--erosion", String(written = erosion));
         const phase = state.value <= 0 ? undefined : state.value < .36 ? "leaving" : "gone";
         if (phase === hero.dataset.erosion) return;
         if (phase) hero.dataset.erosion = phase;

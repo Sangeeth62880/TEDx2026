@@ -126,6 +126,7 @@ export class Experience {
   private surface = { left: 0, top: 0, width: 1, height: 1 };
   private viewport: PlaneViewport = { x: 0, y: 0, width: 1, height: 1 };
   private cleared = false;
+  private shown = true;
   private figureScale = 1;
   private gpuFence: WebGLSync | null = null;
   private lastY = NaN;
@@ -339,6 +340,7 @@ export class Experience {
   };
 
   private unavailable() {
+    this.show(true);
     this.stopFigureGlitch();
     this.nextFigureGlitch = Infinity;
     this.field?.destroy();
@@ -455,6 +457,13 @@ export class Experience {
     return this.viewport;
   }
 
+  /** An empty canvas still costs the compositor a full-screen layer on every frame of the rest of the page. */
+  private show(shown: boolean) {
+    if (shown === this.shown) return;
+    this.shown = shown;
+    this.canvas.style.visibility = shown ? "" : "hidden";
+  }
+
   private clear() {
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
     this.gl.clearColor(0, 0, 0, 0);
@@ -513,6 +522,7 @@ export class Experience {
       this.field?.pause();
       delete this.canvas.dataset.heroBackground;
       if (this.dust?.needsPaint) {
+        this.show(true);
         this.clear();
         this.cleared = false;
         const drew = this.dust.draw(now);
@@ -521,11 +531,13 @@ export class Experience {
       } else {
         if (!this.cleared) this.clear();
         this.cleared = true;
+        this.show(this.introActive);
         if (this.introActive) this.requestFrame();
       }
       return;
     }
 
+    this.show(true);
     this.clear();
     this.cleared = false;
     if (!this.sizeShader(shader, viewport, quality.heroScale * this.figureScale)) return;
@@ -649,6 +661,7 @@ export class Experience {
     this.fieldPointer.destroy();
     this.dust?.destroy();
     this.stopFrame();
+    this.show(true);
     this.resizeObserver.disconnect();
     window.removeEventListener("resize", this.measureLayout);
     ScrollTrigger.removeEventListener("refresh", this.measureLayout);

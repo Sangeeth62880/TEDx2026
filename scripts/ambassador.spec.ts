@@ -271,7 +271,7 @@ test("Tickets page prefills ?ref= query parameter from ambassador link", async (
   await expect(page.getByLabel(/Referral code/i)).toHaveValue("ca-1a2b3c4d");
 });
 
-test("Footer link navigates to /ambassador", async ({ page }, info) => {
+test("The footer leaves Ambassadors out, and /ambassador still opens by its address", async ({ page }, info) => {
   test.skip(info.project.name !== "1440", "Footer nav check runs on desktop.");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/ambassador", async (route) => {
@@ -284,9 +284,8 @@ test("Footer link navigates to /ambassador", async ({ page }, info) => {
 
   await page.goto("/");
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
-  const footerLink = page.locator("#footer").getByRole("link", { name: "Ambassadors" });
-  await footerLink.scrollIntoViewIfNeeded();
-  await footerLink.click();
-  await expect(page).toHaveURL(/\/ambassador$/);
+  const links = page.locator("#footer").getByRole("navigation").getByRole("link");
+  await expect(links).toHaveText(["About", "Journey", "Speakers", "Team", "Merch"]);
+  await page.goto("/ambassador");
   await expect(page.getByRole("heading", { name: "AMBASSADOR", level: 1 })).toBeVisible();
 });

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { content, siteCopy } from "../src/content/content";
+import { createTimecode } from "../src/lib/timecode";
 
 const years = content.editions.map(edition => edition.year).sort();
 const last = years.length - 1;
@@ -80,6 +81,38 @@ test("Journey ruler and contact sheet", async ({page},info) => {
   });
   expect(rest).not.toBe(fast);
   await writeFile(join(dir,"rest.png"),Buffer.from(rest.split(",")[1],"base64"));
+});
+
+test("The playhead shows real months and rolls over into the next year", async ({page},info) => {
+  test.skip(info.project.name !== "1440", "One ruler path.");
+  const editions = [...content.editions].sort((a, b) => a.year - b.year), code = createTimecode(editions);
+  let before = 0;
+  for (let i = -20; i <= last * 100 + 20; i++) {
+    const [year, month = "01"] = code(i / 100).split(":");
+    expect(Number(month)).toBeGreaterThanOrEqual(1);
+    expect(Number(month)).toBeLessThanOrEqual(12);
+    // A card without a confirmed month shows its year alone, so only full stamps have to run forwards.
+    const stamp = Number(year) * 12 + Number(month);
+    if (code(i / 100).includes(":")) { expect(stamp, code(i / 100)).toBeGreaterThanOrEqual(before); before = stamp; }
+  }
+  for (const [i, edition] of editions.entries()) {
+    const held = new Date(edition.date);
+    expect(code(i)).toBe(Number.isNaN(held.getTime()) ? String(edition.year) : `${edition.year}:${String(held.getMonth() + 1).padStart(2, "0")}`);
+  }
+  await page.goto("/?quality=low");
+  await enterExperience(page);
+  const start = await page.locator("#journey").evaluate(el => el.getBoundingClientRect().top + scrollY);
+  const flag = page.locator("[data-journey-head] output"), span = last * page.viewportSize()!.height / 2, seen = new Set<string>();
+  for (let i = 0; i <= 50; i++) {
+    await page.evaluate(y => window.scrollTo(0, y), start + span * i / 50);
+    await page.waitForTimeout(110);
+    const text = await flag.textContent();
+    expect(text).toMatch(/^20\d\d(:(0[1-9]|1[0-2]))?$/);
+    seen.add(text!);
+  }
+  console.log([...seen].join(" "));
+  await page.waitForTimeout(600);
+  await expect(flag).toHaveText(code(last));
 });
 
 test("Journey never holds, snaps back or drops input while scrolling", async ({page},info) => {

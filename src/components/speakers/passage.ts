@@ -134,7 +134,6 @@ export function createPassage(parts: Parts) {
     for (const node of heads) fade(node, progress, 0, enter.opacity, rise);
     for (const { node, delay } of lines) fade(node, progress, delay, enter.opacity, rise);
     fade(frame, progress, 0, enter.opacity, rise);
-    view.toggleAttribute("data-unmarked", progress < enter.markAt);
   }
 
   /** The last speaker's slice ends with the portrait breaking into its own grid, inside its frame. */
@@ -244,7 +243,6 @@ export function createPassage(parts: Parts) {
       trigger?.kill();
       changeLock?.();
       releaseBand();
-      view.removeAttribute("data-unmarked");
       for (const node of [view, frame, ...heads, ...lines.map(line => line.node), ...outgoing])
         for (const property of ["opacity", "transform"]) node?.style.removeProperty(property);
       stage.rest();

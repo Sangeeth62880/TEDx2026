@@ -579,3 +579,14 @@ Contacts sit side by side (three to a row from three people on). The 16:9 map is
 Steps: 8px from name to role, 16px either side of the hairline, 3vh + 3vh around the rule between the details and the site row, 4vh below the site row plus the rest above the word. The footer is exactly one screen at 1440×900 and 1920×1080.
 The site row is one line from 1280px, with tighter gaps below 1400px. At 1024–1279px the links drop to a second line, because the row needs about 1,180px.
 Evidence: `docs/critiques/footer-layout/{before,after}` (`*-test-map` uses last year's embed, for testing only), `scripts/past-speakers.spec.ts`.
+
+## Final polish: one spacing scale, a firmer settle, and a stop at Past speakers
+By the owner's brief, every section reads `--section-pad-top` (3rem, 2.75rem on phones), `--section-pad-bottom` (2rem), `--heading-gap` (2rem) and `--hairline-gap` (1rem) from `globals.css`; so do the `/team`, `/merch` and `/tickets` headers. Past speakers stays centred in its screen. Speakers and Countdown no longer leave room for the header, as About, Journey and Past speakers never did: it covers their heading while one scrolls up.
+Settle: reach .24, .6 s; dwell 8vh, up to 40%. A wheel scroll heading past Past speakers at under two window heights per second now glides to rest there (`stops` in `src/config/scrollSettle.ts`). This is the one case where the rest of the same gesture does not cancel a settle. A pause after it has stopped, a harder push, any other input or 1.2 s hands the wheel back.
+Journey: the space under the ruler goes to the cards. The flag counted 24 steps between two cards as if they were months; `src/lib/timecode.ts` now counts real months across years. Only Genesis has a confirmed date, so at the other cards the flag shows the year alone.
+Speakers loses the "×" over the active number. Footer: columns stack from the top and sit in the middle of the spare height, the map (16:10) moves beside the venue text so both columns are about as tall, and Ambassadors leaves the links. This supersedes the column spread in "Footer: sized to its content".
+Merch cards get the ticket cards' BUY button, linked to the store address their detail view already uses. The favicon set is traced from the logo file by `scripts/favicon.py`.
+Evidence: `docs/critiques/final-polish/{before,after}` (`scripts/polish-capture.mjs`), `scripts/{scroll-settle,journey,merch,foundation}.spec.ts`.
+
+### Merch: products and BUY on one screen
+By the owner's request the photos give way to the buttons: their height is capped at what the window leaves after the header, title, text and button, so both products end 32px above the fold from 720px tall up. Below that the photo keeps 11rem and the page scrolls. Evidence: `scripts/merch.spec.ts`, `docs/critiques/final-polish/after/*-merch.jpg`.

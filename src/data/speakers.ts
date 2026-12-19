@@ -49,8 +49,6 @@ export const speakersSection = {
   exit: { from: 1, to: .4, opacity: .3, shiftPx: -16 },
   enter: {
     from: .95, to: .35, opacity: .2, shiftPx: 16, lineDelay: .06, lineStagger: .04,
-    /** The red "×" pops in above the first number once the entrance is this far along. */
-    markAt: .6, markMs: 160,
   },
   portrait: {
     cellPx: 11,
@@ -67,8 +65,8 @@ export const speakersSection = {
    * the incoming ones follow `delay` later, while the portrait already shows through the grid.
    */
   profile: { out: .25, outStagger: .03, delay: .28, in: .4, inStagger: .04, maxNameLines: 2 },
-  /** The "×" and the red segment slide to the active number. */
-  markSlideMs: 300,
+  /** The red segment slides to the active number. */
+  segmentSlideMs: 300,
   band: { height: .06, ms: 8000, opacity: .9 },
   /** The end of the last speaker's slice: the portrait breaks into its grid before the section lets go. */
   outro: { vh: 35 },

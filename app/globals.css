@@ -23,6 +23,12 @@
   --space-16: 4rem;
   --space-24: 6rem;
 
+  /* Shared by every section: its own padding, heading to content, and a hairline to what follows it. */
+  --section-pad-top: 3rem;
+  --section-pad-bottom: 2rem;
+  --heading-gap: 2rem;
+  --hairline-gap: 1rem;
+
   --type-hero: clamp(2.25rem, 18vw, 22rem);
   --type-section: clamp(2rem, 6vw, 7.5rem);
   --type-body: clamp(1rem, 1.4vw, 1.25rem);
@@ -47,6 +53,7 @@
 @media (max-width: 47.99rem) {
   :root {
     --gutter: 1.25rem;
+    --section-pad-top: 2.75rem;
   }
 }
 

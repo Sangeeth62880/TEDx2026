@@ -73,6 +73,17 @@ test("Merch loads directly and refreshes with the live catalog and product detai
     await page.mouse.move(1, 1);
     await page.waitForTimeout(700);
   }
+  // Each card orders from the same place as its detail view.
+  const buy = page.locator("#merch").getByRole("link", { name: siteCopy.merchBuy, exact: true });
+  await expect(buy).toHaveCount(content.merch.length);
+  for (const [i, item] of content.merch.entries()) {
+    await expect(buy.nth(i)).toHaveAttribute("href", item.url!);
+    await expect(buy.nth(i)).toHaveAttribute("target", "_blank");
+    const card = (await products.nth(i).boundingBox())!, button = (await buy.nth(i).boundingBox())!;
+    expect(Math.abs(button.width - card.width)).toBeLessThan(1);
+    // On desktop the products and their buttons share the first screen.
+    if (desktop(info.project.name)) expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
   await products.first().click();
   const panel = page.getByRole("dialog");
   await expect(panel).toBeVisible();

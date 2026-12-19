@@ -161,7 +161,7 @@ export function Speakers() {
 
   return <section id="speakers" ref={holder} tabIndex={-1} className={styles.holder} aria-labelledby="speakers-heading"
     data-hud-index="04" data-hud-name={config.copy.heading.toUpperCase()} onKeyDown={keys}
-    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--slide-ms": `${config.markSlideMs}ms`, "--mark-ms": `${config.enter.markMs}ms` } as CSSProperties}>
+    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--slide-ms": `${config.segmentSlideMs}ms` } as CSSProperties}>
     <div ref={view} className={styles.view}>
       <header className={styles.header} data-enter>
         <h2 id="speakers-heading" className={`display ${styles.heading}`}>{config.copy.heading}</h2>
@@ -171,7 +171,7 @@ export function Speakers() {
               onFocus={event => { if (event.currentTarget.matches(":focus-visible")) passage.current?.reveal(); }}
               onClick={() => passage.current?.goTo(index)}>{two(index + 1)}</button>
           </li>)}
-          <li className={styles.markSlot} aria-hidden="true" role="presentation"><span className={styles.mark} /><span className={styles.segment} /></li>
+          <li className={styles.segmentSlot} aria-hidden="true" role="presentation"><span className={styles.segment} /></li>
         </ul>
       </header>
       <div className={styles.spotlight}>

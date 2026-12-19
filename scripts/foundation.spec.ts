@@ -102,3 +102,13 @@ test("the dated archive and the upcoming event have distinct records", () => {
   expect(members).toHaveLength(28);
   expect(content.merch.map(product => product.price)).toEqual(["₹369", "₹749"]);
 });
+
+test("Every page carries the TEDx favicon set", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "1440", "The head is the same at every size.");
+  for (const path of ["/", "/team", "/merch", "/tickets"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    const icons = await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"]').evaluateAll(nodes => nodes.map(node => new URL((node as HTMLLinkElement).href).pathname));
+    expect(icons, path).toEqual(["/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/favicon.svg", "/apple-touch-icon.png"]);
+    for (const icon of icons) expect((await request.get(icon)).status(), icon).toBe(200);
+  }
+});

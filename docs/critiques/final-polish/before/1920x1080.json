@@ -1,0 +1,70 @@
+{
+ "tickets": {
+  "h1Top": 167,
+  "h1Bottom": 326
+ },
+ "merch": {
+  "h1Top": 104,
+  "h1Bottom": 212
+ },
+ "team": {
+  "h1Top": 136,
+  "h1Bottom": 215
+ },
+ "home": {
+  "about": {
+   "height": 1080,
+   "scroll": 1079,
+   "padTop": 48,
+   "padBottom": 32,
+   "headingAt": 57,
+   "headingH": 20,
+   "rowGap": 72
+  },
+  "journey": {
+   "height": 1080,
+   "scroll": 1079,
+   "padTop": 43,
+   "padBottom": 86,
+   "headingAt": 44,
+   "headingH": 17,
+   "rowGap": 38
+  },
+  "speakers": {
+   "height": 1080,
+   "scroll": 1080,
+   "padTop": 96,
+   "padBottom": 24,
+   "headingAt": 112,
+   "headingH": 79,
+   "rowGap": 0
+  },
+  "countdown": {
+   "height": 1080,
+   "scroll": 1080,
+   "padTop": 88,
+   "padBottom": 32,
+   "headingAt": 96,
+   "headingH": 20,
+   "rowGap": 24
+  },
+  "past-speakers": {
+   "height": 1080,
+   "scroll": 1078,
+   "padTop": 84,
+   "padBottom": 84,
+   "headingAt": 171,
+   "headingH": 119,
+   "rowGap": 0
+  },
+  "footer": {
+   "height": 1080,
+   "scroll": 1080,
+   "padTop": 0,
+   "padBottom": 0,
+   "headingAt": 45,
+   "headingH": 50,
+   "rowGap": 0
+  }
+ }
+}

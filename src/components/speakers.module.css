@@ -7,7 +7,7 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
-  padding-block: clamp(2.75rem, 8vw, 4.5rem);
+  padding-block: var(--section-pad-top) var(--section-pad-bottom);
   overflow-y: clip;
 }
 
@@ -22,18 +22,14 @@
 .index button { display: block; width: var(--cell); padding: 1.6rem 0 .9rem; border: 0; background: none; color: var(--muted); text-align: center; cursor: pointer; opacity: .4; transition: opacity var(--slide-ms) linear, color var(--slide-ms) linear; }
 .index button[aria-current] { color: var(--ink); opacity: 1; }
 .index button:focus-visible { opacity: 1; outline-offset: -2px; }
-.index .markSlot { position: static; display: contents; }
-.mark, .segment { position: absolute; left: 0; width: var(--cell); transform: translateX(calc(var(--active) * 100%)); transition: transform var(--slide-ms) cubic-bezier(.215, .61, .355, 1); pointer-events: none; }
-.mark { top: .4rem; height: 11px; }
-/* The About grid's "×": 9px strokes, 1.25px wide, at its resting 1.15 scale. */
-.mark::before, .mark::after { content: ""; position: absolute; left: calc(50% - 5.175px); top: calc(50% - .72px); width: 10.35px; height: 1.44px; background: var(--red); transform: rotate(45deg); }
-.mark::after { transform: rotate(-45deg); }
+.index .segmentSlot { position: static; display: contents; }
+.segment { position: absolute; left: 0; width: var(--cell); transform: translateX(calc(var(--active) * 100%)); transition: transform var(--slide-ms) cubic-bezier(.215, .61, .355, 1); pointer-events: none; }
 .segment { bottom: -1px; height: 1px; background: var(--red); }
 @media (hover: hover) {
   .index button:hover { opacity: 1; }
 }
 
-.spotlight { display: grid; gap: 1.75rem; margin-block-start: 1.25rem; }
+.spotlight { display: grid; gap: 1.75rem; margin-block-start: var(--hairline-gap); }
 .frame { position: relative; aspect-ratio: 4 / 5; touch-action: pan-y; background: var(--bg); }
 .frame::after { content: ""; position: absolute; inset: 0; opacity: .2; background-image: url("/hero-2026/grain.png"); pointer-events: none; }
 .frame figure { position: absolute; inset: 0; overflow: clip; }
@@ -77,7 +73,7 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (min-width: 48rem) {
-  .view { height: 100vh; height: 100svh; min-height: 34rem; padding-block: calc(var(--masthead-height) + 1rem) 1.5rem; }
+  .view { height: 100vh; height: 100svh; min-height: 34rem; }
   .header { flex-direction: row; align-items: end; justify-content: space-between; gap: 2rem; }
   .heading { padding-block-end: .9rem; }
   .spotlight { --share: 42cqw; flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; gap: 6vw; }
@@ -95,10 +91,6 @@
   .holder { height: calc(100svh + var(--speakers-run) * 1svh); overflow-anchor: none; }
   .view { position: sticky; top: 0; min-height: 0; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mark::before, .mark::after { transition: scale var(--mark-ms) var(--ease-reveal); }
-  .view[data-unmarked] .mark::before, .view[data-unmarked] .mark::after { scale: 0; }
-}
 
 @media (max-width: 47.99rem) {
   .index { overflow: auto hidden; scrollbar-width: none; margin-block-end: -1px; }
@@ -107,7 +99,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holder :is(button, a, .mark, .segment, .tip) { transition: none; }
+  .holder :is(button, a, .segment, .tip) { transition: none; }
 }
 
 /* Without scripts the portraits become a plain list. */

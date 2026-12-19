@@ -98,7 +98,7 @@
   position: relative;
   z-index: 2;
   margin-inline: var(--gutter);
-  padding-top: calc(var(--masthead-height) + clamp(1.5rem, 4vh, 3.5rem));
+  padding-top: calc(var(--masthead-height) + var(--section-pad-top));
 }
 
 .section {
@@ -142,7 +142,7 @@
   font-size: clamp(3.3rem, 11.5vw, 11rem);
   /* Cancels the T's side bearing, so its edge sits on the gutter. */
   margin-inline-start: -.037em;
-  margin-bottom: clamp(1.25rem, 3vh, 2.5rem);
+  margin-bottom: var(--heading-gap);
 }
 
 .layout {
@@ -312,7 +312,7 @@
   gap: 1rem;
   margin: 0;
   border-top: 1px solid var(--hair);
-  padding-block: clamp(1rem, 2vh, 1.5rem);
+  padding-block: var(--hairline-gap);
 }
 
 .metadata>div {

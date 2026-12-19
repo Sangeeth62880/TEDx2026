@@ -6,7 +6,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block: clamp(2rem, 6svh, 3.5rem) clamp(1.25rem, 3svh, 2rem);
+  padding-block: var(--section-pad-top) var(--heading-gap);
   border-block-end: 1px solid var(--hair);
 }
 .head > * { margin: 0; font-size: clamp(2rem, 5vw, 5.5rem); line-height: .95; }

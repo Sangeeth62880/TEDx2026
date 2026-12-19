@@ -10,6 +10,7 @@ import { clampUnit } from "@/lib/baseline";
 import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
+import { createTimecode } from "@/lib/timecode";
 import type { createJourneySmear } from "@/gl/JourneySmear";
 import { ArchivePhoto, ContactSheet } from "./ArchiveMedia";
 import styles from "./journey.module.css";
@@ -18,6 +19,7 @@ import styles from "./journey.module.css";
 const editions = [...content.editions].sort((a, b) => a.year - b.year);
 const last = editions.length - 1;
 const span = Math.max(1, last);
+const timecode = createTimecode(editions);
 const nameOf = (edition: Edition) => edition.name || edition.title;
 
 // Server only, so the gap is reported by the build and the dev terminal.
@@ -153,7 +155,7 @@ export function Journey() {
           head.current!.style.transform = `translate3d(${position / span * dockWidth}px,0,0)`;
           lastPosition = position;
         }
-        const code = year + ":" + String(Math.floor((position-current)*24)).padStart(2,"0");
+        const code = timecode(position);
         if (output.current!.value !== code && (time - lastCode >= 1 / 12 || root.dataset.year !== year)) {
           output.current!.value = code;
           lastCode = time;
@@ -257,7 +259,7 @@ export function Journey() {
       <div id="ruler-dock" className={styles.dock}>
         {editions.map(({ year },i) => <div key={year} className={styles.tick} style={{left:i/span*100+"%", "--tick-width": 100/span+"%"} as CSSProperties}>
           <span>{year}</span>{i<last && <i />}</div>)}
-        <div className={styles.head} ref={head} data-journey-head><output ref={output}>{editions[0].year}:00</output></div>
+        <div className={styles.head} ref={head} data-journey-head><output ref={output}>{timecode(0)}</output></div>
       </div>
     </div>
     <div className={styles.mobileHead} aria-hidden="true" />

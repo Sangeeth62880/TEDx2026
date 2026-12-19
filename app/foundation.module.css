@@ -186,6 +186,8 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 /* About's rolling banner: the script sets one set's width as the shift and the time that keeps the speed constant. */
 .bannerView {
   overflow: hidden;
+  font-size: 1.125rem;
+  letter-spacing: var(--tracking-label);
   white-space: nowrap;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);

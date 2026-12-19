@@ -4,7 +4,8 @@ precision highp int;
 in vec2 vUV;
 uniform sampler2D uGlyphs;
 uniform vec2 uSize, uCap, uShiftGlyph, uShiftInk;
-uniform float uTick, uErode, uEntry, uEm, uScan;
+uniform float uTick, uErode, uEntry, uEm, uScan, uStripe;
+uniform vec3 uGrey;
 out vec4 fragColor;
 
 float hash(vec2 p) {
@@ -45,7 +46,8 @@ void main() {
     alpha *= mix(1., smoothstep(threshold - .16, threshold + .12, mask.g), .88);
   }
   float lower = smoothstep(.70, .86, row);
-  alpha *= 1. - .12 * lower * step(4., mod(floor(pixel.y - uCap.x), 6.));
+  // Stripes are a grey of their own, not a gap that shows whatever is behind.
+  vec3 ink = mix(vec3(237., 236., 231.) / 255., uGrey, uStripe * lower * step(4., mod(floor(pixel.y - uCap.x), 6.)));
   if (uScan >= 0.) alpha *= 1. - .22 * (1. - smoothstep(0., 1.5, abs(row - uScan) * (uCap.y - uCap.x)));
   if (uErode > 0.) {
     float threshold = uErode * 1.75 - (1. - row) * .48;
@@ -53,5 +55,5 @@ void main() {
   }
   alpha *= uEntry;
   float grain = 1. + .14 * (hash(cell + uTick * vec2(29., 53.)) - .5);
-  fragColor = vec4((vec3(237., 236., 231.) / 255.) * grain * alpha, alpha);
+  fragColor = vec4(ink * grain * alpha, alpha);
 }

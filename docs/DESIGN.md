@@ -529,3 +529,10 @@ By the owner's request, every trip to or from `/team` now plays the dust cover t
 The diagonal "+" overlay is gone: `src/lib/grid/wave.ts`, its canvas and CSS, `data-route-wave`, `data-route-clearing` and `route:clearing`. The grid used by the Speakers outro and the countdown (`glyphs.ts`) is untouched.
 Team's header entrance is unchanged but now starts on `route:revealed`, after the dust, as the Merch title does. Photos on the first screen do not wait: they are in place under the dust (`data-seen="covered"`), because holding them back left empty tiles for over a second. Groups further down, and direct visits, keep the tile reveal. The home renderer no longer waits when coming from Team, the same as from Merch.
 Evidence: `scripts/team.spec.ts` logs each leg's phases and lengths against Merch to Tickets; `docs/critiques/team-transition/{before,after}`.
+
+## Hero contrast: deeper blacks, truer reds, cleaner greys
+By the owner's request. Every value is in `src/config/heroColor.ts`; nothing moves and no copy changes.
+The figure is graded in an added step of `composite.frag` (`uGrade`, off by default), so the golden frames still differ by 0 pixels. Levels and the S curve act on brightness only and saturation never brightens, because per-channel crushing turned the reds neon and clipped the face. The red is the site's `--red`. The loader samples this same render, so its dust matches; the dust into About already uses `--red`.
+The vignette belongs to the hero now, not the viewport: 40% at the edges, fading to exactly `--bg` where About starts. The glow is 15% smaller; its strength is 2, which makes the red that shows beside the head about 25% stronger than before (1.25 left it dimmer, as most of the glow is behind the head).
+The frame, ticks, corners and ANOMALY's stripes are a neutral `#5a5a5e`. The Attention Field goes from .13 to .09, so it keeps its distance from the darker figure (`hero-field.spec.ts`). The static fallback has its own graded export (`scripts/hero-fallback.mjs`); the originals stay for the other pages.
+Evidence: `docs/critiques/hero-contrast/{before,after}`.

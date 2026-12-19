@@ -7,6 +7,7 @@ import { nextFrame } from "@/lib/scroll";
 import { getQuality, renderStats } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
+import { heroColor, hexToRgb } from "@/config/heroColor";
 import { anomalyX, figureErosion, wordErosion } from "@/lib/anomalyX";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
@@ -233,6 +234,8 @@ export class Experience {
     this.shader = new HeroShader(this.gl, ...this.textures);
     this.shader.beforeComposite = this.drawHeroForeground;
     if (this.heading) {
+      // Set before the loader samples the figure, so its dust already carries the graded colours.
+      this.shader.grade = { ...heroColor, red: hexToRgb(heroColor.redValue) };
       this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
       if (this.materials.variant === "field" && this.heroFrame) {
         this.field = new AttentionField(this.gl, this.materials.claimTimedAnomaly);
@@ -490,7 +493,8 @@ export class Experience {
     if (!materials) return;
     const opacity = this.entry * (1 - clampUnit(this.dissolveAmount * 1.18));
     const still = this.reduced.matches;
-    materials.drawGround(now, this.box(this.plane), this.surface, opacity, still);
+    const page = this.heroFrame?.parentElement, bounds = page ? this.box(page) : this.surface;
+    materials.drawGround(now, this.box(this.plane), this.surface, opacity, still, bounds.top + bounds.height);
     if (!still && this.dust && materials.variant !== "b" && materials.variant !== "off" && opacity > 0 && materials.glyphTexture) {
       this.dust.drawAmbient(now, opacity, materials.glyphTexture);
     }
@@ -509,7 +513,7 @@ export class Experience {
         now, bootAt: this.fieldBootAt, progress: this.dissolveAmount, entry: this.entry, still,
         intro: this.introActive, frame, surface: this.surface, plane, mobile: this.mobile.matches,
         lattice: anomalyX.gridBox() ?? frame, head: heroHead(plane),
-        portrait, viewport, word: materials.wordMask(heading, this.surface),
+        opacity: heroColor.fieldOpacity, portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }
     materials.drawWord(now, heading, this.surface, this.entry, wordErosion(this.dissolveAmount), still,

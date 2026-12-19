@@ -569,6 +569,9 @@ export const artwork = {
   subject: {
     src: "/hero-2026/portrait.webp",
     mobile: "/hero-2026/portrait-mobile.webp",
+    /** The same portrait with the hero's grade (scripts/hero-fallback.mjs). */
+    hero: "/hero-2026/portrait-hero.webp",
+    heroMobile: "/hero-2026/portrait-mobile-hero.webp",
     alt: "",
     width: 2326,
     height: 1290,

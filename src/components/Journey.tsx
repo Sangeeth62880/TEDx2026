@@ -36,6 +36,7 @@ export function Journey() {
   const opener = useRef<HTMLButtonElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
   const focused = useRef<HTMLButtonElement | null>(null);
+  const inSheet = useRef(false);
   const [sheet,setSheet] = useState<{ edition: Edition; rect: DOMRect } | null>(null);
 
   useEffect(() => {
@@ -48,9 +49,22 @@ export function Journey() {
     let disposed = false;
     let entered = false;
     let images = Array.from(track.querySelectorAll<HTMLImageElement>("[data-archive-photo] img"));
+    /** Each photograph with its smear layer and its place in the strip, so a frame reads no layout. */
+    let tiles: { image: HTMLImageElement; canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number }[] = [];
+    const measureTiles = () => {
+      const strip = track.getBoundingClientRect(), frame = root.getBoundingClientRect();
+      tiles = images.flatMap(image => {
+        const canvas = image.closest("[data-archive-photo]")?.querySelector<HTMLCanvasElement>("[data-archive-smear]");
+        if (!canvas) return [];
+        const rect = image.getBoundingClientRect();
+        return [{ image, canvas, left: rect.left - strip.left, top: rect.top - frame.top, width: rect.width, height: rect.height }];
+      });
+    };
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
     const photoChanges = new MutationObserver(records => {
       if (records.some(record => record.target instanceof Element && record.target.closest("[data-archive-photo]"))) {
         images = Array.from(track.querySelectorAll<HTMLImageElement>("[data-archive-photo] img"));
+        measureTiles();
         void schedulePhotos().catch(() => { /* The DOM photograph remains visible. */ });
       }
     });
@@ -100,7 +114,7 @@ export function Journey() {
       const rootBox = documentBox(root);
       let frameWidth = frames[0].offsetWidth;
       let height = root.clientHeight, dockWidth = dock.clientWidth, top = 0;
-      let lastPosition = NaN, lastCode = -Infinity;
+      let lastPosition = NaN, lastCode = -Infinity, stripLeft = 0, shownCode = output.current!.value;
       const measure = (self: ScrollTrigger) => {
         lastPosition = NaN;
         rootBox.measure();
@@ -109,6 +123,8 @@ export function Journey() {
         dockWidth = dock.clientWidth;
         top = self.start;
         if (!pinned) frameBoxes.forEach(box => box.measure());
+        stripLeft = track.parentElement!.getBoundingClientRect().left;
+        measureTiles();
       };
       const timeline = ScrollTrigger.create({
         animation,
@@ -127,7 +143,6 @@ export function Journey() {
           settle();
           return;
         }
-        const inSheet = Boolean(root.querySelector("dialog"));
         let position = pinned ? Math.min(last, transport.progress * last) : timeline.progress * last;
         position = Math.round(position * 100000) / 100000;
         // Scroll positions round to whole pixels, so a tick is exact only to about one.
@@ -141,7 +156,7 @@ export function Journey() {
         }
         const current = Math.floor(position);
         const year = String(editions[current].year);
-        const speed = inSheet || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : clampUnit(Math.abs(getScrollSnapshot().velocity)*.00045);
+        const speed = inSheet.current || still.matches ? 0 : clampUnit(Math.abs(getScrollSnapshot().velocity)*.00045);
         const effect = speed >= .006;
         if (effect && !release) release = claimAnomaly(motionPriority.scroll, settle);
         if (!effect) settle();
@@ -152,23 +167,21 @@ export function Journey() {
           lastPosition = position;
         }
         const code = timecode(position);
-        if (output.current!.value !== code && (time - lastCode >= 1 / 12 || root.dataset.year !== year)) {
-          output.current!.value = code;
+        if (shownCode !== code && (time - lastCode >= 1 / 12 || root.dataset.year !== year)) {
+          output.current!.value = shownCode = code;
           lastCode = time;
         }
         if (root.dataset.year !== year) root.dataset.year = year;
-        for (const img of images) {
-          const canvas = img.closest("[data-archive-photo]")?.querySelector<HTMLCanvasElement>("[data-archive-smear]");
-          if (!canvas) continue;
-          if (!getQuality().sections || intensity < .006) {
-            canvas.hidden = true;
+        const smearing = intensity >= .006 && getQuality().sections;
+        for (const tile of tiles) {
+          const { image, canvas } = tile;
+          const left = stripLeft + tile.left - (pinned ? position * frameWidth : 0), top = offset + tile.top;
+          if (!smearing || left + tile.width < 0 || left > innerWidth || top + tile.height < 0 || top > innerHeight) {
+            if (!canvas.hidden) canvas.hidden = true;
             continue;
           }
-          const rect = img.getBoundingClientRect();
-          if (rect.right < 0 || rect.left > innerWidth || rect.bottom < 0 || rect.top > innerHeight) { canvas.hidden = true; continue; }
-          const width = Math.min(720, Math.round(rect.width));
-          const height = rect.width ? Math.round(width * rect.height / rect.width) : 0;
-          renderer?.draw(img, canvas, intensity, width, height);
+          const width = Math.min(720, Math.round(tile.width));
+          renderer?.draw(image, canvas, intensity, width, tile.width ? Math.round(width * tile.height / tile.width) : 0);
         }
       };
       gsap.ticker.add(tick);
@@ -216,6 +229,7 @@ export function Journey() {
   function open(edition: Edition, button: HTMLButtonElement) {
     opener.current = button;
     const rect = button.getBoundingClientRect();
+    inSheet.current = true;
     setSheet({ edition, rect });
   }
   return <section id="journey" ref={section} className={styles.archive} aria-labelledby="journey-heading"
@@ -254,6 +268,6 @@ export function Journey() {
       </div>
     </div>
     <div className={styles.mobileHead} aria-hidden="true" />
-    {sheet && <ContactSheet edition={sheet.edition} origin={sheet.rect} close={() => { setSheet(null); nextFrame(() => { opener.current?.focus({preventScroll:true}); opener.current = null; }); }} />}
+    {sheet && <ContactSheet edition={sheet.edition} origin={sheet.rect} close={() => { inSheet.current = false; setSheet(null); nextFrame(() => { opener.current?.focus({preventScroll:true}); opener.current = null; }); }} />}
   </section>;
 }

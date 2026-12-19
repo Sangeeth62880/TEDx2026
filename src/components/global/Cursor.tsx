@@ -155,7 +155,7 @@ function CursorOverlay() {
         previousScroll = window.scrollY;
         if (scrolled) hover = document.elementFromPoint(x, y);
         const next = hover?.closest<HTMLElement>('[data-cursor="link"], [data-cursor="media"]') ?? null;
-        insideObserverScene = Boolean(hover?.closest("#hero, #about, [data-baseline-field]"));
+        insideObserverScene = Boolean(hover?.closest("#hero, #about"));
         if (next === target && target && (scrolled || dirtyTarget) && !tween?.isActive()) {
           const bounds = target.getBoundingClientRect();
           Object.assign(rect, { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });

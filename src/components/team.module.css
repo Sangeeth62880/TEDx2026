@@ -2,20 +2,15 @@
 .team { padding-block-start: var(--masthead-height); outline: 0; }
 
 .head {
-  position: relative;
-  display: grid;
-  align-content: end;
-  justify-items: start;
-  gap: min(1.6svh, 1rem);
-  min-height: min(72svh, 46rem);
-  padding-block: clamp(2rem, 6svh, 4rem);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: clamp(2rem, 6svh, 3.5rem) clamp(1.25rem, 3svh, 2rem);
   border-block-end: 1px solid var(--hair);
 }
-.head > :not(canvas) { position: relative; margin: 0; }
-.head h1 { font-size: .78rem; }
-.total { font-size: min(12vw, 26svh, 11rem); line-height: .85; margin-block: .13em .05em !important; font-variant-numeric: tabular-nums; }
-.hint { color: var(--muted); font-size: .65rem; }
-.field { position: absolute; inset-block: 0; right: 0; width: 58%; height: 100%; }
+.head > * { margin: 0; font-size: clamp(2rem, 5vw, 5.5rem); line-height: .95; }
+.total { font-variant-numeric: tabular-nums; }
 
 .body { display: grid; grid-template-columns: minmax(0, 22fr) minmax(0, 78fr); column-gap: var(--gutter); align-items: start; }
 
@@ -77,7 +72,6 @@
   .tile:is(:hover, :focus-visible) img { filter: grayscale(0) contrast(1); }
   .tiles:has(.tile:is(:hover, :focus-visible)) .tile:not(:hover, :focus-visible) { opacity: var(--dim); }
 }
-@media (hover: none) { .hint { display: none; } }
 
 .signOff {
   display: flex;
@@ -93,10 +87,8 @@
 @keyframes rise { from { opacity: 0; transform: translateY(var(--rise)); } }
 @keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .enter { animation: rise var(--rise-ms) cubic-bezier(.215, .61, .355, 1) var(--enter-after) both; }
-  .total.enter { animation-delay: calc(var(--enter-after) + var(--stagger)); }
-  .total ~ .enter { animation-delay: calc(var(--enter-after) + 2 * var(--stagger)); }
-  .hint.enter { animation-delay: calc(var(--enter-after) + 3 * var(--stagger)); }
+  .enter { animation: rise var(--rise-ms) cubic-bezier(.215, .61, .355, 1) both; }
+  .total.enter { animation-delay: var(--stagger); }
   :global(html[data-route-changing]:not([data-route-clearing])) .enter { animation-play-state: paused; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -124,8 +116,5 @@
   .tiles { grid-template-columns: repeat(var(--columns-tablet), minmax(0, 1fr)); }
 }
 @media (max-width: 47.99rem) {
-  .head { min-height: 0; padding-block: 2rem; }
-  .field { display: none; }
-  .total { font-size: 30vw; }
   .tiles { grid-template-columns: repeat(var(--columns-mobile), minmax(0, 1fr)); row-gap: 1.1rem; }
 }

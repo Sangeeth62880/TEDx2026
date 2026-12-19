@@ -17,9 +17,7 @@ export type TeamMember = {
 
 /** Every tunable of the Team page, its route transition and its copy. */
 export const teamPage = {
-  label: "04 - OBSERVERS",
-  line: "PEOPLE BEHIND ANOMALY",
-  hint: "HOVER TO RESOLVE",
+  heading: "People behind Anomaly",
   index: "Departments",
   title: "Team | TEDxCUSAT",
   description: "The people behind TEDxCUSAT 2027: Anomaly.",
@@ -28,8 +26,8 @@ export const teamPage = {
   columns: { desktop: 5, tablet: 4, mobile: 2 },
   gapPx: 12,
   defaultFocus: "50% 20%",
-  /** Header: rows of the grid fade within gridMs, then the three lines follow. */
-  header: { gridOpacity: .3, cellPx: 44, gridMs: 400, rowMs: 160, riseMs: 400, risePx: 8, staggerMs: 80, countMs: 600 },
+  /** Header: the heading rises, then the count. */
+  header: { riseMs: 400, risePx: 8, staggerMs: 80, countMs: 600 },
   /** Tiles resolve once per group: the diagonal step, each tile's fade and its starting scale. */
   tiles: { staggerMs: 40, fadeMs: 300, scaleFrom: .98, threshold: .12 },
   hover: { ms: 300, dim: .7 },
@@ -42,7 +40,7 @@ export const teamPage = {
  */
 export const departments: Department[] = [
   { id: "faculty", name: "Faculty Coordinators", order: 1 },
-  { id: "organizers", name: "Licensee and Organizers", order: 2 },
+  { id: "organizers", name: "Organizers", order: 2 },
   { id: "curation", name: "Curation", order: 3 },
   { id: "tech", name: "Tech", order: 4 },
   { id: "design", name: "Design", order: 5 },

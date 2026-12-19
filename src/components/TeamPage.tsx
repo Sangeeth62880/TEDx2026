@@ -9,7 +9,6 @@ import { documentBox } from "@/lib/documentBox";
 import { useReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { connectBaselineField } from "./team/BaselineField";
 import styles from "./team.module.css";
 
 const { columns, header, hover, nav, tiles } = teamPage;
@@ -19,7 +18,7 @@ const total = pad(members.length);
 const variables = {
   "--columns-desktop": columns.desktop, "--columns-tablet": columns.tablet, "--columns-mobile": columns.mobile,
   "--gap": `${teamPage.gapPx}px`, "--hover-ms": `${hover.ms}ms`, "--dim": hover.dim, "--mark-ms": `${nav.markMs}ms`,
-  "--enter-after": `${header.gridMs}ms`, "--rise-ms": `${header.riseMs}ms`, "--rise": `${header.risePx}px`, "--stagger": `${header.staggerMs}ms`,
+  "--rise-ms": `${header.riseMs}ms`, "--rise": `${header.risePx}px`, "--stagger": `${header.staggerMs}ms`,
   "--tile-step": `${tiles.staggerMs}ms`, "--tile-ms": `${tiles.fadeMs}ms`, "--tile-from": tiles.scaleFrom,
 } as CSSProperties;
 
@@ -161,12 +160,9 @@ function DepartmentIndex() {
 }
 
 export function TeamPage() {
-  const field = useRef<HTMLCanvasElement>(null);
   const count = useRef<HTMLParagraphElement>(null);
   const reduced = useReducedMotion();
   const date = tba(content.event.date);
-
-  useEffect(() => connectBaselineField(field.current!, uncovered, reduced), [reduced]);
 
   useEffect(() => {
     const node = count.current!;
@@ -175,7 +171,7 @@ export function TeamPage() {
     let tween: gsap.core.Tween | undefined;
     const start = () => {
       tween ??= gsap.to(state, {
-        value: members.length, duration: header.countMs / 1000, delay: (header.gridMs + header.staggerMs) / 1000, ease: "power2.out",
+        value: members.length, duration: header.countMs / 1000, delay: header.staggerMs / 1000, ease: "power2.out",
         onUpdate: () => { node.textContent = pad(Math.round(state.value)); },
       });
     };
@@ -192,11 +188,8 @@ export function TeamPage() {
 
   return <div id="team" data-route-entry tabIndex={-1} className={styles.team} style={variables}>
     <header className={styles.head}>
-      <canvas ref={field} className={styles.field} aria-hidden="true" data-baseline-field />
-      <h1 className={`label ${styles.enter}`}>{teamPage.label}</h1>
+      <h1 className={`display ${styles.enter}`}>{teamPage.heading}</h1>
       <p ref={count} className={`display ${styles.total} ${styles.enter}`} data-team-total>{total}</p>
-      <p className={`label ${styles.enter}`}>{teamPage.line}</p>
-      <p className={`label ${styles.hint} ${styles.enter}`}>{teamPage.hint}</p>
     </header>
     <div className={styles.body}>
       <DepartmentIndex />

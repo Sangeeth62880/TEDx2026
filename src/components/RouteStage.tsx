@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
-import { artwork, content } from "@/content/content";
+import { content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
 import { Corners } from "./global/Corners";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
@@ -22,10 +22,7 @@ export const useRouteNavigation = () => useContext(Navigation);
 export function RouteLink({ onClick, onPointerEnter, onFocus, ...props }: ComponentProps<typeof Link>) {
   const follow = useRouteNavigation();
   const router = useRouter();
-  const prefetch = () => {
-    if (props.href === "/tickets") prefetchTickets(router);
-    if (props.href === "/team") router.prefetch("/team");
-  };
+  const prefetch = () => prefetchRoute(router, props.href);
   return <Link {...props} prefetch={false}
     onPointerEnter={event => { onPointerEnter?.(event); prefetch(); }}
     onFocus={event => { onFocus?.(event); prefetch(); }}
@@ -35,14 +32,22 @@ export function RouteLink({ onClick, onPointerEnter, onFocus, ...props }: Compon
   }} />;
 }
 
-let portraitPrefetched = false;
-function prefetchTickets(router: ReturnType<typeof useRouter>) {
-  router.prefetch("/tickets");
-  if (portraitPrefetched) return;
-  portraitPrefetched = true;
-  const portrait = new Image();
-  portrait.fetchPriority = "low";
-  portrait.src = artwork.hero.portrait;
+const prefetchable = ["/merch", "/tickets", "/team"];
+let photosRequested = false;
+/** A page's code loads when a visitor reaches for its link, never with the page they are on. */
+function prefetchRoute(router: ReturnType<typeof useRouter>, href: ComponentProps<typeof Link>["href"]) {
+  if (typeof href !== "string" || !prefetchable.includes(href)) return;
+  router.prefetch(href);
+  if (href !== "/merch" || photosRequested) return;
+  photosRequested = true;
+  const width = innerWidth < 768 ? innerWidth : innerWidth / 2;
+  const desired = width * devicePixelRatio;
+  const size = desired <= 640 ? 640 : desired <= 1280 ? 1280 : 2000;
+  for (const item of content.merch) for (const photo of item.images) {
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = `${photo.base}-${size}.avif`;
+  }
 }
 
 const scrollKey = "tedxScroll";
@@ -86,7 +91,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
   const mountedPath = useRef(path);
   const dispatchingHistory = useRef(false);
   const pendingHistory = useRef<PopStateEvent | null>(null);
-  const prefetched = useRef(false);
 
   useLayoutEffect(() => {
     const dust = new RouteDustDirector(layer.current!);
@@ -364,44 +368,6 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     // A destination is ready when its pathname commits to the root layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, reduced]);
-
-  useEffect(() => {
-    if (path !== "/" || prefetched.current) return;
-    let idle: number | undefined;
-    const hasIdle = typeof window.requestIdleCallback === "function";
-    function prefetch() {
-      if (prefetched.current || idle !== undefined) return;
-      const load = () => {
-        prefetched.current = true;
-        router.prefetch("/merch");
-        router.prefetch("/team");
-        prefetchTickets(router);
-        const width = innerWidth < 768 ? innerWidth : innerWidth / 2;
-        const desired = width * devicePixelRatio;
-        const size = desired <= 640 ? 640 : desired <= 1280 ? 1280 : 2000;
-        for (const item of content.merch) {
-          for (const photo of item.images) {
-            const image = new Image();
-            image.fetchPriority = "low";
-            image.src = `${photo.base}-${size}.avif`;
-          }
-        }
-      };
-      idle = hasIdle ? window.requestIdleCallback(load, { timeout: 3000 }) : window.setTimeout(load, 1200);
-    }
-    if (!document.documentElement.hasAttribute("data-loading")) prefetch();
-    const observer = new MutationObserver(() => {
-      if (!document.documentElement.hasAttribute("data-loading")) prefetch();
-    });
-    observer.observe(document.documentElement, { attributeFilter: ["data-loading"] });
-    return () => {
-      if (idle !== undefined) {
-        if (hasIdle) window.cancelIdleCallback(idle);
-        else clearTimeout(idle);
-      }
-      observer.disconnect();
-    };
-  }, [path, router]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;

@@ -221,29 +221,4 @@ html[data-route-changing] canvas[data-route-dust]:not([data-route-dust="ambient"
   }
 }
 
-[data-ticket-overlay] { display: none; position: fixed; inset: 0; pointer-events: auto; z-index: 10000; }
-[data-ticket-overlay][data-lock-phase] { display: block; }
-[data-ticket-mask] { display: none; }
-[data-lock-phase="collapse"] [data-ticket-mask] { display: block; position: absolute; inset: 0; background: var(--bg); }
-html[data-ticket-lock] canvas[data-route-dust="converge"] { z-index: 10001; pointer-events: none; }
-[data-ticket-overlay][data-lock-phase="lock"],
-[data-ticket-overlay][data-lock-phase="intro"] { background: var(--bg); }
-[data-ticket-brackets] { position: absolute; color: var(--ink); pointer-events: none; }
-[data-ticket-brackets] > span:not(.label) { position: absolute; width: min(14px, 50%); height: 12px; border: 0 solid currentColor; }
-[data-ticket-brackets] > span:nth-child(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
-[data-ticket-brackets] > span:nth-child(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
-[data-ticket-brackets] > span:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
-[data-ticket-brackets] > span:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
-[data-ticket-brackets][data-slice] > span:nth-child(-n+2) { translate: 5px 0; }
-[data-ticket-brackets][data-slice] > span:nth-child(3),
-[data-ticket-brackets][data-slice] > span:nth-child(4) { translate: -5px 0; }
-[data-ticket-brackets] .label { position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; white-space: nowrap; }
-[data-lock-phase="resolve"] [data-ticket-brackets] .label { top: -20px; }
-html[data-ticket-frame="expanding"] [data-ticket-frame] { border-color: transparent; }
-html[data-ticket-lock] [data-route-page] { pointer-events: none; }
-html[data-ticket-boot]:not([data-loading]) [data-route-page] { pointer-events: none; }
 canvas[data-route-dust="ambient"][data-tickets-ambient] { z-index: 4; }
-@media (prefers-reduced-motion: reduce) {
-  html[data-ticket-boot]:not([data-loading]) [data-route-page] { animation: ticket-boot-fade 200ms linear both; }
-}
-@keyframes ticket-boot-fade { from { opacity: 0; } to { opacity: 1; } }

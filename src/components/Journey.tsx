@@ -44,7 +44,6 @@ export function Journey() {
     const media = gsap.matchMedia();
     let renderer: Awaited<ReturnType<typeof journeySmear>>;
     let pending: number | undefined;
-    let resumeUpload: (() => void) | undefined;
     let idle = false;
     let disposed = false;
     let entered = false;
@@ -68,7 +67,7 @@ export function Journey() {
         image.loading = "eager";
         return image.decode().catch(() => {});
       }));
-      if (!smear || disposed || batch !== images || pending !== undefined || resumeUpload) return;
+      if (!smear || disposed || batch !== images || pending !== undefined) return;
       const sent = new Set<string>();
       const queue = () => {
         idle = typeof requestIdleCallback === "function";
@@ -77,18 +76,6 @@ export function Journey() {
       const upload = () => {
         pending = undefined;
         if (disposed || !getQuality().sections) return;
-        if (document.documentElement.hasAttribute("data-ticket-lock")) {
-          const resume = () => {
-            window.removeEventListener("route:revealed", resume);
-            window.removeEventListener("route:cancelled", resume);
-            resumeUpload = undefined;
-            queue();
-          };
-          resumeUpload = resume;
-          window.addEventListener("route:revealed", resume);
-          window.addEventListener("route:cancelled", resume);
-          return;
-        }
         // One photograph per idle moment: each upload decodes its image.
         renderer = smear;
         const next = images.find(image => !sent.has(image.currentSrc || image.src));
@@ -217,10 +204,6 @@ export function Journey() {
       window.removeEventListener("journey:node-pulse", arrive);
       pulse?.kill();
       disposed = true;
-      if (resumeUpload) {
-        window.removeEventListener("route:revealed", resumeUpload);
-        window.removeEventListener("route:cancelled", resumeUpload);
-      }
       if (pending !== undefined) {
         if (idle) cancelIdleCallback(pending);
         else clearTimeout(pending);

@@ -82,32 +82,6 @@ export class RouteDustDirector {
     }
   }
 
-  converge(origin: Point, progress: number) {
-    cancelAnimationFrame(this.frame);
-    this.resize();
-    const { width, height } = this.canvas;
-    this.canvas.dataset.routeDust = "converge";
-    const context = this.context;
-    if (!context) return;
-    context.clearRect(0, 0, width, height);
-    const t = progress ** 3;
-    for (const [x, y, seed] of this.grains) {
-      const theta = seed * 37.7;
-      const targetX = origin.x + Math.cos(theta) * 6 * seed;
-      const targetY = origin.y + Math.sin(theta) * 6 * seed;
-      context.fillStyle = seed > .88 ? "#e02d2d" : "#edece7";
-      context.globalAlpha = (.18 + seed * .48) * (1 - .55 * t);
-      context.fillRect(x * width * (1 - t) + targetX * t, y * height * (1 - t) + targetY * t, seed > .75 ? 2 : 1, 1);
-    }
-    context.globalAlpha = 1;
-  }
-
-  clearLock() {
-    if (this.canvas.dataset.routeDust !== "converge") return;
-    this.canvas.dataset.routeDust = "idle";
-    this.idle(this.ambient);
-  }
-
   play(phase: Phase, origin: Point, duration: number, reduced: boolean) {
     this.finish?.();
     cancelAnimationFrame(this.frame);

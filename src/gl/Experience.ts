@@ -133,7 +133,6 @@ export class Experience {
   private clock = origin;
   private previousFrame?: number;
   private manual = false;
-  private routePaused = false;
   /** Between the steps of the first mount, when a frame would show an unfinished hero. */
   private mounting = false;
   private disposed = false;
@@ -409,14 +408,8 @@ export class Experience {
     else this.requestFrame();
   };
 
-  pauseForRoute(paused: boolean) {
-    this.routePaused = paused;
-    if (paused) this.stopFrame();
-    else this.requestFrame();
-  }
-
   requestFrame = () => {
-    if (!this.routePaused && !this.mounting && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
+    if (!this.mounting && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
       this.cancelFrame = nextFrame(this.frame);
     }
   };

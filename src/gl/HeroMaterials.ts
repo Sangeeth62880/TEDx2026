@@ -3,6 +3,7 @@ import ground from "./shaders/heroGround.frag";
 import lettering from "./shaders/heroLettering.frag";
 import shedVert from "./shaders/heroShedding.vert";
 import shedFrag from "./shaders/heroShedding.frag";
+import { linkProgram, returnProgram, type ProgramSource } from "./programs";
 import { loadCanvasFont, rasterizeHeroGlyphs, type HeroGlyphs } from "./HeroGlyphs";
 import { heroColor, hexToRgb } from "@/config/heroColor";
 import { canHoverWithMotion, claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
@@ -19,25 +20,15 @@ const heroGap = 11000;
 const letterDelay = () => 14000 + Math.random() * 6000;
 type Anomaly = typeof sequence[number];
 type Box = Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">;
-type Pass = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null> };
+export type Pass = { program: WebGLProgram; uniforms: Record<string, WebGLUniformLocation | null>; source: ProgramSource };
+
+export const materialPrograms: readonly ProgramSource[] = [[quad, ground], [quad, lettering], [shedVert, shedFrag]];
 
 export function compileMaterialPass(gl: WebGL2RenderingContext, vertex: string, fragment: string, names: string): Pass {
-  const program = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const message = gl.getProgramInfoLog(program);
-    gl.deleteProgram(program);
-    throw new Error(message ?? "Hero material program failed.");
-  }
+  const program = linkProgram(gl, vertex, fragment);
   return {
     program,
+    source: [vertex, fragment],
     uniforms: Object.fromEntries(names.split(" ").map(name => [name, gl.getUniformLocation(program, name)])),
   };
 }
@@ -250,7 +241,7 @@ export class HeroMaterials {
     delete this.canvas.dataset.heroLettering;
     delete this.canvas.dataset.heroBackground;
     const gl = this.gl;
-    for (const pass of [this.ground, this.letters, this.shed]) gl.deleteProgram(pass.program);
+    for (const { program, source } of [this.ground, this.letters, this.shed]) returnProgram(gl, ...source, program);
     gl.deleteTexture(this.texture);
     gl.deleteBuffer(this.edgeBuffer);
     gl.deleteVertexArray(this.edgeVao);

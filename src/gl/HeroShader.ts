@@ -9,6 +9,7 @@ import streak from "./shaders/streak.frag";
 
 import { revealSweep } from "./formation";
 import speckle from "./shaders/speckle.frag";
+import { takeProgram, type ProgramSource } from "./programs";
 
 const ditherFragment = ditherTemplate.replace("/* shared speckle */\n", speckle);
 const warpFragment = warpTemplate.replace("/* shared streak field */\n", streak);
@@ -18,6 +19,11 @@ const transparentDither = ditherFragment.replace(
   "#version 300 es\n",
   "#version 300 es\n#define main referenceDither\n",
 ) + "\n" + compositeFragment;
+
+/** The same sources the constructor links, for linking them ahead of time. */
+export const heroPrograms: readonly ProgramSource[] = [
+  [portraitVertex, portraitFragment], [quadVertex, warpFragment], [quadVertex, transparentDither],
+];
 
 type Target = {
   fb: WebGLFramebuffer;
@@ -136,6 +142,11 @@ export class HeroShader {
 
   private linkProgram(vertex: string, fragment: string) {
     const gl = this.gl;
+    const linked = takeProgram(gl, vertex, fragment);
+    if (linked) {
+      this.locations.set(linked, new Map());
+      return linked;
+    }
     const vs = this.compileShader(gl.VERTEX_SHADER, vertex);
     let fs: WebGLShader | undefined;
     try {
@@ -406,6 +417,11 @@ export class HeroShader {
   }
 
   captureLook(viewport: PlaneViewport, scale: number, now: number, initialNow: number) {
+    return this.readLook(this.drawLook(viewport, scale, now, initialNow));
+  }
+
+  /** The drawing half of `captureLook`. Reading the pixels back right away waits for the GPU. */
+  drawLook(viewport: PlaneViewport, scale: number, now: number, initialNow: number) {
     const gl = this.gl;
     const { width, height } = viewport;
     const target = this.createFBO(width, height);
@@ -421,20 +437,27 @@ export class HeroShader {
         this.render(tick, viewport, input, false);
       }
       this.render(now, { x: 0, y: 0, width, height }, input, true, target.fb);
-      const pixels = new Uint8Array(width * height * 4);
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      return { texture: target.tex, pixels, width, height };
+      return target;
     } catch (error) {
-      gl.deleteTexture(target.tex);
+      this.deleteFBO(target);
       throw error;
     } finally {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.deleteFramebuffer(target.fb);
       this.reveal = reveal;
       this.dissolve = dissolve;
       this.arrivalMap = arrivalMap;
       this.resetClock();
     }
+  }
+
+  readLook(target: Target) {
+    const gl = this.gl, { fb, tex, w: width, h: height } = target;
+    const pixels = new Uint8Array(width * height * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fb);
+    return { texture: tex, pixels, width, height };
   }
 
   destroy() {

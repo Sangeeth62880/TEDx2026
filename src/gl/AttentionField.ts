@@ -3,6 +3,7 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { ANOMALY_X, anomalyX, gridTier } from "@/lib/anomalyX";
 import type { PlaneViewport } from "./HeroShader";
 import { compileMaterialPass } from "./HeroMaterials";
+import { returnProgram, type ProgramSource } from "./programs";
 import vertex from "./shaders/attentionField.vert";
 import fragment from "./shaders/attentionField.frag";
 
@@ -14,6 +15,8 @@ export const attentionFieldDefaults = {
   lengthMax: 22,
   ramp: [237 / 255, 236 / 255, 231 / 255, 224 / 255, 45 / 255, 45 / 255],
 };
+
+export const fieldPrograms: readonly ProgramSource[] = [[vertex, fragment]];
 
 // The full High grid exceeded the measured frame budget in Chromium.
 const grids = { HIGH: [80, 45], MID: [64, 36], LOW: [40, 22] } as const;
@@ -202,6 +205,6 @@ export class AttentionField {
       this.gl.deleteVertexArray(vao);
       this.gl.deleteBuffer(buffer);
     }
-    this.gl.deleteProgram(this.pass.program);
+    returnProgram(this.gl, ...this.pass.source, this.pass.program);
   }
 }

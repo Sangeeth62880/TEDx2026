@@ -1,6 +1,8 @@
 import { artwork } from "@/content/content";
 import { hasActiveAnomaly } from "@/lib/motion";
-import { HeroShader, loadHeroImage, type GlitchFrame, type PlaneViewport } from "./HeroShader";
+import { HeroShader, heroPrograms, loadHeroImage, type GlitchFrame, type PlaneViewport } from "./HeroShader";
+import { gpuDone, linkAhead } from "./programs";
+import { breathe, atOnce, inSlices } from "@/lib/slices";
 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { nextFrame } from "@/lib/scroll";
@@ -9,10 +11,40 @@ import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
 import { heroColor, hexToRgb } from "@/config/heroColor";
 import { anomalyX, figureErosion, wordErosion } from "@/lib/anomalyX";
-import { DustDirector } from "./DustDirector";
-import { heroHead, HeroMaterials } from "./HeroMaterials";
-import { AttentionField } from "./AttentionField";
+import { DustDirector, dustCapacity, dustPrograms, dustShapes } from "./DustDirector";
+import { heroHead, HeroMaterials, materialPrograms } from "./HeroMaterials";
+import { AttentionField, fieldPrograms } from "./AttentionField";
 import { FieldPointer } from "./FieldPointer";
+
+const sitePrograms = [...heroPrograms, ...materialPrograms, ...fieldPrograms, ...dustPrograms];
+/** The artwork, decoded once for the whole visit. */
+const artworkImages = new Map<string, Promise<HTMLImageElement>>();
+function heroImage(url: string) {
+  let image = artworkImages.get(url);
+  if (!image) {
+    artworkImages.set(url, image = loadHeroImage(url));
+    image.catch(() => artworkImages.delete(url));
+  }
+  return image;
+}
+
+/** The hero's shader and textures while another page is open. The canvas and its context live in the root layout. */
+const parked = new WeakMap<WebGL2RenderingContext, HeroShader>();
+function park(gl: WebGL2RenderingContext, shader: HeroShader) {
+  shader.beforeComposite = undefined;
+  parked.set(gl, shader);
+  gl.canvas.addEventListener("webglcontextlost", () => parked.delete(gl), { once: true });
+}
+function unpark(gl: WebGL2RenderingContext) {
+  const shader = parked.get(gl);
+  if (!shader) return;
+  parked.delete(gl);
+  shader.glitch = shader.arrivalMap = undefined;
+  shader.reveal = shader.fade = 1;
+  shader.dissolve = 0;
+  shader.resetClock();
+  return shader;
+}
 
 /** The hero shader's pointer input at rest. The site no longer feeds it the mouse. */
 const idle = { x: 0.5, y: 0.5, hover: 0 };
@@ -102,6 +134,8 @@ export class Experience {
   private previousFrame?: number;
   private manual = false;
   private routePaused = false;
+  /** Between the steps of the first mount, when a frame would show an unfinished hero. */
+  private mounting = false;
   private disposed = false;
   private revealAmount = 1;
   private dissolveAmount = 0;
@@ -184,22 +218,32 @@ export class Experience {
     this.entry = intro ? 0 : 1;
     this.fieldBootAt = intro ? Infinity : -Infinity;
     this.revealAmount = intro ? 0 : 1;
+    const linked = this.heading ? linkAhead(this.gl, parked.has(this.gl) ? sitePrograms.slice(heroPrograms.length) : sitePrograms) : undefined;
     if (withDust) {
       const [portrait, depth, logo] = await Promise.all([
-        loadHeroImage(artwork.hero.portrait), loadHeroImage(artwork.hero.depth), loadHeroImage(artwork.logo.src),
+        heroImage(artwork.hero.portrait), heroImage(artwork.hero.depth), heroImage(artwork.logo.src),
       ]);
       this.textures = [portrait, depth];
       this.logo = logo;
     } else {
       this.textures = await Promise.all([
-        loadHeroImage(artwork.hero.portrait),
-        loadHeroImage(artwork.hero.depth),
+        heroImage(artwork.hero.portrait),
+        heroImage(artwork.hero.depth),
       ]);
     }
+    await linked;
     if (this.disposed) return;
 
     this.measureLayout();
-    this.mountShader();
+    if (this.logo && !this.reduced.matches) {
+      await inSlices(dustShapes(dustCapacity(), this.logo, ...this.textures, this.box(this.plane)));
+      if (this.disposed) return;
+    }
+    this.mounting = true;
+    await this.mountInSteps();
+    this.mounting = false;
+    if (this.disposed) return;
+    if (this.gl.isContextLost()) this.unavailable();
     this.resizeObserver.observe(this.canvas);
     if (this.heading) this.fieldPointer.connect();
     this.resizeObserver.observe(this.plane);
@@ -234,19 +278,61 @@ export class Experience {
 
   private mountShader = () => {
     if (!this.textures || this.gl.isContextLost()) return;
-    this.shader = new HeroShader(this.gl, ...this.textures);
-    this.shader.beforeComposite = this.drawHeroForeground;
-    if (this.heading) {
-      // Set before the loader samples the figure, so its dust already carries the graded colours.
-      this.shader.grade = { ...heroColor, red: hexToRgb(heroColor.redValue) };
-      this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
-      if (this.materials.variant === "field" && this.heroFrame) {
-        this.field = new AttentionField(this.gl, this.materials.claimTimedAnomaly);
-      }
-    }
+    this.createShader();
+    this.createMaterials();
     this.canvas.dataset.heroReady = "true";
     this.onPreference();
   };
+
+  /** `mountShader` for the first mount, where nothing is on screen yet and a long task would hold up the page. */
+  private async mountInSteps() {
+    if (this.gl.isContextLost()) return;
+    this.createShader();
+    await breathe();
+    if (this.disposed || !this.shader) return;
+    this.createMaterials();
+    await breathe();
+    if (this.disposed || !this.shader) return;
+    this.createDust();
+    if (this.wantsFigure) {
+      const look = this.shader.drawLook(this.measure(), getQuality().heroScale, origin + stillSeconds * 1000, origin);
+      await gpuDone(this.gl);
+      if (this.disposed || !this.shader || !this.dust) {
+        this.gl.deleteFramebuffer(look.fb);
+        this.gl.deleteTexture(look.tex);
+        return;
+      }
+      await inSlices(this.dust.prepareFigure(this.shader.readLook(look)));
+      if (this.disposed || !this.shader) return;
+    }
+    this.canvas.dataset.heroReady = "true";
+    this.mounting = false;
+    this.resetClock();
+  }
+
+  private createShader() {
+    this.shader = unpark(this.gl) ?? new HeroShader(this.gl, ...this.textures!);
+    this.shader.beforeComposite = this.drawHeroForeground;
+    // Set before the loader samples the figure, so its dust already carries the graded colours.
+    if (this.heading) this.shader.grade = { ...heroColor, red: hexToRgb(heroColor.redValue) };
+  }
+
+  private createMaterials() {
+    if (!this.heading) return;
+    this.materials = new HeroMaterials(this.gl, this.heading, this.requestFrame);
+    if (this.materials.variant === "field" && this.heroFrame) {
+      this.field = new AttentionField(this.gl, this.materials.claimTimedAnomaly);
+    }
+  }
+
+  private createDust() {
+    if (this.reduced.matches || !this.logo || !this.textures || this.dust) return;
+    this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane, this.box);
+    this.dust.word = this.heading;
+  }
+
+  /** The loader turns its logo into this render of the figure. */
+  private get wantsFigure() { return Boolean(this.dust) && this.documentIntro && this.revealAmount === 0; }
 
   private restoreShader = () => {
     try { this.mountShader(); }
@@ -295,19 +381,22 @@ export class Experience {
       this.canvas.removeAttribute("data-dust-transition");
       this.dust?.destroy();
       this.dust = undefined;
-    } else if (this.logo && this.textures && !this.dust) {
-      this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane, this.box);
-      this.dust.word = this.heading;
-      if (this.documentIntro && this.revealAmount === 0 && this.shader) {
+    } else if (!this.dust) {
+      this.createDust();
+      if (this.wantsFigure && this.shader) {
         const look = this.shader.captureLook(this.measure(), getQuality().heroScale, origin + stillSeconds * 1000, origin);
-        this.dust.prepareFigure(look);
+        atOnce(this.dust!.prepareFigure(look));
       }
     }
+    this.resetClock();
+  };
+
+  private resetClock() {
     this.shader?.resetClock();
     this.clock = origin;
     this.previousFrame = undefined;
     this.requestFrame();
-  };
+  }
 
   private stopFrame() {
     this.cancelFrame?.();
@@ -327,7 +416,7 @@ export class Experience {
   }
 
   requestFrame = () => {
-    if (!this.routePaused && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
+    if (!this.routePaused && !this.mounting && !this.cancelFrame && this.shader && !document.hidden && !this.manual) {
       this.cancelFrame = nextFrame(this.frame);
     }
   };
@@ -581,7 +670,8 @@ export class Experience {
     this.field = undefined;
     this.materials?.destroy();
     this.materials = undefined;
-    this.shader?.destroy();
+    if (this.shader && this.heading && !this.gl.isContextLost()) park(this.gl, this.shader);
+    else this.shader?.destroy();
     this.shader = undefined;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;

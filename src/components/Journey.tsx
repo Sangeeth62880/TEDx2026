@@ -11,7 +11,7 @@ import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import { createTimecode } from "@/lib/timecode";
-import type { createJourneySmear } from "@/gl/JourneySmear";
+import type { journeySmear } from "@/gl/JourneySmear";
 import { ArchivePhoto, ContactSheet } from "./ArchiveMedia";
 import styles from "./journey.module.css";
 
@@ -42,7 +42,7 @@ export function Journey() {
     const root = section.current!, track = strip.current!;
     const frames = Array.from(track.children) as HTMLElement[];
     const media = gsap.matchMedia();
-    let renderer: ReturnType<typeof createJourneySmear>;
+    let renderer: Awaited<ReturnType<typeof journeySmear>>;
     let pending: number | undefined;
     let resumeUpload: (() => void) | undefined;
     let idle = false;
@@ -61,12 +61,15 @@ export function Journey() {
     async function schedulePhotos() {
       if (!entered || !images.length || !getQuality().sections) return;
       const batch = images;
-      const { createJourneySmear } = await import("@/gl/JourneySmear");
+      const { journeySmear } = await import("@/gl/JourneySmear");
+      if (disposed) return;
+      const smear = await journeySmear();
       await Promise.all(batch.map(image => {
         image.loading = "eager";
         return image.decode().catch(() => {});
       }));
-      if (disposed || batch !== images || pending !== undefined || resumeUpload) return;
+      if (!smear || disposed || batch !== images || pending !== undefined || resumeUpload) return;
+      const sent = new Set<string>();
       const queue = () => {
         idle = typeof requestIdleCallback === "function";
         pending = idle ? requestIdleCallback(upload, { timeout: 500 }) : window.setTimeout(upload, 0);
@@ -86,8 +89,14 @@ export function Journey() {
           window.addEventListener("route:cancelled", resume);
           return;
         }
-        renderer ??= createJourneySmear();
-        images.forEach(image => renderer?.prepare(image));
+        // One photograph per idle moment: each upload decodes its image.
+        renderer = smear;
+        const next = images.find(image => !sent.has(image.currentSrc || image.src));
+        if (next) {
+          sent.add(next.currentSrc || next.src);
+          smear.prepare(next);
+          queue();
+        } else smear.keep(images);
       };
       queue();
     }
@@ -219,7 +228,6 @@ export function Journey() {
       preload.disconnect();
       photoChanges.disconnect();
       media.revert();
-      renderer?.dispose();
     };
   },[]);
   function open(edition: Edition, button: HTMLButtonElement) {

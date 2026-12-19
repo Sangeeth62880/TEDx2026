@@ -494,3 +494,8 @@ Evidence: `docs/critiques/loader-formation/`, `scripts/loader.spec.ts`, `scripts
 ## Hero exit: ANOMALY leaves before the figure does
 The doubled word was one lettering layer cut into three bands that slid left at different speeds, plus dust that started on the letters' edges and drew a second outline. Both are gone: the word dissolves in place with its own grain and is gone by 37% of the hero's scroll-out, with the date and Explore speakers.
 The figure starts to erode at 32% (`heroExit` in `src/lib/anomalyX.ts`), so the word never shows through a half-erased body. The dust for the About X leaves from the shoulders; the cells still fill from right to left in the same window.
+
+### Loader outro: haze instead of rows, and no pause
+The owner disliked the row-by-row flight and saw a pause before the shader. The logo now crumbles in soft patches, spreads into a drifting haze and condenses onto the figure, head first. Pairs are loosened (`loosen` in `pairPoints`) so the dust mingles instead of moving as a sheet.
+The .15 s hold is gone, so the real figure no longer waits for the last grain. It fades in from the head down behind the landing dust (`uSweep`, additive in `composite.frag`), while the shoulders are still settling. The header and ANOMALY arrive on the last .1 s of that fade. The loader runs 7.35 s.
+Golden frames still differ by 0 pixels. Timing: `src/gl/formation.ts`.

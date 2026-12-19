@@ -4,7 +4,7 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { pairPoints, sampleFigureLook, type FigureLook } from "./targets/figureLook";
 import { sample, raster, scatter } from "./targets";
-import { FORMATION } from "./formation";
+import { FORMATION, revealSweep } from "./formation";
 import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
@@ -39,6 +39,8 @@ export class DustDirector {
   ambientDrift = 0;
   /** Seconds since the logo began turning into the figure. */
   flightTime = 0;
+  /** 0..1 while the grains give way to the real figure. */
+  handover = 0;
   private figureLook?: WebGLTexture;
   introTime?: number;
   gravity = 0;
@@ -137,17 +139,18 @@ export class DustDirector {
   prepareFigure(look: FigureLook) {
     this.figureLook = look.texture;
     let seed = 173;
-    const samples = sampleFigureLook(look, this.capacity, () => {
+    const random = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
-    });
+    };
+    const samples = sampleFigureLook(look, this.capacity, random);
     const figure = this.targets.get("figure")!;
     this.targets.set("introFigure", { points: samples.points, rect: figure.rect });
     this.upload(6, samples.uv);
     this.upload(7, samples.stagger);
     // Reorder the logo's points so particle i already sits at the logo position paired with figure target i.
     const logo = this.targets.get("logo")!, red = this.logoRed!;
-    const order = pairPoints(logo.points, samples.points);
+    const order = pairPoints(logo.points, samples.points, random);
     const points = new Float32Array(this.capacity * 3), paired = new Float32Array(this.capacity);
     for (let i = 0; i < this.capacity; i++) {
       points[3 * i] = logo.points[3 * order[i]];
@@ -436,7 +439,10 @@ export class DustDirector {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const flight = Boolean(this.figureLook) && this.introTime !== undefined && this.to === "introFigure";
     this.scalar("uFlight", Number(flight));
-    gl.uniform3f(this.location("uFlightTime"), this.flightTime, FORMATION.travel, FORMATION.stagger);
+    gl.uniform4f(this.location("uFlightTime"), this.flightTime, FORMATION.launch, FORMATION.land, FORMATION.stagger);
+    this.scalar("uHandover", this.handover);
+    this.scalar("uSweep", revealSweep);
+    this.scalar("uHaze", Math.min(220, innerWidth * .28));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.figureLook ?? null);
     gl.uniform1i(this.location("uFigureRT"), 0);

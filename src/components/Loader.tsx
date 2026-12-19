@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { artwork, siteCopy } from "@/content/content";
 import type { Experience } from "@/gl/Experience";
-import { FORMATION } from "@/gl/formation";
+import { revealLength, revealStart } from "@/gl/formation";
 import { useReducedMotion } from "@/lib/motion";
 import { lockScroll, nextFrame } from "@/lib/scroll";
 import { DustImage } from "./DustImage";
@@ -12,17 +12,16 @@ import { DustImage } from "./DustImage";
 const preRoll = .6;
 /** Rounds to the millisecond, so a sum of decimals cannot miss its own end by a float error. */
 const seconds = (value: number) => Math.round(value * 1000) / 1000;
-/** The outro: the logo's dust builds the figure, the shape holds, then the real figure dissolves in. */
+/** The outro: the logo's dust condenses into the figure, and the real figure fades in behind the landing dust. */
 const formAt = 4.2;
-const formedAt = formAt + FORMATION.travel + FORMATION.stagger;
-const revealAt = formedAt + .15;
-const revealFor = .6;
-const handoffAt = seconds(revealAt + revealFor + .05);
+const revealAt = seconds(formAt + revealStart);
+// The page arrives on the last of the fade, so nothing stands still before it.
+const handoffAt = seconds(revealAt + revealLength - .1);
 const fullDuration = seconds(handoffAt + .2);
 /** Reduced motion: the logo holds, then cross-fades to the figure. */
 const stillHold = .8, stillFade = .4, stillDuration = seconds(stillHold + stillFade);
 const clamp = gsap.utils.clamp(0, 1);
-const beats = [0, .6, 1.1, 3, formAt, formedAt, handoffAt];
+const beats = [0, .6, 1.1, 3, formAt, revealAt, handoffAt];
 const TEDX_SPLIT = 45.83;
 const MAX_SLICE_LAYERS = 10;
 const OVERSHOOT_SPAN = .14;
@@ -221,8 +220,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       .to(motion, { opacity: .85, duration: .42 }, 2.58)
       .to(motion, { opacity: 1, duration: .3 }, formAt - .3)
       .to(motion, { mark: 0, duration: .3, ease: "sine.inOut" }, formAt - .2)
-      .to(motion, { reveal: 1, duration: revealFor, ease: "sine.inOut" }, revealAt)
-      .to(motion, { opacity: 0, duration: revealFor, ease: "sine.inOut" }, revealAt)
+      .to(motion, { reveal: 1, duration: revealLength }, revealAt)
       .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, handoffAt);
     // The reduced-motion version shares the paused master. Only the selected range is sampled.
     const stillAt = 10;
@@ -356,7 +354,8 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
 
       const reveal = motion.reveal;
       if (dust && !still) {
-        dust.opacity = motion.opacity;
+        dust.opacity = reveal < 1 ? motion.opacity : 0;
+        dust.handover = reveal;
         dust.departure = motion.page;
       }
       if (stage && stage.reveal !== (still ? 1 : reveal)) stage.reveal = still ? 1 : reveal;
@@ -419,7 +418,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         stage.requestFrame();
       }
       if (dust) {
-        dust.opacity = dust.departure = dust.flightTime = dust.logoColor = 0;
+        dust.opacity = dust.departure = dust.handover = dust.flightTime = dust.logoColor = 0;
         dust.introTime = undefined;
         dust.ambientDrift = 0;
       }

@@ -7,6 +7,7 @@ import compositeFragment from "./shaders/composite.frag";
 
 import streak from "./shaders/streak.frag";
 
+import { revealSweep } from "./formation";
 import speckle from "./shaders/speckle.frag";
 
 const ditherFragment = ditherTemplate.replace("/* shared speckle */\n", speckle);
@@ -348,6 +349,7 @@ export class HeroShader {
     gl.uniform1i(this.u(this.progDither, "uTexture"), 0);
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
     gl.uniform1f(this.u(this.progDither, "uFade"), output ? 1 : this.fade);
+    gl.uniform1f(this.u(this.progDither, "uSweep"), revealSweep);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
     gl.uniform1i(this.u(this.progDither, "uArrivalMap"), 2);

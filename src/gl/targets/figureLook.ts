@@ -50,18 +50,24 @@ export function sampleFigureLook(look: FigureLook, count: number, random: () => 
     bottom = Math.max(bottom, y);
   }
   const span = Math.max(1e-6, bottom - top);
-  for (let i = 0; i < count; i++) stagger[i] = .8 * (points[3 * i + 1] - top) / span + .2 * random();
+  for (let i = 0; i < count; i++) stagger[i] = .85 * (points[3 * i + 1] - top) / span + .15 * random();
   return { points, uv, stagger };
 }
 
 /**
  * Pairs every target with a source so that paths run side by side instead of crossing: both sets are cut into the
  * same number of equal rows from top to bottom, and each row is matched from left to right.
+ * `loosen` blurs both rankings, so neighbours mingle instead of moving as one sheet.
  * Returns the source index for each target index.
  */
-export function pairPoints(source: Float32Array, target: Float32Array) {
+export function pairPoints(source: Float32Array, target: Float32Array, random: () => number, loosen = .4) {
   const count = target.length / 3, rows = Math.max(1, Math.round(Math.sqrt(count)));
-  const ranked = (points: Float32Array) => {
+  const ranked = (shape: Float32Array) => {
+    const points = shape.slice();
+    for (let i = 0; i < count; i++) {
+      points[3 * i] += (random() - .5) * loosen;
+      points[3 * i + 1] += (random() - .5) * loosen;
+    }
     const order = Uint32Array.from({ length: count }, (_, i) => i).sort((a, b) => points[3 * a + 1] - points[3 * b + 1]);
     for (let row = 0; row < rows; row++) {
       order.subarray(Math.floor(row * count / rows), Math.floor((row + 1) * count / rows))

@@ -100,15 +100,13 @@ export function Journey() {
       const transport = { progress: 0 };
       const animation = pinned ? gsap.to(transport, { progress: 1, ease: "none" }).pause() : undefined;
       const rootBox = documentBox(root);
-      // The last card stops at the right edge, so the end of the pin never shows an empty half.
-      const travel = () => Math.max(0, track.scrollWidth - track.clientWidth) / span;
-      let step = travel();
+      let frameWidth = frames[0].offsetWidth;
       let height = root.clientHeight, dockWidth = dock.clientWidth, top = 0;
       let lastPosition = NaN, lastCode = -Infinity;
       const measure = (self: ScrollTrigger) => {
         lastPosition = NaN;
         rootBox.measure();
-        step = travel();
+        frameWidth = frames[0].offsetWidth;
         height = root.clientHeight;
         dockWidth = dock.clientWidth;
         top = self.start;
@@ -151,7 +149,7 @@ export function Journey() {
         if (!effect) settle();
         const intensity = release ? speed : 0;
         if (position !== lastPosition) {
-          if (pinned) track.style.transform = `translate3d(${-position * step}px,0,0)`;
+          if (pinned) track.style.transform = `translate3d(${-position * frameWidth}px,0,0)`;
           head.current!.style.transform = `translate3d(${position / span * dockWidth}px,0,0)`;
           lastPosition = position;
         }
@@ -187,7 +185,7 @@ export function Journey() {
         trigger.current = null;
       };
     });
-    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse.
+    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
     const node = root.querySelector<HTMLElement>("[data-journey-node]");
     let pulse: gsap.core.Timeline | undefined;
     const arrive = () => {
@@ -197,10 +195,11 @@ export function Journey() {
       // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
       const target = bar ? output.current : node;
       if (!target) return;
+      const glow = bar ? "boxShadow" : "textShadow";
       pulse?.kill();
-      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: "transform" }); } })
-        .to(target, { scale, duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
-        .to(target, { scale: 1, duration: half, ease: "power2.in" });
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
+        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
     };
     window.addEventListener("journey:node-pulse", arrive);
     return () => {

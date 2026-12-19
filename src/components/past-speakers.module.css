@@ -2,8 +2,16 @@
   --gap: clamp(1rem, 2vw, 2rem);
   --full: var(--full-desktop);
   --peek: var(--peek-desktop);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  overflow-y: clip;
+  background: var(--bg);
   border-block-start: 2px solid rgb(237 236 231 / calc(.12 * var(--rule, 1)));
-  padding-block: clamp(1.75rem, 3vw, 3.5rem) clamp(1rem, 1.25vw, 1.5rem);
+  padding-block: clamp(2.5rem, min(5vw, 8vh), 5.25rem);
 }
 .section:focus-visible { outline: 0; border-block-start-color: var(--red); }
 @media (forced-colors: active) {
@@ -14,7 +22,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-block-end: clamp(1rem, 1.8vw, 2rem);
+  padding-block-end: clamp(1.2rem, 3vw, 2.5rem);
 }
 .title { font-size: clamp(2.1rem, 6vw, 6.5rem); overflow: clip; padding-block: .06em .18em; margin-block: -.06em -.18em; }
 .title > span { display: inline-block; }
@@ -48,7 +56,7 @@
 .item { flex: 0 0 calc((100% - var(--full) * var(--gap)) / (var(--full) + var(--peek))); min-width: 0; scroll-snap-align: start; }
 .card { height: 100%; border-block-end: 1px solid var(--hair); }
 .card:focus-visible { outline-offset: -2px; }
-.frame { position: relative; aspect-ratio: 4 / 3; overflow: clip; background: var(--bg-2); }
+.frame { position: relative; aspect-ratio: 5 / 3; overflow: clip; background: var(--bg); }
 .reveal, .reveal > .photo { position: absolute; inset: 0; }
 /* On the wrapper, so the loading preview is grey too. */
 .photo { filter: grayscale(1); transition: filter var(--hover-ms) linear; }
@@ -60,7 +68,7 @@
 }
 .plus { top: calc(50% - 4.5px); left: calc(50% - 4.5px); opacity: 0; }
 .cross { top: .7rem; right: .7rem; color: var(--red); transform: rotate(45deg); opacity: 0; transition: opacity var(--hover-ms) linear; }
-.copy { padding-block: .7rem 1rem; }
+.copy { padding-block: 1.15rem 1.55rem; }
 .copy h3 { margin: 0; font-size: clamp(1.3rem, 2.1vw, 2rem); line-height: 1.15; }
 .role { color: var(--muted); margin-block: .4rem .65rem; }
 .bio {
@@ -72,7 +80,7 @@
   .card:is(:hover, :focus-visible) .cross { opacity: 1; }
 }
 
-.controls { display: flex; align-items: center; gap: clamp(2rem, 6vw, 6rem); padding-block-start: .4rem; }
+.controls { display: flex; align-items: center; gap: clamp(2rem, 6vw, 6rem); padding-block-start: 1.75rem; }
 .ruler { position: relative; flex: 1; height: 6px; border-block-end: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
 .ruler i { position: absolute; bottom: 0; left: calc(var(--i) * var(--step, 0%)); width: 1px; height: 5px; background: color-mix(in srgb, var(--muted) 70%, transparent); }
 .ruler span { position: absolute; inset: auto 0 -1px; height: 1px; background: var(--red); transform-origin: 0 50%; }
@@ -90,14 +98,14 @@
 
 /* Parts wait for their first appearance. Without scripting they simply show. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .title > span { opacity: var(--from); transform: translateY(var(--text-shift)); transition: opacity var(--head-ms) linear, transform var(--head-ms) cubic-bezier(.165, .84, .44, 1); }
-  .section[data-head-seen] .title > span { opacity: 1; transform: none; }
-  .edition { opacity: var(--from); transition: opacity var(--head-ms) linear; }
+  .title > span { transform: translateY(125%); transition: transform var(--head-ms) cubic-bezier(.165, .84, .44, 1); }
+  .section[data-head-seen] .title > span { transform: none; }
+  .edition { opacity: 0; transition: opacity var(--head-ms) linear; }
   .section[data-head-seen] .edition { opacity: 1; }
-  .reveal { opacity: var(--from); transform: scale(var(--photo-from)); transition: opacity var(--photo-ms) linear, transform var(--photo-ms) cubic-bezier(.165, .84, .44, 1); }
+  .reveal { opacity: 0; transform: scale(var(--photo-from)); transition: opacity var(--photo-ms) linear, transform var(--photo-ms) cubic-bezier(.165, .84, .44, 1); }
   .plus { opacity: .32; transition: opacity var(--photo-ms) linear; }
-  .copy { opacity: var(--from); transform: translateY(var(--text-shift)); transition: opacity var(--text-ms) linear, transform var(--text-ms) cubic-bezier(.165, .84, .44, 1); }
-  .controls { opacity: var(--from); transition: opacity var(--text-ms) linear; }
+  .copy { opacity: 0; transform: translateY(var(--text-shift)); transition: opacity var(--text-ms) linear, transform var(--text-ms) cubic-bezier(.165, .84, .44, 1); }
+  .controls { opacity: 0; transition: opacity var(--text-ms) linear var(--photo-ms); }
   .reveal, .plus { transition-delay: calc(var(--order) * var(--step-ms)); }
   .copy { transition-delay: calc(var(--order) * var(--step-ms) + var(--photo-ms) / 2); }
   .section[data-row-seen] :is(.reveal, .copy) { opacity: 1; transform: none; }

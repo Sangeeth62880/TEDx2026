@@ -7,7 +7,6 @@ import { speakers as lineup, speakersSection as config, subjectImage, type Speak
 import { SpeakerPanel } from "./SpeakerPanel";
 import { PortraitStage } from "./speakers/PortraitStage";
 import { createPassage, PINNED_MEDIA, type Passage, type PassageMode } from "./speakers/passage";
-import { whenIdle } from "@/lib/preloadImages";
 import styles from "./speakers.module.css";
 
 /** A pending value never reaches the page: unrevealed names get the announcement copy, other gaps stay empty. */
@@ -17,6 +16,8 @@ const speakers: SpeakerEntry[] = lineup.map((speaker, index) => speaker.revealed
   // Nothing about an unannounced speaker may reach the page, so their own photo and links are dropped too.
   : { id: `subject-${index + 1}`, name: config.copy.unrevealed, role: "", image: subjectImage, imageAlt: config.copy.unrevealed, revealed: false });
 const count = speakers.length;
+/** The index numbers whoever is not announced yet; the caption says so. */
+const indexName = (entry: SpeakerEntry, index: number) => entry.revealed ? entry.name : `${config.copy.slot} ${String(index + 1).padStart(2, "0")}`;
 const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
 
 function Portrait({ speaker }: { speaker: SpeakerEntry }) {
@@ -25,7 +26,7 @@ function Portrait({ speaker }: { speaker: SpeakerEntry }) {
   const sizes = "(max-width: 47.99rem) 92vw, 36vw";
   return <picture>
     {!single && <><source type="image/avif" srcSet={set("avif")} sizes={sizes} /><source type="image/webp" srcSet={set("webp")} sizes={sizes} /></>}
-    <img width={4} height={5} src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
+    <img src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
       loading="lazy" decoding="async" data-unrevealed={!speaker.revealed || undefined} />
   </picture>;
 }
@@ -47,12 +48,17 @@ export function Speakers() {
   const [message, setMessage] = useState("");
   const speaker = speakers[active];
 
-  // The role opens under the active name, so the names below it move by its height. Transforms only.
+  // One size for the whole list: the largest at which the longest name still fits its column.
+  const fit = useCallback(() => {
+    const list = names.current!, items = [...list.querySelectorAll<HTMLElement>("[data-speaker-item]")];
+    list.style.removeProperty("--fit");
+    if (mode.current !== "pinned" && matchMedia("(max-width: 47.99rem)").matches) return;
+    const room = list.clientWidth - parseFloat(getComputedStyle(items[0]).paddingInlineStart);
+    const widest = Math.max(...items.map(item => item.querySelector("button")!.offsetWidth));
+    if (widest > room) list.style.setProperty("--fit", String(room / (widest + 1)));
+  }, []);
   const arrange = useCallback((index: number) => {
     const items = [...names.current!.querySelectorAll<HTMLElement>("[data-speaker-item]")];
-    const details = items.map(item => item.querySelector<HTMLElement>("[data-speaker-detail]")?.offsetHeight ?? 0);
-    names.current!.style.setProperty("--detail", Math.max(0, ...details) + "px");
-    items.forEach((item, i) => { item.style.setProperty("--shift", (i > index ? details[index] : 0) + "px"); });
     mark.current!.style.setProperty("--mark", items[index].offsetTop + "px");
     if (mode.current !== "pinned") {
       const list = names.current!, item = items[index];
@@ -79,40 +85,36 @@ export function Speakers() {
       const control = passage.current = createPassage({
         mode: mode.current, count, stage,
         holder: holder.current!, view: view.current!, frame: frame.current!,
-        onActive: index => { setActive(index); setMessage([speakers[index].name, speakers[index].role].filter(Boolean).join(", ")); },
+        cell: matchMedia("(max-width: 47.99rem)").matches ? config.portrait.mobileCellPx : config.portrait.cellPx,
+        onActive: index => { setActive(index); setMessage([indexName(speakers[index], index), speakers[index].revealed ? speakers[index].role : config.copy.unrevealed].filter(Boolean).join(", ")); },
         onEscape: () => close(),
       });
-      let requested = false;
-      const load = () => {
-        if (requested || disposed) return;
-        requested = true;
-        images.forEach((image, index) => {
-          image.loading = "eager";
-          // A portrait that fails to load leaves the placeholder tone in the frame.
-          void image.decode().then(() => { if (!disposed) stage.load(index, image, speakers[index].revealed); }, () => {});
-        });
-      };
       const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        load();
+        images.forEach((image, index) => {
+          image.loading = "eager";
+          // A portrait that fails to load leaves the bare grid in the frame.
+          void image.decode().then(() => { if (!disposed) stage.load(index, image, speakers[index].revealed); }, () => {});
+        });
       }, { rootMargin: "100% 0px" });
-      const stopIdle = whenIdle(load);
       near.observe(document.getElementById("journey") ?? holder.current!);
       near.observe(holder.current!);
       let settle: ReturnType<typeof setTimeout> | undefined, first = true;
       const resize = new ResizeObserver(() => {
         if (first) { first = false; return; }
         clearTimeout(settle);
-        settle = setTimeout(() => { arrange(current.current); control.measure(); }, config.resizeDebounceMs);
+        settle = setTimeout(() => { fit(); arrange(current.current); control.measure(); }, config.resizeDebounceMs);
       });
       resize.observe(frame.current!);
-      void document.fonts.ready.then(() => { if (!disposed) { arrange(current.current); control.measure(); } });
+      resize.observe(names.current!);
+      fit();
+      arrange(current.current);
+      void document.fonts.ready.then(() => { if (!disposed) { fit(); arrange(current.current); control.measure(); } });
       return () => {
         disposed = true;
         clearTimeout(settle);
         near.disconnect();
-        stopIdle();
         resize.disconnect();
         control.destroy();
         stage.destroy();
@@ -120,7 +122,7 @@ export function Speakers() {
       };
     });
     return () => { stopGuard.current?.(); media.revert(); };
-  }, [arrange, close]);
+  }, [arrange, close, fit]);
 
   /** The first scroll gesture over an open panel closes it, and the rest of that gesture goes nowhere. */
   function guard() {
@@ -190,22 +192,18 @@ export function Speakers() {
   }
 
   return <section id="speakers" ref={holder} tabIndex={-1} className={styles.holder} aria-labelledby="speakers-heading"
-    data-hud-index="04" data-hud-name={config.copy.index.toUpperCase()} onKeyDown={keys}
-    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--mark-ms": `${config.intro.markMs}ms`, "--name-ms": `${config.change.nameMs}ms` } as CSSProperties}>
+    data-hud-index="04" data-hud-name={config.copy.heading.toUpperCase()} onKeyDown={keys}
+    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--name-ms": `${config.change.nameMs}ms`, "--mark-ms": `${config.enter.markMs}ms` } as CSSProperties}>
     <div ref={view} className={styles.view}>
-      <h2 id="speakers-heading" className="label" data-enter>{config.label}</h2>
-      <p className={`display ${styles.headline}`} data-enter>{config.headline}</p>
+      <h2 id="speakers-heading" className={`display ${styles.heading}`} data-enter>{config.copy.heading}</h2>
       <div className={styles.body}>
-        <i className={styles.hair} aria-hidden="true" />
+        <i className={styles.hair} data-enter aria-hidden="true" />
         <div className={styles.index}>
-          <ul ref={names} role="list" aria-label={config.copy.index}>
+          <ul ref={names} role="list" aria-label={config.copy.heading}>
             {speakers.map((entry, index) => <li key={entry.id} data-speaker-item data-active={index === active || undefined}>
               <button type="button" className="display" aria-current={index === active || undefined} data-cursor="link"
                 onFocus={event => { if (event.currentTarget.matches(":focus-visible") && passage.current?.target !== index) passage.current?.goTo(index); }}
-                onClick={() => { if (open) closeProfile(); passage.current?.goTo(index); }}>{entry.name}</button>
-              {(entry.role || entry.talkTitle) && <p className={styles.detail} data-speaker-detail>
-                {entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}
-              </p>}
+                onClick={() => { if (open) closeProfile(); passage.current?.goTo(index); }}>{indexName(entry, index)}</button>
             </li>)}
             <li className={styles.markSlot} aria-hidden="true" role="presentation"><span ref={mark} className={styles.mark} /></li>
           </ul>
@@ -217,18 +215,18 @@ export function Speakers() {
                 <Portrait speaker={entry} />
                 <figcaption><strong>{entry.name}</strong>{entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}{entry.bio && <span>{entry.bio}</span>}</figcaption>
               </figure>)}
-              <canvas ref={canvas} data-content-density aria-hidden="true" />
+              <canvas ref={canvas} aria-hidden="true" />
               <span className={styles.corners} aria-hidden="true"><i /><i /><i /><i /></span>
               {speaker.revealed && <button type="button" className={styles.hit} tabIndex={-1} aria-hidden="true" data-cursor="link" onClick={openProfile} />}
             </div>
-            <div className={styles.caption}>
+            <div className={styles.caption} data-enter>
               <p><span>{speaker.name}</span>{speaker.role && <span className={styles.captionRole}>{speaker.role}</span>}</p>
               <button ref={opener} type="button" data-cursor="link" aria-haspopup="dialog" hidden={!speaker.revealed} onClick={openProfile}>{config.copy.viewProfile}</button>
             </div>
           </div>
           <SpeakerPanel speaker={speaker} open={open} close={closeProfile} />
         </div>
-        <i className={styles.hair} aria-hidden="true" />
+        <i className={styles.hair} data-enter aria-hidden="true" />
       </div>
     </div>
     <p className={styles.sr} aria-live="polite">{message}</p>

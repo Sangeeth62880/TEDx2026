@@ -34,26 +34,24 @@ export const countdownSection = {
   /** Digits giving way to the red X, or back: the whole diagonal wave. */
   stateWaveMs: 600,
   /**
-   * Scroll windows, as the section top's distance from the top of the viewport in viewport heights. The digits are up
-   * while the speakers are still on screen.
+   * The section's own entrance, scrubbed: the section top's distance from the top of the viewport, in viewport heights.
    */
   intro: {
-    wave: { from: .98, to: .62, staggerMs: 20 },
-    text: { from: .98, to: .72, opacity: .2, shiftPx: 8, duration: .3, stagger: .06 },
+    wave: { from: .8, to: .15, staggerMs: 20 },
+    text: { from: .8, to: .2, shiftPx: 8, duration: .3, stagger: .06 },
   },
   /**
-   * From 48rem up the section leaves `peekVh` for the next one to show in, then sticks for `holdVh` while that rises
-   * over it. As that edge passes `fall`, the grid's rows drop onto it, lowest first. Phones simply scroll on.
+   * The section bottom's distance from the top of the viewport, in viewport heights. The digits and text unwind the way
+   * they came, then the rows drop, lowest first, onto the bottom edge of this section. `held` applies where the
+   * section sticks for `holdVh`; `flow` is for phones.
    */
-  peekVh: 20,
-  holdVh: 60,
+  holdVh: 70,
   outro: {
-    fall: { from: .66, to: .22 },
+    held: { unwind: { from: 1.42, to: 1.12 }, fall: { from: 1.16, to: .62 } },
+    flow: { unwind: { from: .92, to: .7 }, fall: { from: .74, to: .35 } },
     /** Share of the fall by which the top row trails the bottom row, and the share of its drop a row spends fading out. */
     rowLag: .5,
     fade: .3,
   },
-  /** That rule draws in as the next section's top passes these viewport heights. Its content has its own entrance. */
-  arrival: { rule: { from: 1, to: .8 } },
   maxDpr: 2,
 } as const;

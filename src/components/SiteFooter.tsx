@@ -27,6 +27,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
     const visibility = new IntersectionObserver(([entry]) => {
       // The HUD steps aside for the footer.
       document.documentElement.toggleAttribute("data-footer-visible", entry.isIntersecting);
+      if (entry.isIntersecting) root.setAttribute("data-seen", "");
     });
     visibility.observe(root);
     return () => {
@@ -43,13 +44,11 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
       // Both refresh after Journey's pin, which moves everything below it. A footer too short to reach `to` ends with the page.
       gsap.timeline({ scrollTrigger: { trigger: root, start: `top ${enter.from * 100}%`, end: `clamp(top ${enter.to * 100}%)`, scrub: true, refreshPriority: -1 } })
         .fromTo("[data-footer-hair]", { scaleX: 0 }, { scaleX: 1, duration: enter.hairline, ease: "none" }, 0)
-        .fromTo("[data-footer-column]", { opacity: enter.opacity, y: enter.shiftPx }, { opacity: 1, y: 0, duration: enter.column, stagger: enter.stagger, ease: "power2.out" }, enter.hairline / 2);
+        .fromTo("[data-footer-column]", { opacity: 0, y: enter.shiftPx }, { opacity: 1, y: 0, duration: enter.column, stagger: enter.stagger, ease: "power2.out" }, enter.hairline / 2);
 
-      const { letter, stagger, recede } = wordmark;
-      const rise = gsap.timeline({ scrollTrigger: { trigger: "[data-footer-wordmark]", start: "top bottom", endTrigger: root, end: "bottom bottom", scrub: true, refreshPriority: -1 } })
+      const { letter, stagger } = wordmark;
+      gsap.timeline({ scrollTrigger: { trigger: "[data-footer-wordmark]", start: "top bottom", endTrigger: root, end: "bottom bottom", scrub: true, refreshPriority: -1 } })
         .fromTo("[data-footer-letter]", { yPercent: 100 }, { yPercent: 0, duration: letter, stagger, ease: "power3.out" }, 0);
-      const above = document.querySelector("[data-footer-recede]");
-      if (above) rise.fromTo(above, { opacity: 1, y: 0 }, { opacity: recede.opacity, y: recede.shiftPx, duration: 1, ease: "none" }, 0);
     }, root);
     return () => context.revert();
   }, [reduced]);
@@ -64,7 +63,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
     scrollToSection(start, { duration: siteFooter.backToTopS, easing: navigationEase, toTop: true });
   }
 
-  return <footer id="footer" ref={footer} className={styles.footer}
+  return <footer id="footer" ref={footer} className={styles.footer} data-home={home || undefined} data-reduced={reduced || undefined}
     data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
     <i className={styles.hair} data-footer-hair aria-hidden="true" />
     <div className={styles.columns}>

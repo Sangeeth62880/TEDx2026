@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { countdownSection } from "@/data/countdown";
 import { pastEditions, pastSpeakersSection as config } from "@/data/pastSpeakers";
 import { prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { siteCopy, tba, type Speaker } from "@/content/content";
@@ -16,7 +15,7 @@ const variables = {
   "--full-tablet": perView.tablet.full, "--peek-tablet": perView.tablet.peek,
   "--card-mobile": `${perView.mobile.cardWidth * 100}%`, "--bio-lines": config.bioLines, "--hover-ms": `${config.hoverMs}ms`,
   "--out-ms": `${switchEdition.outMs}ms`, "--in-ms": `${switchEdition.inMs}ms`, "--in-step": `${switchEdition.staggerMs}ms`,
-  "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom, "--from": entrance.opacityFrom,
+  "--head-ms": `${entrance.headMs}ms`, "--photo-ms": `${entrance.photoMs}ms`, "--photo-from": entrance.scaleFrom,
   "--step-ms": `${entrance.staggerMs}ms`, "--text-ms": `${entrance.textMs}ms`, "--text-shift": `${entrance.textShiftPx}px`,
 } as CSSProperties;
 /** Cards past the peeking one are out of view, so they share its delay. */
@@ -57,11 +56,11 @@ export function PastSpeakers() {
   const [edge, setEdge] = useState({ start: true, end: false });
   const edition = pastEditions[shown], selected = pastEditions[active];
 
-  // The countdown's grid lands on this section's top rule, which draws in with the scroll.
+  // The top rule draws in with the scroll.
   useEffect(() => {
     if (reduced) return;
     gsap.registerPlugin(ScrollTrigger);
-    const root = section.current!, { from, to } = countdownSection.arrival.rule;
+    const root = section.current!, { from, to } = entrance.rule;
     const context = gsap.context(() => {
       gsap.fromTo(root, { "--rule": 0 }, { "--rule": 1, ease: "none", scrollTrigger: {
         // Refreshed after Journey's pin, which moves everything below it.
@@ -216,7 +215,7 @@ export function PastSpeakers() {
 
   return <section id="past-speakers" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="past-speakers-heading"
     data-hud-index="05" data-hud-name={siteCopy.pastSpeakers} style={variables}>
-    <div data-footer-recede>
+    <div>
       <header className={styles.head}>
         <h2 id="past-speakers-heading" className={`display ${styles.title}`}><span>{siteCopy.pastSpeakers}</span></h2>
         <div className={`label ${styles.edition}`}>

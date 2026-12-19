@@ -1,18 +1,22 @@
-/* 04 Speakers. Desktop holds one screen (`.view`) while the section scrolls behind it; passage.ts scrubs the entrance and the exit. */
-.holder { position: relative; }
+/* 04 Speakers. Desktop holds one screen (`.view`) while the section scrolls behind it; passage.ts scrubs everything. */
+.holder { position: relative; background: var(--bg); }
 .view {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
   padding-block: clamp(2.75rem, 8vw, 4.5rem);
+  overflow-y: clip;
 }
-.headline { font-size: clamp(1.75rem, 2.6vw, 3rem); line-height: 1; margin-block-start: .7rem; text-wrap: balance; }
-.body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-block-start: 1.75rem; }
+/* Pairs with the "Past speakers" title. */
+.heading { font-size: clamp(2.1rem, 6vw, 6.5rem); }
+.body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; margin-block-start: clamp(1rem, 2.4vh, 1.75rem); }
 .hair { position: absolute; inset: 0 0 auto; height: 1px; background: var(--hair); }
 .hair:last-child { inset: auto 0 0; }
 
-.index ul { position: relative; list-style: none; margin: 0; padding: 0; }
+.index ul { --name-size: calc(clamp(1.25rem, 2vw, 2.25rem) * var(--fit, 1)); position: relative; list-style: none; margin: 0; padding: 0; }
 .index button {
   display: block;
   padding: 0;
@@ -20,16 +24,17 @@
   background: none;
   text-align: left;
   cursor: pointer;
-  font-size: clamp(1.5rem, 2.4vw, 2.75rem);
-  line-height: 1.04;
+  width: max-content;
+  white-space: nowrap;
+  font-size: var(--name-size);
+  line-height: 1.15;
   opacity: .3;
   transition: opacity var(--name-ms) linear;
 }
 .index [data-active] > button { opacity: 1; }
 @media (hover: hover) { .index li:not([data-active]) > button:hover { opacity: .6; } }
 .index button:focus-visible { opacity: 1; }
-.detail, .caption { font: .78rem/1.5 var(--font-mono), monospace; color: var(--muted); }
-.detail span { display: block; }
+.caption { font: .78rem/1.5 var(--font-mono), monospace; color: var(--muted); }
 .markSlot { display: contents; }
 .mark { position: absolute; left: 0; top: 0; width: 11px; height: 11px; pointer-events: none; }
 /* The About grid's "×": 9px strokes, 1.25px wide, at its resting 1.15 scale. */
@@ -38,7 +43,7 @@
 
 .side { position: relative; container-type: inline-size; }
 .portrait { width: 100%; }
-.frame { position: relative; aspect-ratio: 4 / 5; touch-action: pan-y; background: var(--bg-2); }
+.frame { position: relative; aspect-ratio: 4 / 5; touch-action: pan-y; background: var(--bg); }
 .frame::after { content: ""; position: absolute; inset: 0; opacity: .2; background-image: url("/hero-2026/grain.png"); pointer-events: none; }
 .frame figure { position: absolute; inset: 0; overflow: clip; }
 .frame figure[aria-hidden="true"] { visibility: hidden; }
@@ -74,11 +79,11 @@
   background: var(--bg);
   border-inline-start: 1px solid var(--hair);
   visibility: hidden;
-  opacity: 0;
-  transition: opacity .3s linear, visibility 0s .3s;
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path .45s var(--ease-reveal), visibility 0s .45s;
 }
-.panel[data-open] { visibility: visible; opacity: 1; transition-delay: 0s; }
-.panelBody { display: grid; gap: .9rem; transform: translateX(16px); transition: transform .3s var(--ease-reveal); }
+.panel[data-open] { visibility: visible; clip-path: inset(0); transition-delay: 0s; }
+.panelBody { display: grid; gap: .9rem; transform: translateX(3rem); transition: transform .45s var(--ease-reveal); }
 .panel[data-open] .panelBody { transform: none; }
 .panelName { margin: 0; font-size: clamp(1.75rem, 3.4vw, 4rem); overflow-wrap: anywhere; }
 .panelBody > :global(.label) { color: var(--muted); }
@@ -91,33 +96,27 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (min-width: 48rem) {
-  .view { height: 100svh; min-height: 34rem; padding-block: calc(var(--masthead-height) + .5rem) .5rem; }
-  .headline { font-size: clamp(1.75rem, 4.2vw, 5rem); }
-  .body { flex: 1; min-height: 0; margin-block-start: .75rem; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 1rem; }
-  .index { align-self: center; }
-  .index ul { padding-block-end: var(--detail, 0px); }
-  .index li { position: relative; padding-inline-start: 1.6rem; padding-block: .22em; transform: translateY(var(--shift, 0px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
-  .index button { font-size: clamp(1.35rem, 3.5vw, 4rem); }
-  .detail { position: absolute; inset: 100% 0 auto 1.6rem; padding-block: .1rem .55rem; opacity: 0; visibility: hidden; }
-  .index [data-active] .detail { opacity: 1; visibility: visible; transition: opacity calc(var(--name-ms) * .5) linear calc(var(--name-ms) * .5); }
-  .mark { transform: translateY(calc(var(--mark, 0px) + .22em + clamp(1.35rem, 3.5vw, 4rem) * .52 - 5.5px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
-  .side { container-type: size; margin-block: .5rem .25rem; }
-  /* Fills its column at any window height, so the resting screen is never mostly empty. */
-  .frame { aspect-ratio: auto; height: min(100cqh - 2rem, 125cqw); }
-  .portrait { width: min(100cqw, (100cqh - 2rem) * 1.6); margin-inline-start: auto; }
-  .captionRole { display: none; }
+  .view { height: 100vh; height: 100svh; min-height: 34rem; padding-block: calc(var(--masthead-height) + .5rem) 2rem; }
+  .body { flex: 1; min-height: 0; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 2rem; }
+  /* Centred on the portrait, which has its caption under it. */
+  .index { align-self: center; min-width: 0; padding-block-end: 2rem; }
+  .index li { position: relative; padding-inline-start: 1.6rem; padding-block: .22em; }
+  .mark { transform: translateY(calc(var(--mark, 0px) + .22em + var(--name-size) * .575 - 5.5px)); transition: transform var(--name-ms) cubic-bezier(.215, .61, .355, 1); }
+  .side { container-type: size; display: grid; align-content: center; margin-block: 1.25rem; }
+  .portrait { width: min(100cqw, (100cqh - 2rem) * .8); margin-inline-start: auto; }
+  .caption { height: 2rem; white-space: nowrap; }
+  .captionRole { display: inline; margin-inline-start: 1rem; }
 }
 @media (min-width: 64rem) {
-  .body { grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); }
+  .body { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
 }
-/* The view sticks while the speakers change. */
+/* The scroll-driven hold. */
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .holder { height: calc(100svh + var(--speakers-run) * 1svh); margin-block-start: var(--tuck); overflow-anchor: none; }
+  .holder { height: calc(100svh + var(--speakers-run) * 1svh); overflow-anchor: none; }
   .view { position: sticky; top: 0; min-height: 0; }
 }
-/* The one anomaly of the entrance. Set from the scroll, so it leaves again on the way back up. */
 @media (prefers-reduced-motion: no-preference) {
-  .mark::before, .mark::after { transition: scale var(--mark-ms) cubic-bezier(.34, 1.56, .64, 1); }
+  .mark::before, .mark::after { transition: scale var(--mark-ms) var(--ease-reveal); }
   .view[data-unmarked] .mark::before, .view[data-unmarked] .mark::after { scale: 0; }
 }
 
@@ -130,16 +129,16 @@
   .index li { flex: none; scroll-snap-align: center; }
   .index button { min-height: 44px; white-space: nowrap; }
   .index [data-active] > button::before { content: "×"; color: var(--red); margin-inline-end: .35em; }
-  .detail, .mark { display: none; }
+  .mark { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .holder :is(button, li, .detail, .mark, .panel, .panelBody) { transition: none; }
+  .holder :is(button, .mark, .panel, .panelBody) { transition: none; }
 }
 
 /* Without scripts the portraits become a plain list. */
 @media (scripting: none) {
-  .view { height: auto; }
+  .view { height: auto; min-height: 0; }
   .body { display: block; }
   .index, .caption, .panel, .corners, .hit, .frame canvas, .frame::after { display: none; }
   .side { container-type: normal; }

@@ -32,19 +32,18 @@ export const ANOMALY_X = {
   /** Dust hand-off: particles per anomaly cell, caps, the share of travel spent in normal dust motion, path bend px. */
   particles: { perCell: 3, capDesktop: 2500, capMobile: 900, buildLead: .30, exitLead: .35, bend: 140,
     /**
-     * Timeline-bar exit, as fractions of its window: cells leave in [0, leave], so the X is still whole when the first card shows, and land
+     * Timeline-bar exit, as fractions of its window: cells leave in [0, leave] while the X is still on screen and land
      * in [land, 1] once Journey has pinned the bar at the bottom of the viewport.
      */
-    exitBar: { leave: .5, land: .75 } },
+    exitBar: { leave: .3, land: .75 } },
   /**
-   * Scroll windows as viewport fractions. The hero stays whole for the first `heroLead` of its way out, then erodes.
-   * Build: About top from 95% to 40% (the hero's bottom is About's top); the headline is up by `textEnd`.
-   * Exit: Journey top (About's bottom) from 50%. Where Journey pins, the X lands in its timeline bar, which only
+   * Scroll windows as viewport fractions. Build: About top from 60% to 20% (the hero's bottom is About's top).
+   * Exit: Journey top (About's bottom) from 70%. Where Journey pins, the X lands in its timeline bar, which only
    * enters the viewport as Journey reaches the top, so that window runs 20vh into the pin (exitEndBar −0.2);
-   * on mobile it lands on the first year at 30%. The headline steps back with `handover.exit`.
+   * on mobile it lands on the first year at 30%. The headline lifts out over 70% → 30% either way.
    * holdVh pins About on desktop with a CSS sticky hold.
    */
-  scroll: { heroLead: .35, buildStart: .95, textEnd: .65, buildEnd: .4, exitStart: .5, exitEnd: .3, exitEndBar: -.2, holdVh: 60, gridFade: .6, headlineStagger: .06 },
+  scroll: { buildStart: .6, buildEnd: .2, exitStart: .7, exitEnd: .3, exitEndBar: -.2, holdVh: 60, gridFade: .6, headlineStagger: .06 },
   /** Arrival pulse on the timeline playhead (or the first year on mobile). */
   pulse: { scale: 1.15, ms: 220 },
   /** Recompute grid, mask, targets and photo luminance after resizes settle. */
@@ -232,7 +231,7 @@ export const anomalyX = {
 
   /**
    * build: 0 at the top of the page, 1 when About's top reaches 20% (the dust clock).
-   * enter: the grid's window, About top 95% → 20%.
+   * enter: the headline window, About top 60% → 20%.
    * exit: Journey top 70% → −20% (timeline bar, into the pin) or → 30% (first year, mobile).
    */
   progress(y = scrollY) {
@@ -252,12 +251,6 @@ export const anomalyX = {
   /** Converts a hero dissolve value into build progress, so dust leaves the figure with the shader erosion. */
   depart(dissolve: number) {
     const m = this.measured;
-    const { heroLead } = ANOMALY_X.scroll;
-    return m ? (m.heroTop + (heroLead + (1 - heroLead) * dissolve) * m.heroHeight) / this.buildEnd() : dissolve;
-  },
-  /** How far the hero has eroded once this share of it has scrolled away. The inverse of `depart`. */
-  erosion(scrolled: number) {
-    const { heroLead } = ANOMALY_X.scroll;
-    return clamp((scrolled - heroLead) / (1 - heroLead));
+    return m ? (m.heroTop + dissolve * m.heroHeight) / this.buildEnd() : dissolve;
   },
 };

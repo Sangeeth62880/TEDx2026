@@ -1,5 +1,4 @@
 import gsap from "gsap";
-import type { DenseElement } from "@/lib/blankCheck";
 import { ANOMALY_X, xMask } from "@/lib/anomalyX";
 import { clampUnit } from "@/lib/baseline";
 import { baselineRotation, blitGlyph, glyphSet, glyphSprite } from "@/lib/grid/glyphs";
@@ -43,14 +42,10 @@ export class CountdownField {
   private floor = 0;
   private cell = 1;
   private dpr = 1;
-  /** The field's offset inside its sticky view. */
-  private top = 0;
   private running = false;
   /** Set by the section from its scroll windows. */
   wave = 1;
   fall = 0;
-  /** The next section's top edge in viewport px, where falling rows land. */
-  edge = Infinity;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly reduced: boolean, private readonly beforeDraw: () => void) {
     this.ctx = canvas.getContext("2d")!;
@@ -97,10 +92,8 @@ export class CountdownField {
     const dpr = this.dpr = Math.min(config.maxDpr, devicePixelRatio || 1);
     this.cell = this.width / cols;
     const width = Math.round(this.width * dpr), box = frame.getBoundingClientRect();
-    // The canvas reaches down to the section's end, so the rows can drop onto the next section's edge.
-    const bounds = view.getBoundingClientRect();
-    this.top = box.top - bounds.top;
-    this.floor = Math.max(this.cell * rows, bounds.bottom - box.top);
+    // The canvas reaches down to the section's end, so the rows can drop onto its bottom edge.
+    this.floor = Math.max(this.cell * rows, view.getBoundingClientRect().bottom - box.top);
     const height = Math.round(this.floor * dpr);
     this.canvas.style.height = `${this.floor}px`;
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
@@ -173,10 +166,6 @@ export class CountdownField {
     const now = performance.now(), motion = !this.reduced;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // The digits carry the section; the "+" marks around them are too faint to count.
-    (canvas as DenseElement).isDense = this.wave >= .5 && this.fall < .65;
-    const ground = Math.min(floor, this.edge - this.top);
-
     const t = now * baseline.noiseStep, half = sprites.size / 2, boldHalf = (cell * digit.size + 4) / 2, boldFrom = (sprites.size - 4) / (cell * digit.size);
     const { cols, rows } = this.layout, total = cols * rows;
     const { staggerMs } = intro.wave, waveTime = this.wave * (this.lastOrder * staggerMs + flip.ms);
@@ -185,7 +174,7 @@ export class CountdownField {
       const x = (col + .5) * cell, home = (row + .5) * cell;
       const dropped = this.fall ? clampUnit((this.fall - outro.rowLag * (rows - 1 - row) / (rows - 1)) / (1 - outro.rowLag)) : 0;
       if (dropped >= 1) continue;
-      const cy = home + Math.max(0, ground - home) * drop(dropped);
+      const cy = home + (floor - home) * drop(dropped);
       const on = this.on[i];
       if (this.mix[i] !== on) {
         const passed = clampUnit((now - this.startAt[i]) / flip.ms);

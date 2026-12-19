@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { content, siteCopy } from "@/content/content";
 import { ANOMALY_X, anomalyX } from "@/lib/anomalyX";
-import { handover } from "@/lib/handover";
 import { useReducedMotion } from "@/lib/motion";
 import { AnomalyXField } from "./about/AnomalyXField";
 import { Journey } from "./Journey";
@@ -56,10 +55,14 @@ export function About() {
   useEffect(() => {
     const root = section.current!, text = statement.current!;
     const reveal = [...root.querySelectorAll<HTMLElement>("[data-about-reveal]")];
-    if (reduced) return;
+    if (reduced) {
+      root.dataset.reduced = "";
+      const seen = new IntersectionObserver(([entry]) => root.toggleAttribute("data-visible", entry.isIntersecting), { threshold: .15 });
+      seen.observe(root);
+      return () => { seen.disconnect(); delete root.dataset.reduced; root.removeAttribute("data-visible"); };
+    }
     const words = [...text.querySelectorAll<HTMLElement>("[data-line-word]")];
-    const { exit, enter } = handover;
-    const { buildStart, textEnd, headlineStagger } = ANOMALY_X.scroll;
+    const { buildStart, buildEnd, exitStart, exitEnd, headlineStagger } = ANOMALY_X.scroll;
     let intro: gsap.core.Timeline | undefined;
     let debounce: ReturnType<typeof setTimeout> | undefined;
     const build = () => {
@@ -75,13 +78,13 @@ export function About() {
       intro?.scrollTrigger?.kill();
       intro?.kill();
       intro = gsap.timeline({
-        scrollTrigger: { trigger: root, start: `top ${buildStart * 100}%`, end: `top ${textEnd * 100}%`, scrub: true },
+        scrollTrigger: { trigger: root, start: `top ${buildStart * 100}%`, end: `top ${buildEnd * 100}%`, scrub: true },
       });
       intro.fromTo(words, { yPercent: 110 }, {
         yPercent: 0, duration: .6, ease: "power3.out",
         stagger: (index: number, word: HTMLElement) => lines.get(word)! * headlineStagger,
       }, 0);
-      intro.fromTo(reveal, { opacity: enter.opacity, y: 8 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out" }, 0);
+      intro.fromTo(reveal, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out" }, 0);
       intro.progress(progress);
     };
     build();
@@ -91,8 +94,8 @@ export function About() {
     });
     resize.observe(text);
     const lift = gsap.fromTo(text, { opacity: 1, y: 0 }, {
-      opacity: exit.opacity, y: exit.shiftPx, ease: "none",
-      scrollTrigger: { trigger: "#journey", start: `top ${exit.from * 100}%`, end: `top ${exit.to * 100}%`, scrub: true },
+      opacity: 0, y: -24, ease: "none",
+      scrollTrigger: { trigger: "#journey", start: `top ${exitStart * 100}%`, end: `top ${exitEnd * 100}%`, scrub: true },
     });
     return () => {
       clearTimeout(debounce);
@@ -113,7 +116,7 @@ export function About() {
         <h2 id="about-heading" className="label" data-about-reveal>{siteCopy.baseline}</h2>
         <p ref={statement} className={`display ${styles.statement}`} data-about-text><Statement text={content.about.statement} /></p>
         <div id="baseline-field" ref={panel} className={styles.baselineField}>
-          <canvas ref={canvas} data-content-density className={styles.fieldCanvas} aria-hidden="true" />
+          <canvas ref={canvas} className={styles.fieldCanvas} aria-hidden="true" />
           <span className={styles.sr}>{siteCopy.baselineField}</span>
         </div>
         <ul className={`label ${styles.facts}`} data-about-reveal>

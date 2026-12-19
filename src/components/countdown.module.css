@@ -1,17 +1,19 @@
-.section { position: relative; }
+.section { position: relative; background: var(--bg); }
 .view {
   position: relative;
+  overflow-y: clip;
+  min-height: 100vh;
   min-height: 100svh;
   display: grid;
   grid-template: auto 1fr auto / minmax(0, 1fr);
-  gap: 1rem;
+  gap: 1.5rem;
   padding-block: calc(var(--masthead-height) + .5rem) 2rem;
 }
 .hair { position: absolute; inset: 0 0 auto; height: 1px; background: var(--hair); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The grid fills the content width unless the window is too short for it. */
-.field { position: relative; place-self: start center; margin-block-start: 1svh; width: min(100%, max(20rem, (var(--countdown-view) - 19rem) * var(--wide))); }
+.field { position: relative; place-self: center; width: min(100%, max(20rem, (100svh - 19rem) * var(--wide))); }
 .field::before { content: ""; display: block; aspect-ratio: var(--wide); }
 .field canvas { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; }
 /* Two classes, to outrank the global .label. */
@@ -23,13 +25,12 @@
 .foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; min-height: 3.75rem; padding-block-start: 1rem; }
 .section .line { color: var(--muted); font-size: .8125rem; text-transform: none; letter-spacing: .02em; }
 
-/* Holds while the next section rises over it. */
+.section[data-blank] .foot { pointer-events: none; }
+
+/* A short hold, so the digits can unwind before the page moves on. */
 @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .section { margin-block-start: var(--tuck); }
-  /* Padding would not do: a sticky box cannot travel through it. */
-  .section::after { content: ""; display: block; height: var(--countdown-hold); }
-  .view { position: sticky; top: 0; min-height: var(--countdown-view); }
-  .section + * { position: relative; z-index: 1; margin-block-start: calc(-1 * var(--countdown-hold)); background: var(--bg); }
+  .section { height: calc(100svh + var(--hold)); }
+  .view { position: sticky; top: 0; }
 }
 
 @media (max-width: 47.99rem) {
@@ -41,6 +42,12 @@
   .units > span { left: var(--stacked-x); top: var(--stacked-y); translate: -50% -50%; }
   .units > span > span { padding-inline: .5em; background: var(--bg); }
   .foot { align-items: flex-start; flex-direction: column; }
+}
+
+/* Reduced motion: one plain fade, and the cells switch without turning. */
+@media (prefers-reduced-motion: reduce) and (scripting: enabled) {
+  .section > * { opacity: 0; transition: opacity .3s linear; }
+  .section[data-visible] > * { opacity: 1; }
 }
 
 @media (scripting: none) {

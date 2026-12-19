@@ -3,10 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { usePathname } from "next/navigation";
-import { anomalyX } from "@/lib/anomalyX";
 import { useReducedMotion } from "@/lib/motion";
 import type { Experience } from "@/gl/Experience";
-import type { DenseElement } from "@/lib/blankCheck";
 
 import { siteCopy } from "@/content/content";
 import { Loader } from "./Loader";
@@ -141,8 +139,7 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
   useEffect(() => {
     if (debug || !active) return;
     const state = dissolve.current;
-    const hero = document.getElementById("hero")!, plane: DenseElement = document.getElementById("hero-plane")!;
-    plane.isDense = true;
+    const hero = document.getElementById("hero")!;
     if (reduced) {
       state.value = 0;
       if (experience.current) experience.current.dissolve = 0;
@@ -150,12 +147,11 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
     }
     const trigger = gsap.fromTo(state, { value: 0 }, {
       value: 1,
-      ease: scrolled => anomalyX.erosion(scrolled),
+      ease: "none",
       onUpdate: () => {
         if (experience.current) experience.current.dissolve = state.value;
         hero.style.setProperty("--erosion", String(state.value));
         hero.toggleAttribute("data-erosion", state.value > 0);
-        plane.isDense = state.value < .5;
       },
       scrollTrigger: {
         trigger: "#hero",
@@ -173,7 +169,7 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas data-blank-ignore ref={canvas} className={className} hidden={!active && !tickets} data-ticket-field={tickets || undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && !tickets} data-ticket-field={tickets || undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

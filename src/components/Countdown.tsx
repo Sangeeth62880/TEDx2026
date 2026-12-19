@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { siteCopy } from "@/content/content";
 import { countdownSection as config } from "@/data/countdown";
-import { through } from "@/lib/handover";
+import { clampUnit } from "@/lib/baseline";
 import { digitLayout } from "@/lib/grid/digits";
 import { useReducedMotion } from "@/lib/motion";
 import { PrimaryButton } from "./global/PrimaryButton";
@@ -18,6 +18,8 @@ const { copy, labels, intro, outro } = config;
 const HOLD_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
 const [date, ...place] = copy.line.split(" · ");
 const units = [labels.days, labels.hours, labels.minutes, labels.seconds];
+/** 0 to 1 as a distance shrinks from one end of its window to the other. */
+const through = (distance: number, from: number, to: number) => clampUnit((from - distance) / (from - to));
 const percent = (cells: number, of: number) => `${cells / of * 100}%`;
 
 export function Countdown() {
@@ -41,25 +43,31 @@ export function Countdown() {
     /** Scroll windows, from cached geometry. */
     const scrub = () => {
       if (reduced) return;
-      const top = (frame.top - scrollY) / frame.viewport;
-      field.wave = through(top, intro.wave.from, intro.wave.to);
-      if (frame.slack) {
-        // The next section's top edge, which rises over this one while it sticks.
-        field.edge = frame.top + frame.height - frame.slack - scrollY;
-        field.fall = through(field.edge / frame.viewport, outro.fall.from, outro.fall.to);
+      const top = (frame.top - scrollY) / frame.viewport, bottom = top + frame.height / frame.viewport;
+      const { unwind, fall } = frame.slack ? outro.held : outro.flow;
+      const left = through(bottom, unwind.from, unwind.to);
+      field.fall = through(bottom, fall.from, fall.to);
+      field.wave = Math.min(through(top, intro.wave.from, intro.wave.to), 1 - left);
+      // The first half of the timeline brings the text in, the second takes it out.
+      const text = through(top, intro.text.from, intro.text.to) + left;
+      if (text !== revealed) {
+        reveal?.progress((revealed = text) / 2);
+        root.toggleAttribute("data-blank", text === 0 || text === 2);
       }
-      const text = through(top, intro.text.from, intro.text.to);
-      if (text !== revealed) reveal?.progress(revealed = text);
     };
     const field = new CountdownField(surface, reduced, scrub);
 
     const context = gsap.context(() => {
       if (reduced) return;
-      const { opacity, shiftPx, duration, stagger } = intro.text;
+      const { shiftPx, duration, stagger } = intro.text;
       const targets = [...root.querySelectorAll("[data-unit]"), root.querySelector("h2"), ...root.querySelectorAll("[data-line], [data-action]")];
       reveal = gsap.timeline({ paused: true })
-        .fromTo("[data-hair]", { opacity }, { opacity: 1, duration, ease: "none" }, 0)
-        .fromTo(targets, { opacity, y: shiftPx }, { opacity: 1, y: 0, duration, stagger, ease: "power2.out" }, 0);
+        .fromTo("[data-hair]", { opacity: 0 }, { opacity: 1, duration, ease: "none" }, 0)
+        .fromTo(targets, { opacity: 0, y: shiftPx }, { opacity: 1, y: 0, duration, stagger, ease: "power2.out" }, 0);
+      const half = reveal.duration();
+      // The units leave from the right, as their digits unwind, and the ticket button goes last.
+      reveal.to([...targets.slice(0, units.length).reverse(), ...targets.slice(units.length)], { opacity: 0, y: -shiftPx, duration, stagger, ease: "power2.in" }, half)
+        .to("[data-hair]", { opacity: 0, duration, ease: "none" }, half * 2 - duration);
     }, root);
 
     const sync = (animate: boolean) => {
@@ -98,9 +106,10 @@ export function Countdown() {
     resize.observe(surface.parentElement!);
     const near = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      root.toggleAttribute("data-visible", visible);
       field.run(visible);
       if (visible) field.draw();
-    }, { rootMargin: "10% 0px" });
+    }, { rootMargin: reduced ? "0px 0px -15%" : "10% 0px" });
     near.observe(root);
     ScrollTrigger.addEventListener("refresh", measure);
     document.addEventListener("visibilitychange", returned);
@@ -117,12 +126,13 @@ export function Countdown() {
 
   const wide = digitLayout(dayDigits, false), stacked = digitLayout(dayDigits, true);
   return <section id="countdown" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="countdown-heading"
-    data-phase={phase}
-    style={{ "--wide": wide.cols / wide.rows, "--stacked": stacked.cols / stacked.rows } as CSSProperties}>
+    data-phase={phase} data-reduced={reduced || undefined}
+    style={{ "--hold": `${config.holdVh}svh`, "--wide": wide.cols / wide.rows, "--stacked": stacked.cols / stacked.rows } as CSSProperties}>
     <div className={styles.view}>
+      <i className={styles.hair} data-hair aria-hidden="true" />
       <h2 id="countdown-heading" className="label">{`${config.index} - ${phase === "before" ? copy.eyebrow : copy[phase]}`}</h2>
       <div className={styles.field}>
-        <canvas ref={canvas} data-content-density aria-hidden="true" />
+        <canvas ref={canvas} aria-hidden="true" />
         <div className={`label ${styles.units}`} aria-hidden="true">
           {units.map((unit, i) => <span key={unit} style={{
             "--x": percent(wide.groups[i].center, wide.cols),

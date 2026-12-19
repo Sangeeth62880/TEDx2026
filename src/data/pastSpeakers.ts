@@ -35,6 +35,10 @@ export const pastSpeakersSection = {
   settleMs: 140,
   hoverMs: 300,
   switchEdition: { outMs: 200, inMs: 300, staggerMs: 40 },
-  /** Plays once, from `opacityFrom`, as the first pixels arrive. Positions are the share of the viewport height above which the element starts it. */
-  entrance: { headAt: .98, rowAt: .98, opacityFrom: .8, headMs: 500, photoMs: 400, scaleFrom: .98, staggerMs: 40, textMs: 400, textShiftPx: 8 },
+  /** Plays once. Positions are the share of the viewport height above which the element starts it. */
+  entrance: {
+    /** The top rule draws in with the scroll, as the section top passes these viewport heights. */
+    rule: { from: 1, to: .8 },
+    headAt: .72, rowAt: .82, headMs: 500, photoMs: 400, scaleFrom: .98, staggerMs: 40, textMs: 400, textShiftPx: 8,
+  },
 } as const;

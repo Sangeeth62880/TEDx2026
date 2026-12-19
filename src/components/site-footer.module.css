@@ -1,10 +1,13 @@
 .footer { position: relative; color: var(--ink); font: .75rem/1.6 var(--font-mono), monospace; font-variant-ligatures: none; }
+/* The home page gives the footer a whole screen: the columns at the top, the word on the bottom edge. */
+.footer[data-home] { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; overflow-y: clip; background: var(--bg); }
+.footer[data-home] .wordmark { margin-block-start: auto; }
 .hair { display: block; height: 1px; background: var(--hair); transform-origin: 0 50%; }
 .columns {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: clamp(1rem, 2vw, 2rem);
-  padding-block: clamp(1.1rem, 1.5vw, 1.75rem) .25rem;
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(4rem, 9vw, 8rem);
 }
 .columns > :nth-child(1) { grid-column: 1 / span 5; }
 .columns > :nth-child(2) { grid-column: 6 / span 3; }
@@ -19,7 +22,7 @@
 .columns address { font-style: normal; }
 .address { max-width: 34ch; margin-block: .3rem 1.25rem; color: var(--muted); }
 .columns .socials { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; margin-block-start: .3rem; }
-.tickets { margin-block-start: 1rem; }
+.tickets { margin-block-start: 1.75rem; }
 
 /*
  * ANOMALY in Anybody 760/112, measured per em at line-height 1: cap top .1025, baseline .7775, seven letters 5.525 wide
@@ -50,6 +53,12 @@
 .base > * { padding: .6rem 0 .75rem; }
 .base a:is(:hover, :focus-visible) { color: var(--ink); }
 
+/* Reduced motion: one plain fade, nothing moves. */
+@media (scripting: enabled) {
+  .footer[data-reduced] { opacity: 0; transition: opacity .3s linear; }
+  .footer[data-reduced][data-seen] { opacity: 1; }
+}
+
 @media (max-width: 63.99rem) {
   .columns { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2.5rem; }
   .columns > :nth-child(n) { grid-column: 1; }
@@ -58,5 +67,7 @@
   .columns { padding-block-end: 2.5rem; }
   .base { position: static; order: 1; flex-direction: column; align-items: flex-start; padding-block-end: 1.25rem; mix-blend-mode: normal; }
   .wordmark { order: 2; }
+  .footer[data-home] .wordmark { margin-block-start: 0; }
+  .footer[data-home] .base { margin-block-start: auto; }
   .base > * { padding: .4rem 0; }
 }

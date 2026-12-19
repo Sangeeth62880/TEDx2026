@@ -1,20 +1,21 @@
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { clampUnit } from "@/lib/baseline";
-import { handover, leave, through } from "@/lib/handover";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { glideTo, registerSectionRest } from "@/lib/scroll";
 import { speakersSection as config } from "@/data/speakers";
 import gsap from "gsap";
 import type { PortraitStage } from "./PortraitStage";
 
-const { intro, pin, snap } = config;
-const { enter } = handover;
+const { exit, enter, outro, pin, snap } = config;
 const ease = gsap.parseEase("power2.out");
 /** The index rests its inactive names at this opacity (speakers.module.css). */
 const inactiveName = .3;
 
 export const PINNED_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
 export type PassageMode = "pinned" | "flow" | "reduced";
+
+/** 0 to 1 as an edge rises from one viewport position to another. */
+const through = (position: number, from: number, to: number) => clampUnit((from - position) / (from - to));
 
 type Parts = {
   mode: PassageMode;
@@ -23,6 +24,7 @@ type Parts = {
   view: HTMLElement;
   frame: HTMLElement;
   stage: PortraitStage;
+  cell: number;
   /** The name index follows the portrait at the midpoint of a change. */
   onActive: (index: number) => void;
   /** Scrolling moved while a panel held the section. */
@@ -30,18 +32,18 @@ type Parts = {
 };
 
 /**
- * One controller for Journey → Speakers → the countdown. The fades are functions of the scroll position, so they reverse
- * exactly, and frames only read geometry cached on ScrollTrigger refresh.
+ * One controller for Journey → Speakers and the outro inside the portrait frame. Both are functions of the scroll
+ * position, so they reverse exactly, and frames only read geometry cached on ScrollTrigger refresh.
  */
 export function createPassage(parts: Parts) {
   const { mode, count, holder, view, frame, stage } = parts;
-  const pinned = mode === "pinned", slices = pin.perSpeakerVh * count / 100;
+  const pinned = mode === "pinned", slices = pin.perSpeakerVh * (count - 1) / 100;
   const journey = document.getElementById("journey");
   const outgoing = journey ? ["h2", "[data-journey-window]", "[data-journey-transport]"].map(part => journey.querySelector<HTMLElement>(part)) : [];
   const heads = [...view.querySelectorAll<HTMLElement>("[data-enter]")];
   const names = [...view.querySelectorAll<HTMLElement>("[data-speaker-item]")];
-  /** Document px: the section, and the stretch over which the speakers change. */
-  const g = { vh: innerHeight, top: 0, bottom: 0, start: 0, end: 0 };
+  /** Document px: the section, the stretch over which the speakers change, and where the hold lets go. */
+  const g = { vh: innerHeight, top: 0, bottom: 0, start: 0, end: 0, release: 0 };
   let lastY = NaN;
   let target = stage.current;
   let shownName = target;
@@ -50,6 +52,7 @@ export function createPassage(parts: Parts) {
   let disposed = false;
   let anchor: number | undefined, anchorTimer: ReturnType<typeof setTimeout> | undefined;
   let bandLock: (() => void) | undefined;
+  let changeLock: (() => void) | undefined;
 
   const positionOf = (index: number) => g.start + (count > 1 ? index / (count - 1) : 0) * (g.end - g.start);
 
@@ -59,8 +62,8 @@ export function createPassage(parts: Parts) {
     g.top = g.start = box.top + scrollY;
     g.bottom = box.bottom + scrollY;
     g.end = g.start + slices * g.vh;
-    // The entrance scales the frame, so read its layout size.
-    stage.resize(frame.offsetWidth, frame.offsetHeight);
+    g.release = g.bottom - view.offsetHeight;
+    stage.resize(frame.offsetWidth, frame.offsetHeight, parts.cell);
     lastY = NaN;
   }
   /** Lengths follow the viewport height, so a resize inside the section keeps the speaker rather than the pixel. */
@@ -86,6 +89,8 @@ export function createPassage(parts: Parts) {
   function show(index: number, animate: boolean) {
     target = index;
     if (!animate && (stage.changing || stage.current !== index || shownName !== index)) {
+      changeLock?.();
+      changeLock = undefined;
       stage.set(index);
       rename(index);
     }
@@ -97,8 +102,20 @@ export function createPassage(parts: Parts) {
   }
   /** Runs one change at a time and always ends on the latest target, however fast the scroll went. */
   function advance(now: number) {
-    if (!stage.changing && target !== stage.current) stage.change(target, now);
-    if (stage.changing && stage.progress(now) >= .5) rename(stage.current);
+    if (!stage.changing && target !== stage.current) {
+      changeLock = claimAnomaly(motionPriority.interaction, () => {
+        changeLock = undefined;
+        if (!disposed) { stage.rest(); rename(stage.current); }
+      });
+      stage.change(target, now);
+    }
+    if (stage.changing) {
+      if (stage.progress(now) >= .5) rename(stage.current);
+    } else if (changeLock) {
+      const release = changeLock;
+      changeLock = undefined;
+      release();
+    }
   }
 
   // --- entrance and exit -----------------------------------------------------------------------------------------
@@ -110,29 +127,36 @@ export function createPassage(parts: Parts) {
     node.style.transform = t < 1 ? transform(1 - t) : "";
   }
   const rise = (left: number) => `translateY(${(enter.shiftPx * left).toFixed(2)}px)`;
-  const settle = (left: number) => `scale(${(1 + (intro.portraitScale - 1) * left).toFixed(4)})`;
 
   function scrub(y: number) {
-    const top = (g.top - y) / g.vh, bottom = (g.bottom - y) / g.vh;
-    for (const node of outgoing) leave(node, top);
+    const top = (g.top - y) / g.vh;
+    const gone = through(top, exit.from, exit.to);
+    for (const node of outgoing) if (node) {
+      node.style.opacity = gone ? (1 - (1 - exit.opacity) * gone).toFixed(3) : "";
+      node.style.transform = gone ? `translateY(${(exit.shiftPx * gone).toFixed(2)}px)` : "";
+    }
     const progress = through(top, enter.from, enter.to);
     heads.forEach((node, i) => fade(node, progress, i * enter.stagger, enter.opacity, rise));
-    // A name's own button already carries its resting opacity; its item only makes up the difference.
-    names.forEach((node, i) => {
-      const t = ease(clampUnit((progress - i * enter.nameStagger) / (1 - i * enter.nameStagger)));
-      const from = enter.opacity / (i === shownName ? 1 : inactiveName);
-      node.style.opacity = t < 1 ? (from + (1 - from) * t).toFixed(3) : "";
-    });
-    fade(frame, progress, 0, enter.opacity, settle);
-    view.toggleAttribute("data-unmarked", progress < intro.markAt);
-    leave(view, bottom);
+    // A name's own button already carries its resting opacity; its item only makes up the difference. The first name is always the active one here.
+    names.forEach((node, i) => fade(node, progress, i * enter.nameStagger, enter.opacity / (i === 0 ? 1 : inactiveName), rise));
+    fade(frame, progress, 0, enter.opacity, rise);
+    view.toggleAttribute("data-unmarked", progress < enter.markAt);
+  }
+
+  /** The last speaker's slice ends with the portrait breaking into its own grid, inside its frame. */
+  function drawOutro(y: number) {
+    const amount = pinned ? clampUnit((y - g.release) / (outro.vh / 100 * g.vh) + 1) : 0;
+    if (amount > 0) {
+      show(count - 1, false);
+      stage.breakUp(amount);
+    } else if (!stage.changing) stage.rest();
   }
 
   /** Which speaker this scroll position belongs to. */
   function pick(y: number) {
     if (forced !== undefined && Math.abs(y - positionOf(forced)) < 2) forced = undefined;
     const slice = clampUnit((y - g.start) / Math.max(1, g.end - g.start));
-    show(forced ?? Math.min(count - 1, Math.floor(slice * count + 1e-4)), y > g.start - g.vh && y < g.bottom);
+    show(forced ?? Math.min(count - 1, Math.floor(slice * count + 1e-4)), y >= g.start && y < g.bottom);
   }
 
   function tick() {
@@ -144,12 +168,12 @@ export function createPassage(parts: Parts) {
     if (at !== lastY && anchor === undefined) {
       lastY = at;
       if (mode !== "reduced") scrub(at);
-      if (pinned) pick(at);
+      if (pinned) { pick(at); drawOutro(at); }
     }
     if (at < g.top - g.vh || at > g.bottom) { rest(); return; }
     const now = performance.now();
     advance(now);
-    const idle = config.flags.SPEAKER_SCAN_BAND && mode !== "reduced" && !stage.changing && !held;
+    const idle = mode !== "reduced" && !stage.changing && !held && at >= g.top && (!pinned || at <= g.end);
     if (!idle) releaseBand();
     else bandLock ??= claimAnomaly(motionPriority.hud, () => { bandLock = undefined; });
     stage.draw(now, idle ? bandLock ? "run" : "hold" : "off");
@@ -162,7 +186,7 @@ export function createPassage(parts: Parts) {
   /** Off screen: settle on the target so nothing is mid-change when the section returns. */
   function rest() {
     releaseBand();
-    if (stage.changing || target !== stage.current) { stage.set(target); stage.rest(); rename(target); }
+    if (stage.changing || target !== stage.current) show(target, false);
   }
 
   // --- input -----------------------------------------------------------------------------------------------------
@@ -177,13 +201,13 @@ export function createPassage(parts: Parts) {
     } else show(next, true);
   }
 
-  const trigger = pinned ? ScrollTrigger.create({
+  const trigger = pinned && count > 1 ? ScrollTrigger.create({
     id: "speakers",
     trigger: holder,
     start: "top top",
     end: () => "+=" + slices * innerHeight,
     invalidateOnRefresh: true,
-    snap: count > 1 ? {
+    snap: {
       // A small free zone around each rest point, so arriving or leaving never flicks to the next speaker.
       snapTo: (value, self) => {
         if (held || anchor !== undefined || forced !== undefined) return value;
@@ -194,7 +218,7 @@ export function createPassage(parts: Parts) {
       delay: snap.delay,
       ease: snap.ease,
       inertia: false,
-    } : undefined,
+    },
   }) : undefined;
 
   const unregister = pinned ? registerSectionRest(holder, () => g.start + 1) : undefined;
@@ -222,6 +246,7 @@ export function createPassage(parts: Parts) {
       for (const type of ["wheel", "touchstart", "keydown"]) window.removeEventListener(type, release, true);
       unregister?.();
       trigger?.kill();
+      changeLock?.();
       releaseBand();
       view.removeAttribute("data-unmarked");
       for (const node of [view, frame, ...heads, ...names, ...outgoing])

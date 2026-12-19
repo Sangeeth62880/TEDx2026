@@ -3,7 +3,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { ANOMALY_X } from "../src/lib/anomalyX";
 
 const goldenDir = "docs/critiques/P2/golden";
 const output = process.env.TEDX_SHADER_DIR ?? "test-results/shader";
@@ -276,10 +275,8 @@ test.describe("P2 hero shader", () => {
       window.scrollTo(0, rect.top + rect.height * .45);
     });
     const value = async () => Number(await canvas.getAttribute("data-rendered-dissolve"));
-    // The figure stays whole for the first `heroLead` of its way out.
-    const { heroLead } = ANOMALY_X.scroll, expected = (.45 - heroLead) / (1 - heroLead);
-    await expect.poll(value).toBeGreaterThan(expected - .01);
-    await expect.poll(value).toBeLessThan(expected + .01);
+    await expect.poll(value).toBeGreaterThan(.44);
+    await expect.poll(value).toBeLessThan(.46);
     const scrubbedDissolve = await value();
     await page.screenshot({ path: join(output, "scroll-exit-045.png") });
 

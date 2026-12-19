@@ -164,24 +164,22 @@ test("the footer builds with the scroll, reverses, and leaves the triggers alone
   const count = await triggers(page);
   const state = () => page.evaluate(() => {
     const shift = (node: Element) => new DOMMatrix(getComputedStyle(node).transform);
-    const recede = document.querySelector("[data-footer-recede]")!;
+    const past = document.querySelector("#past-speakers > div")!;
     return {
       hair: shift(document.querySelector("[data-footer-hair]")!).a,
       columns: [...document.querySelectorAll("[data-footer-column]")].map(node => +getComputedStyle(node).opacity),
       letters: [...document.querySelectorAll("[data-footer-letter]")].map(node => Math.round(shift(node).f)),
-      above: [+getComputedStyle(recede).opacity, Math.round(shift(recede).f)],
+      above: [+getComputedStyle(past).opacity, Math.round(shift(past).f)],
     };
   });
-  await jump(page, "#countdown", 0);
-  await page.waitForTimeout(300);
   const hidden = await state();
   expect(hidden.hair).toBe(0);
-  expect(hidden.columns).toEqual(Array(3).fill(siteFooter.enter.opacity));
+  expect(hidden.columns).toEqual([0, 0, 0]);
   expect(Math.min(...hidden.letters)).toBeGreaterThan(100);
   expect(hidden.above).toEqual([1, 0]);
   for (let i = 0; i < 2; i++) {
     await end(page);
-    await expect.poll(state).toEqual({ hair: 1, columns: [1, 1, 1], letters: hidden.letters.map(() => 0), above: [siteFooter.wordmark.recede.opacity, siteFooter.wordmark.recede.shiftPx] });
+    await expect.poll(state).toEqual({ hair: 1, columns: [1, 1, 1], letters: hidden.letters.map(() => 0), above: [1, 0] });
     await jump(page, "#countdown", 0);
     await expect.poll(state).toEqual(hidden);
   }

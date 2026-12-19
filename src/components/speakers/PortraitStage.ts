@@ -1,9 +1,9 @@
 import { clampUnit } from "@/lib/baseline";
-import type { DenseElement } from "@/lib/blankCheck";
 import { getQuality } from "@/lib/performance";
 import { speakersSection as config } from "@/data/speakers";
 
 const { portrait, change, band } = config;
+const ink = "#edece7", red = "#e02d2d";
 /** The hero's duotone, from near black through deep red and red to off-white. */
 const ramp = [[14, 13, 15], [74, 10, 13], [224, 45, 45], [237, 236, 231]];
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -13,9 +13,13 @@ type Baked = {
   /** The resting portrait, and the treatment the drifting band shows through it. */
   main: HTMLCanvasElement;
   alt: HTMLCanvasElement;
+  /** Luminance per cell, sampled once per layout. */
+  grid: Float32Array;
+  color: string;
 };
 
-type Mode = { kind: "idle" } | { kind: "change"; from: number; start: number };
+/** Rows resolve or break independently: 0 is the outgoing image, .5 the baseline "+", 1 the incoming image. */
+type Mode = { kind: "idle" } | { kind: "change"; from: number; start: number } | { kind: "break"; amount: number };
 
 function seeded(seed: number) {
   let state = seed >>> 0;
@@ -45,7 +49,8 @@ function gray(data: Uint8ClampedArray, i: number, value: number) {
 }
 
 /**
- * The single canvas behind every portrait. Portraits are baked once per layout, so a frame only copies them. It has no loop of its own: the section's gsap.ticker callback draws it.
+ * The single canvas behind every portrait. Portraits and their luminance grids are baked once per layout, so a frame
+ * only copies row strips and fills small rects. It has no loop of its own: the section's gsap.ticker callback draws it.
  */
 export class PortraitStage {
   private readonly ctx: CanvasRenderingContext2D | null;
@@ -55,22 +60,26 @@ export class PortraitStage {
   private shown = 0;
   private width = 0;
   private height = 0;
+  private cols = 0;
+  private rows = 0;
   private dpr = 1;
   private dirty = true;
   private bandAt = 0;
   private lastDraw = 0;
   private banded = false;
 
-  /** `plain` crossfades faster and without the settle (reduced motion). */
+  /** `plain` swaps the grid transition for a short crossfade (reduced motion). */
   constructor(private readonly canvas: HTMLCanvasElement, private readonly plain: boolean) {
     this.ctx = canvas.getContext("2d");
   }
 
   get current() { return this.shown; }
   get changing() { return this.mode.kind === "change"; }
+  get cellWidth() { return this.width / Math.max(1, this.cols); }
+  get cellHeight() { return this.height / Math.max(1, this.rows); }
 
   /** Sizes the canvas and re-bakes every loaded portrait, one per task so no single task runs long. */
-  resize(width: number, height: number) {
+  resize(width: number, height: number, cell: number) {
     const dpr = Math.min(portrait.maxDpr, devicePixelRatio || 1);
     if (!this.ctx || width < 1 || height < 1 || (width === this.width && height === this.height && dpr === this.dpr)) return;
     this.width = width;
@@ -78,6 +87,8 @@ export class PortraitStage {
     this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
+    this.cols = Math.max(1, Math.round(width / cell));
+    this.rows = Math.max(1, Math.round(height / cell));
     this.baked.length = 0;
     this.dirty = true;
     this.sources.forEach((source, index) => { if (source) this.queue(index); });
@@ -125,7 +136,15 @@ export class PortraitStage {
     }
     if (revealed) main.ctx.putImageData(pixels, 0, 0);
     alt.ctx.putImageData(other, 0, 0);
-    return { main: main.canvas, alt: alt.canvas };
+    const small = surface(this.cols, this.rows);
+    small.ctx.imageSmoothingQuality = "high";
+    small.ctx.drawImage(main.canvas, 0, 0, this.cols, this.rows);
+    const samples = small.ctx.getImageData(0, 0, this.cols, this.rows).data;
+    const grid = new Float32Array(this.cols * this.rows);
+    const gain = revealed ? 1 : 2.4;
+    for (let i = 0; i < grid.length; i++)
+      grid[i] = clampUnit((samples[i * 4] * .2126 + samples[i * 4 + 1] * .7152 + samples[i * 4 + 2] * .0722) / 255 * gain);
+    return { main: main.canvas, alt: alt.canvas, grid, color: revealed ? ink : red };
   }
 
   /** Cover crop, kept towards the top so faces stay in frame. */
@@ -210,10 +229,16 @@ export class PortraitStage {
     this.rest();
   }
 
-  /** Crossfades from the current portrait to the next one. */
+  /** Breaks the current portrait into the grid and resolves the next one out of it. */
   change(index: number, now: number) {
     this.mode = { kind: "change", from: this.shown, start: now };
     this.shown = index;
+    this.dirty = true;
+  }
+
+  /** Outro: 0 is the portrait, 1 the bare grid. */
+  breakUp(amount: number) {
+    this.mode = { kind: "break", amount };
     this.dirty = true;
   }
 
@@ -225,7 +250,7 @@ export class PortraitStage {
 
   /** 0 to 1 through a running change. */
   progress(now: number) {
-    return this.mode.kind === "change" ? clampUnit((now - this.mode.start) / (this.plain ? change.reducedMs : change.ms)) : 1;
+    return this.mode.kind === "change" ? clampUnit((now - this.mode.start) / (this.plain ? change.crossfadeMs : change.ms)) : 1;
   }
 
   /** `band`: "run" drifts, "hold" freezes it in place while another effect owns the shared anomaly lock. */
@@ -233,7 +258,7 @@ export class PortraitStage {
     const ctx = this.ctx;
     const elapsed = Math.min(64, now - this.lastDraw);
     this.lastDraw = now;
-    if (!ctx || !this.width) return;
+    if (!ctx || !this.cols) return;
     const bandOn = config.flags.SPEAKER_SCAN_BAND && idleBand !== "off" && this.mode.kind === "idle" && getQuality().sections;
     const moving = bandOn && idleBand === "run";
     if (moving) this.bandAt = (this.bandAt + elapsed / band.ms) % 1;
@@ -245,10 +270,9 @@ export class PortraitStage {
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, width, height);
     const current = this.baked[this.shown];
-    (this.canvas as DenseElement).isDense = Boolean(current);
 
     if (this.mode.kind === "idle") {
-      if (!current) return;
+      if (!current) { for (let row = 0; row < this.rows; row++) this.row(row, .5); return; }
       ctx.drawImage(current.main, 0, 0);
       if (bandOn) {
         const h = Math.round(height * band.height), y = Math.round((height + h) * this.bandAt) - h;
@@ -261,23 +285,61 @@ export class PortraitStage {
       return;
     }
 
-    // The two weights always add up to one full portrait, so the frame never dips towards black.
-    const t = this.progress(now), from = this.baked[this.mode.from];
-    if (from) {
-      ctx.globalAlpha = current ? 1 - t : 1;
-      ctx.drawImage(from.main, 0, 0);
-    }
-    if (current) {
-      const scale = this.plain ? 1 : change.scale + (1 - change.scale) * (1 - (1 - t) ** 2);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = from ? t : 1;
-      ctx.drawImage(current.main, (1 - scale) * width / 2, (1 - scale) * height / 2, width * scale, height * scale);
-      ctx.globalCompositeOperation = "source-over";
+    const spread = change.spread;
+    if (this.mode.kind === "break") {
+      const { amount } = this.mode;
+      for (let row = 0; row < this.rows; row++)
+        this.row(row, .5 * clampUnit(amount * (1 + spread) - spread * row / this.rows), current);
+    } else {
+      const t = this.progress(now), from = this.baked[this.mode.from];
+      if (this.plain) {
+        if (from) ctx.drawImage(from.main, 0, 0);
+        ctx.globalAlpha = t;
+        if (current) ctx.drawImage(current.main, 0, 0);
+      } else for (let row = 0; row < this.rows; row++)
+        this.row(row, clampUnit(t * (1 + spread) - spread * row / this.rows), from, current);
+      // The scan line leads the incoming portrait.
+      const lead = (t * (1 + spread) - .5) / spread;
+      if (!this.plain && lead > 0 && lead < 1) {
+        ctx.globalAlpha = 1;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.fillStyle = red;
+        ctx.fillRect(0, Math.round(lead * this.height), this.width, 1);
+      }
+      if (t >= 1) {
+        this.mode = { kind: "idle" };
+        this.dirty = true;
+      }
     }
     ctx.globalAlpha = 1;
-    if (t >= 1) {
-      this.mode = { kind: "idle" };
-      this.dirty = true;
+  }
+
+  /** One row of cells at `u`: image, luminance glyphs, baseline "+", luminance glyphs, image. */
+  private row(row: number, u: number, from?: Baked, to?: Baked) {
+    const ctx = this.ctx!, { width, height } = this.canvas;
+    const source = u < .5 ? from : to;
+    // Distance from the baseline state: 0 is a plain "+", 1 the image.
+    const d = Math.abs(u - .5) * 2;
+    const imageMix = source ? clampUnit((d - .6) / .4) : 0, toneMix = source ? clampUnit(d / .6) : 0;
+    if (source && imageMix > 0) {
+      const top = Math.round(row * height / this.rows), bottom = Math.round((row + 1) * height / this.rows);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = imageMix;
+      ctx.drawImage(source.main, 0, top, width, bottom - top, 0, top, width, bottom - top);
+    }
+    if (imageMix >= 1) return;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = source && toneMix > .08 ? source.color : ink;
+    const cw = this.cellWidth, ch = this.cellHeight, { size, opacity, stroke } = portrait.baseline;
+    const y = (row + .5) * ch, visible = 1 - imageMix;
+    for (let col = 0; col < this.cols; col++) {
+      const light = source ? source.grid[row * this.cols + col] : 0;
+      const length = cw * (size + (.2 + .85 * light - size) * toneMix);
+      const weight = stroke + (.7 + 2.3 * light - stroke) * toneMix;
+      const x = (col + .5) * cw;
+      ctx.globalAlpha = visible * (opacity + (.06 + .94 * light - opacity) * toneMix);
+      ctx.fillRect(x - length / 2, y - weight / 2, length, weight);
+      ctx.fillRect(x - weight / 2, y - length / 2, weight, length);
     }
   }
 

@@ -13,13 +13,17 @@ const home = async (page: Page) => { await page.goto("/?perf&quality=low"); awai
 const record = (page: Page) => page.evaluate(() => {
   const dust = document.querySelector<HTMLElement>("canvas[data-route-dust]")!;
   const log: string[] = [], held: unknown[] = [];
+  const photosInView = () => {
+    const photos = [...document.querySelectorAll("[data-photo]")].filter(photo => photo.getBoundingClientRect().top < innerHeight);
+    return photos.length > 0 && photos.every(photo => getComputedStyle(photo).opacity === "1" && photo.querySelector("img")!.naturalWidth > 0);
+  };
   Object.assign(window, { routeLog: log, teamHeld: held });
   new MutationObserver(() => {
     const phase = dust.dataset.routeDust!;
     if (log.at(-1)?.split(" ")[0] === phase) return;
     log.push(phase === "cover" || phase === "reveal" ? phase : `${phase} ${dust.dataset.dustElapsed}`);
     const total = document.querySelector("[data-team-total]");
-    if (phase === "reveal" && total) held.push([total.textContent, getComputedStyle(total).animationPlayState, document.querySelectorAll("[data-team-group][data-seen]").length]);
+    if (phase === "reveal" && total) held.push([total.textContent, getComputedStyle(total).animationPlayState, photosInView()]);
   }).observe(dust, { attributeFilter: ["data-route-dust"] });
 });
 const recorded = (page: Page) => page.evaluate(() => {
@@ -93,11 +97,15 @@ for (const [from, to, link] of [
   await idle(page);
   const { log, held } = await recorded(page);
   expect(log).toEqual(dustTrip(to));
-  // Team's own entrance waits for the dust, then runs.
-  expect(held).toEqual(to === "/team" ? [["00", "paused", 0]] : []);
+  // The photos are in place before the dust clears. Team's header entrance waits for it, then runs.
+  expect(held).toEqual(to === "/team" ? [["00", "paused", true]] : []);
   if (to === "/team") {
     await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
-    await expect(page.locator("#faculty")).toHaveAttribute("data-seen", "");
+    // Groups further down still reveal their tiles on the way.
+    await expect(page.locator("#tech")).not.toHaveAttribute("data-seen");
+    await page.locator("#tech").scrollIntoViewIfNeeded();
+    await expect(page.locator("#tech")).toHaveAttribute("data-seen", "");
+    await expect(page.locator("#tech [data-photo]").last()).toHaveCSS("opacity", "1");
   }
   expect(errors).toEqual([]);
 });

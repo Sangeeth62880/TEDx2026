@@ -4,6 +4,7 @@ import lettering from "./shaders/heroLettering.frag";
 import shedVert from "./shaders/heroShedding.vert";
 import shedFrag from "./shaders/heroShedding.frag";
 import { loadCanvasFont, rasterizeHeroGlyphs, type HeroGlyphs } from "./HeroGlyphs";
+import { heroColor, hexToRgb } from "@/config/heroColor";
 import { canHoverWithMotion, claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
 import { getQuality, renderStats } from "@/lib/performance";
 
@@ -63,8 +64,8 @@ export class HeroMaterials {
     this.canvas = gl.canvas as HTMLCanvasElement;
     const variant = new URLSearchParams(location.search).get("bg");
     this.variant = variant === "a" || variant === "b" || variant === "calm" || variant === "off" ? variant : "field";
-    this.ground = compileMaterialPass(gl, quad, ground, "uSize uHead uRadius uTick uOpacity");
-    this.letters = compileMaterialPass(gl, quad, lettering, "uGlyphs uSize uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan");
+    this.ground = compileMaterialPass(gl, quad, ground, "uSize uHead uRadius uTick uOpacity uBottom uGlow uEdge uGrain");
+    this.letters = compileMaterialPass(gl, quad, lettering, "uGlyphs uSize uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan uGrey uStripe");
     this.shed = compileMaterialPass(gl, shedVert, shedFrag, "uSize uOrigin uAge uDpr");
     this.texture = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE0);
@@ -104,7 +105,7 @@ export class HeroMaterials {
     renderStats.triangles += 2;
   }
 
-  drawGround(now: number, figure: Box, surface: Box, opacity: number, still: boolean) {
+  drawGround(now: number, figure: Box, surface: Box, opacity: number, still: boolean, bottom: number) {
     if (opacity <= 0) return;
     const gl = this.gl;
     const { program, uniforms: u } = this.ground;
@@ -116,9 +117,13 @@ export class HeroMaterials {
     gl.useProgram(program);
     gl.uniform2f(u.uSize, width, height);
     gl.uniform2f(u.uHead, headX, headY);
-    gl.uniform1f(u.uRadius, this.variant === "off" ? 0 : height * .45 * (1 + (still ? 0 : .06 * Math.sin(now * .002 * Math.PI / 10))));
+    gl.uniform1f(u.uRadius, this.variant === "off" ? 0 : height * .45 * heroColor.glowRadius * (1 + (still ? 0 : .06 * Math.sin(now * .002 * Math.PI / 10))));
     gl.uniform1f(u.uTick, still ? 0 : Math.floor(now * .012) % 1200);
     gl.uniform1f(u.uOpacity, opacity);
+    gl.uniform1f(u.uBottom, bottom - surface.top);
+    gl.uniform1f(u.uGlow, heroColor.glowIntensity);
+    gl.uniform1f(u.uEdge, heroColor.edgeDarkness);
+    gl.uniform1f(u.uGrain, heroColor.grainOpacity);
     this.submitQuad();
     if (this.canvas.dataset.heroBackground !== this.variant) this.canvas.dataset.heroBackground = this.variant;
   }
@@ -172,6 +177,8 @@ export class HeroMaterials {
     gl.uniform1f(u.uErode, erosion);
     gl.uniform1f(u.uEntry, entry);
     gl.uniform1f(u.uEm, glyphs.em);
+    gl.uniform3fv(u.uGrey, hexToRgb(heroColor.greyValue));
+    gl.uniform1f(u.uStripe, heroColor.stripeOpacity);
     gl.uniform1f(u.uScan, effect?.kind === "scan" ? (now - effect.start) / duration.scan : -1);
     this.submitQuad();
     if (effect?.kind === "shedding") this.drawShedding(now - effect.start, x, y, surface, glyphs);

@@ -11,7 +11,7 @@
   flex-direction: column;
   justify-content: space-between;
   min-block-size: 31rem;
-  border: 1px solid var(--hair);
+  border: 1px solid var(--hero-grey);
 }
 
 .eyebrow {
@@ -43,7 +43,7 @@
 .fallback > div { height: 100%; }
 .fallback img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center; }
 .fallback::after {
-  content: ""; position: absolute; inset: 0; opacity: .20;
+  content: ""; position: absolute; inset: 0; opacity: calc(.20 * var(--hero-grain));
   background-image: url("/hero-2026/grain.png");
 }
 body:has(canvas[data-hero-painted]) .fallback,
@@ -83,10 +83,10 @@ body:not(:has(canvas[data-hero-lettering])) .glyph::selection { color: var(--ink
 
 .frameInstruments, .subject::after { position: absolute; inset: -1px; pointer-events: none; z-index: 3; }
 body:has(canvas[data-hero-background]) .subject { border-color: transparent; }
-body:has(canvas[data-hero-background]) .subject::after { content: ""; border: 1px solid var(--hair); }
-.frameInstruments { display: none; color: var(--ink); }
+body:has(canvas[data-hero-background]) .subject::after { content: ""; border: 1px solid var(--hero-grey); }
+.frameInstruments { display: none; color: var(--hero-grey); }
 body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameInstruments { display: block; }
-.ticksTop, .ticksRight { position: absolute; opacity: .08; }
+.ticksTop, .ticksRight { position: absolute; }
 .ticksTop {
   inset: 0 0 auto;
   height: 7px;
@@ -101,7 +101,7 @@ body:has(canvas[data-hero-background]:not([data-hero-background="off"])) .frameI
     repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 200px),
     repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 40px) right / 4px 100% no-repeat;
 }
-.frameCross { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%); opacity: .35; }
+.frameCross { position: absolute; width: 9px; height: 9px; transform: translate(-50%, -50%); }
 .frameCross::before, .frameCross::after { content: ""; position: absolute; background: currentColor; }
 .frameCross::before { inset: 4px 0; }
 .frameCross::after { inset: 0 4px; }

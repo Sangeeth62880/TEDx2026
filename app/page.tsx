@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import { DustImage } from "@/components/DustImage";
 import { PastSpeakers } from "@/components/PastSpeakers";
@@ -9,6 +10,7 @@ import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { TextLink } from "@/components/global/Links";
+import { heroColor } from "@/config/heroColor";
 import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
 import { pastEditions } from "@/data/pastSpeakers";
 import styles from "./foundation.module.css";
@@ -36,7 +38,7 @@ export default async function Home({
   return <>
     <SiteHeader />
     <main>
-      <div className={styles.page}>
+      <div className={styles.page} style={{ "--hero-grey": heroColor.greyValue, "--hero-grain": heroColor.grainOpacity } as CSSProperties}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.date.toUpperCase()} {tba(event.date)}</span>
@@ -49,7 +51,7 @@ export default async function Home({
           </div>
           <div id="hero-plane" className={styles.plane}>
             <div className={styles.fallback} data-hero-fallback>
-              <DustImage fallback={artwork.subject.src} mobileSource={artwork.subject.mobile} dimensions={artwork.subject}
+              <DustImage fallback={artwork.subject.hero} mobileSource={artwork.subject.heroMobile} dimensions={artwork.subject}
                 transition="static" imageProps={{ fetchPriority: "high", loading: "eager" }} />
             </div>
           </div>

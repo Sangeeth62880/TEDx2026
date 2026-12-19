@@ -27,6 +27,8 @@ type Target = {
 };
 
 export type PlaneViewport = { x: number; y: number; width: number; height: number };
+/** The hero's colour grade. See `gradeHero` in composite.frag. */
+export type HeroGrade = { blackPoint: number; contrast: number; redSaturation: number; red: readonly [number, number, number] };
 export type GlitchSlice = { y0: number; y1: number; shift: number; reveal: number };
 export type GlitchFrame = { slices: readonly GlitchSlice[]; shiftY?: number; seed?: number; dither?: number };
 
@@ -86,6 +88,8 @@ export class HeroShader {
   fade = 1;
   dissolve = 0;
   arrivalMap?: WebGLTexture;
+  /** Left out, the output is the reference's. */
+  grade?: HeroGrade;
 
   constructor(private readonly gl: WebGL2RenderingContext, portrait: HTMLImageElement, depth: HTMLImageElement) {
     this.progImage = this.linkProgram(portraitVertex, portraitFragment);
@@ -350,6 +354,10 @@ export class HeroShader {
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
     gl.uniform1f(this.u(this.progDither, "uFade"), output ? 1 : this.fade);
     gl.uniform1f(this.u(this.progDither, "uSweep"), revealSweep);
+    const grade = this.grade;
+    gl.uniform4f(this.u(this.progDither, "uGrade"), grade?.blackPoint ?? 0, grade ? 2 * (grade.contrast - 1) : 0,
+      grade ? grade.redSaturation - 1 : 0, Number(Boolean(grade)));
+    gl.uniform3fv(this.u(this.progDither, "uRed"), grade?.red ?? [1, 0, 0]);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
     gl.uniform1i(this.u(this.progDither, "uArrivalMap"), 2);

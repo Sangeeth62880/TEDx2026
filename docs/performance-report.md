@@ -149,7 +149,7 @@ The protected hero shader passes its golden-frame test, and its shader sources a
 
 ## Tests
 
-1440 px: 84 passed, 16 skipped, 3 failed on the first run. Two came from this work and are fixed (`b4f32f3`): one read the figure before the page was marked ready; the other expected an empty GPU after leaving home, so **its expectation was changed** to "the kept set never grows". The third, keyboard navigation to Tickets, failed once while several browsers ran together. It then passed 10 of 10 under load, as did the original. All three passed when re-run; the whole suite was not repeated after that last small commit. 390 px: 29 passed, 74 skipped.
+1440 px: 84 passed, 16 skipped, 3 failed on the first run. Two came from this work and are fixed (`b4f32f3`): one read the figure before the page was marked ready; the other expected an empty GPU after leaving home, so **its expectation was changed** to "the kept set never grows". The third, keyboard navigation to Tickets, failed once while several browsers ran together. It then passed 10 of 10 under load, as did the original. The whole suite was then repeated on the final code: 87 passed, 16 skipped, none failed. 390 px: 29 passed, 74 skipped.
 
 ## Reproduce
 

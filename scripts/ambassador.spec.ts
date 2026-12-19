@@ -263,6 +263,8 @@ test("Tickets page prefills ?ref= query parameter from ambassador link", async (
   });
 
   await page.goto("/tickets?ref=ca-1a2b3c4d");
+  // The code follows the visitor from the cards to the form.
+  await page.getByRole("link", { name: "Buy" }).first().click();
   await expect(page.getByLabel(/Referral code/i)).toHaveValue("ca-1a2b3c4d");
 });
 

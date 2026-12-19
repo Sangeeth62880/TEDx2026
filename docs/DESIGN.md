@@ -555,3 +555,10 @@ The unwind, the drop, the fade and their easings are the same. The rows now drop
 The 70vh hold is gone: it existed to play the outro, and with nothing left to play it would read as the scroll sticking. Countdown is one viewport tall. This supersedes the hold in "Countdown: bolder digits, no hover, and a collapse into Past Speakers".
 Past speakers starts its title as the section's top passes 95% of the viewport, and its cards as the row does (`entrance` in `src/data/pastSpeakers.ts`).
 Evidence: `scripts/countdown-outro.spec.ts`, `docs/critiques/countdown-gap/{before,after}`.
+
+## Tickets: types as cards, one page per type
+By the owner's brief, `/tickets` lists the ticket types as cards and `/tickets/<slug>` holds the registration form for one. The types live in `src/config/tickets.ts` and are read only through `getTicketTypes()`, so an API can replace the config. Early Bird, Student and General are placeholders at ₹1 and say so on screen.
+A status set by hand wins; "open" follows the sale window. Types that are not on sale and unknown slugs redirect to the cards. `?ref=` from ambassadors' links is kept through the cards, Change and redirects.
+The amount shown now comes from the type, which supersedes "The price still comes from the backend" in "Tickets: event details from main". The backend still signs its own single price into the quote, so the two must stay equal. The QR is drawn in the page (`uqr`, no dependencies), because the backend's always carries its own price.
+The submission is unchanged, and no field of it can carry the type. Student ID and extra attendees are built behind `ENABLE_EXTENDED_FIELDS = false`. What the backend needs: `docs/tickets-backend-handoff.md`.
+Evidence: `scripts/tickets.spec.ts`, `docs/critiques/ticket-types/{before,after,states}` (`states` uses a test config, not the shipped one).

@@ -12,7 +12,8 @@ import styles from "./tickets.module.css";
 type TicketPassProps = {
   state: BackendRegistrationState | "loading" | "submitted" | "error";
   eventName: string;
-  ticketPrice: string | null;
+  ticketName: string;
+  ticketPrice: string;
   fullName: string;
   institution: string;
   utr: string;
@@ -23,6 +24,7 @@ const RESOLUTION_STEPS = [32, 24, 16, 12, 8, 4, 2, 1];
 export function TicketPass({
   state,
   eventName,
+  ticketName,
   ticketPrice,
   fullName,
   institution,
@@ -154,7 +156,6 @@ export function TicketPass({
 
   const displayDate = tba(content.event.date);
   const displayVenue = tba(content.event.venue);
-  const displayPrice = ticketPrice ? `₹${ticketPrice}` : "TBA";
 
   return (
     <aside
@@ -187,13 +188,17 @@ export function TicketPass({
         </div>
         <div className={styles.passRowTwo}>
           <div>
-            <dt>EVENT</dt>
-            <dd>{eventName}</dd>
+            <dt>TICKET</dt>
+            <dd>{ticketName}</dd>
           </div>
           <div>
             <dt>ADMISSION</dt>
-            <dd>{displayPrice}</dd>
+            <dd>{ticketPrice}</dd>
           </div>
+        </div>
+        <div>
+          <dt>EVENT</dt>
+          <dd>{eventName}</dd>
         </div>
         <div>
           <dt>DATE</dt>

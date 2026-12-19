@@ -8,8 +8,10 @@ import { RouteDustDirector } from "@/gl/RouteDustDirector";
 import { Corners } from "./global/Corners";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 
+/** The ticket cards and each type's own page share one transition and one calm dust. */
+const isTickets = (path: string) => path === "/tickets" || path.startsWith("/tickets/");
 const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "dust", "/ambassador": "dust" } as const;
-const variantFor = (path: string): "dust" | "lock" | undefined => routeVariants[path as keyof typeof routeVariants];
+const variantFor = (path: string): "dust" | "lock" | undefined => routeVariants[(isTickets(path) ? "/tickets" : path) as keyof typeof routeVariants];
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { refreshRouteScroll, connectGlobalMotion, lockScroll, nextFrame, resetRouteScroll } from "@/lib/scroll";
 
@@ -308,7 +310,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
 
   useLayoutEffect(() => {
     mountedPath.current = path;
-    director.current?.idle((path === "/merch" || path === "/tickets" || path === "/ambassador") && !reduced, path === "/tickets");
+    director.current?.idle((path === "/merch" || isTickets(path) || path === "/ambassador") && !reduced, isTickets(path));
     const current = trip.current;
     if (!current?.covered || path !== current.path) return;
     if (current.lock) {

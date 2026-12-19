@@ -154,6 +154,112 @@
   padding-top: clamp(1.5rem, 4vh, 3rem);
 }
 
+/* The ticket types */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: clamp(1rem, 2vw, 1.75rem);
+  margin: 0;
+  border-top: 1px solid var(--hair);
+  padding: clamp(1.5rem, 4vh, 3rem) 0 0;
+  list-style: none;
+}
+
+/* Status, name, price, copy, facts and button line up across a row of cards. */
+.card {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  gap: 1rem;
+  border: 1px solid var(--hair);
+  background: var(--bg-2);
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+}
+
+.card:not([data-ticket-status="open"]) :is(.cardName, .cardPrice) {
+  color: var(--muted);
+}
+
+.cardStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.cardName {
+  font-size: clamp(1.6rem, 2.6vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.cardPrice {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardCopy {
+  color: var(--muted);
+  font-size: .95rem;
+}
+
+.cardFacts {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  margin: 0;
+  border-top: 1px solid var(--hair);
+  padding: 1rem 0 0;
+  color: var(--muted);
+  font-size: .74rem;
+  list-style: none;
+}
+
+.card > :last-child {
+  width: 100%;
+}
+
+/* The chosen type, above its form */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  border: 1px solid var(--hair);
+  background: var(--bg-2);
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+}
+
+.summary > div {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.summaryFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.summaryFacts > :first-child {
+  color: var(--ink);
+}
+
+.guest {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  padding: 1.25rem 0 0;
+}
+
 .mainColumn {
   display: grid;
   gap: clamp(1.5rem, 3.5vh, 2.75rem);
@@ -162,7 +268,7 @@
 
 .metadata {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem;
   margin: 0;
   border-top: 1px solid var(--hair);
@@ -457,11 +563,11 @@
   place-items: center;
 }
 
-.qrFrame img {
+.qrFrame svg {
   display: block;
   width: 148px;
   height: 148px;
-  image-rendering: pixelated;
+  fill: var(--bg);
 }
 
 .qrFigure figcaption {

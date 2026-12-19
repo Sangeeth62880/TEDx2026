@@ -97,7 +97,6 @@ test("the dated archive and the upcoming event have distinct records", () => {
   });
   expect(content.editions.map(({ year }) => year)).toEqual([2019, 2021, 2022, 2023, 2024, 2026]);
   expect(content.editions.at(-1)).toMatchObject({ name: "Genesis", date: "Saturday, January 31, 2026" });
-  expect(content.speakers).toEqual([]);
   expect(content.editions[4].speakers).toHaveLength(6);
   expect(content.team).toHaveLength(28);
   expect(content.merch.map(product => product.price)).toEqual(["₹369", "₹749"]);

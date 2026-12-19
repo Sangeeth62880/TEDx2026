@@ -74,10 +74,7 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       instance = new Experience(element, plane, debug ? undefined : document.getElementById("theme")!);
       instance.dissolve = dissolve.current.value;
       instance.onUnavailable = () => { if (!disposed) setFailed(true); };
-      if (!debug) instance.baseline = {
-        subjects: document.getElementById("speakers")!,
-        archive: document.getElementById("journey")!,
-      };
+      instance.baseline = !debug;
       if (!debug) instance.footer = {
         precedingSection: document.getElementById("past-speakers") ?? document.getElementById("team")!,
         section: document.getElementById("footer")!,

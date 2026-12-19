@@ -30,7 +30,7 @@ export function SiteHeader({ merch = false, tickets = false }: { merch?: boolean
     let activeId: string | undefined;
 
     const titleBox = title && documentBox(title);
-    const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section === document.querySelector("#journey") && section.parentElement?.classList.contains("pin-spacer") ? section.parentElement : section) }));
+    const sectionBoxes = sections.map(section => ({ id: section.id, box: documentBox(section.closest(".pin-spacer, [data-team-hold]") ?? section) }));
     let mastHeight = mast.offsetHeight;
     function update() {
       const y = Math.max(0, window.scrollY);

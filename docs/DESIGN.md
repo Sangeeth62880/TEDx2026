@@ -354,3 +354,10 @@ Cards, ticks, playhead and pin length (half a viewport per step, as before) all 
 `scroll.ts` lets key, scrollbar and focus scrolling interrupt a Lenis wheel ease. Returning to the window no longer scrolls back to the focused card, and the pinned section opts out of scroll anchoring so a Firefox reload keeps its position.
 The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
 Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)
+
+## Speakers: the anomalies, with its Journey intro and Team outro
+
+The playhead runs past the archive to the event month, turns into a horizontal scan line and reveals Speakers. The outro breaks the portrait into the baseline grid, which opens Team tile by tile. All tunables and speaker entries live in `src/data/speakers.ts`.
+Speakers and Team use the CSS sticky hold from About instead of GSAP pins, because each overlaps its neighbour by one screen. One ScrollTrigger supplies the snap. Navigation links land after each transition through `registerSectionRest`.
+No ANOMALY speaker is confirmed, so three unrevealed slots ship. The page drops every field of an unrevealed entry, the photo included. `NEXT_PUBLIC_SPEAKERS_PREVIEW=genesis` builds a layout preview from past speakers and must stay off the live site.
+This retires the Journey frame collapse, its dust exit and the lineup status copy. The drifting band holds the shared anomaly lock at the lowest priority and freezes while another effect runs.

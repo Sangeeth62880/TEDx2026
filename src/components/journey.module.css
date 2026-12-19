@@ -75,17 +75,9 @@
   .masonry { columns:1; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .frame {
-    transform: translateY(var(--exit-y,0px)) scaleX(var(--exit-width,1));
-    opacity: var(--exit-opacity,1);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .transport,.mobileHead { opacity: var(--ruler-opacity,1); }
-}
-
+/* The Speakers intro takes the playhead over from here. */
+.archive[data-handoff] .head { visibility: hidden; }
+.archive[data-handoff] .hit { pointer-events: none; }
 
 @media (scripting: none) {
   .archive { height: auto; }
@@ -108,7 +100,4 @@
   bottom: 2.5rem;
   max-width: 28ch;
   font: 500 clamp(.85rem, 2vw, 1.5rem)/1.2 var(--font-mono), monospace;
-}
-@media (max-width: 47.99rem) {
-  .frame:last-child { transform: none; opacity: 1; clip-path: none !important; }
 }

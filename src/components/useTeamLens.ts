@@ -29,12 +29,26 @@ export function useTeamLens(
     let frame: (() => void) | undefined;
     let visible = Boolean(travel), initializing = false, disposed = false;
     let left = 0, top = 0, width = 0, height = 0;
+    // The wall sits still while its section is held at the top of the viewport, so its position is the hold's plus an offset.
+    const section = root.closest("section"), holder = travel ? null : section?.closest<HTMLElement>("[data-team-hold]") ?? null;
+    let holdTop = 0, holdLength = 0;
+    const viewTop = () => {
+      if (travel) return top;
+      const start = holdTop - scrollY;
+      return top + (holdLength ? Math.max(start, Math.min(0, start + holdLength)) : start);
+    };
     let previous = "";
     let boxes: { node: HTMLElement; x: number; y: number; width: number; height: number; image?: number }[] = [];
     function measure() {
       const view = root!.getBoundingClientRect();
       left = view.left;
-      top = view.top + (travel ? 0 : scrollY);
+      top = view.top;
+      if (!travel) {
+        const box = (section ?? root!).getBoundingClientRect(), outer = holder?.getBoundingClientRect() ?? box;
+        holdTop = outer.top + scrollY;
+        holdLength = Math.max(0, outer.height - box.height);
+        top = view.top - box.top;
+      }
       width = view.width;
       height = view.height;
       boxes = items.map(node => {
@@ -48,7 +62,7 @@ export function useTeamLens(
     }
     function hit(x: number, y: number) {
       if (!visible || (!travel && document.querySelector("[data-team-overlay]"))) return;
-      const viewY = top - (travel ? 0 : scrollY);
+      const viewY = viewTop();
       if (x < left || x >= left + width || y < viewY || y >= viewY + height) return;
       const offset = travel?.x ?? 0;
       const box = boxes.find(box => x >= left + box.x - offset && x < left + box.x + box.width - offset &&
@@ -71,7 +85,7 @@ export function useTeamLens(
         previous = "";
         return;
       }
-      const y = top - (travel ? 0 : scrollY);
+      const y = viewTop();
       if (y >= innerHeight || y + height <= 0) return;
       const pointer = observer.getPointer(), smooth = observer.getSnapshot();
       const tap = root!.querySelector<HTMLElement>("[data-team-tapped], [data-team-item]:focus-visible");

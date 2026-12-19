@@ -10,6 +10,7 @@ import { clampUnit } from "@/lib/baseline";
 import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
+import { speakersSection } from "@/data/speakers";
 import type { createJourneySmear } from "@/gl/JourneySmear";
 import { ArchivePhoto, ContactSheet } from "./ArchiveMedia";
 import styles from "./journey.module.css";
@@ -18,6 +19,8 @@ import styles from "./journey.module.css";
 const editions = [...content.editions].sort((a, b) => a.year - b.year);
 const last = editions.length - 1;
 const span = Math.max(1, last);
+/** Extra pin after the last card, in steps of half a viewport. The playhead leaves for the Speakers section during it. */
+const handoff = speakersSection.intro.vh * speakersSection.intro.detach / 50;
 const nameOf = (edition: Edition) => edition.name || edition.title;
 
 // Server only, so the gap is reported by the build and the dev terminal.
@@ -115,7 +118,7 @@ export function Journey() {
       const timeline = ScrollTrigger.create({
         animation,
         trigger: root, pin:pinned, scrub:pinned, start:"top top",
-        end:pinned ? () => "+="+innerHeight*last/2 : "bottom top",
+        end:pinned ? () => "+="+innerHeight*(last+handoff)/2 : "bottom top",
         invalidateOnRefresh:true, onRefresh: measure, fastScrollEnd: true, anticipatePin: pinned ? 1 : 0,
       });
       trigger.current = pinned ? timeline : null;
@@ -130,7 +133,7 @@ export function Journey() {
           return;
         }
         const inSheet = Boolean(root.querySelector("dialog"));
-        let position = (pinned ? transport.progress : timeline.progress) * last;
+        let position = pinned ? Math.min(last, transport.progress * (last + handoff)) : timeline.progress * last;
         position = Math.round(position * 100000) / 100000;
         if (!pinned) {
           const probe = innerHeight*.45;
@@ -226,13 +229,13 @@ export function Journey() {
   return <section id="journey" ref={section} className={styles.archive} aria-labelledby="journey-heading"
     data-hud-index="03" data-hud-name={siteCopy.archiveName} tabIndex={-1}>
     <h2 id="journey-heading" className="label">{siteCopy.archive}</h2>
-    <div className={styles.window}><div className={styles.strip} data-strip ref={strip}>
+    <div className={styles.window} data-journey-window><div className={styles.strip} data-strip ref={strip}>
       {editions.map((edition,i) => {
         const { year } = edition, name = nameOf(edition);
         return <article key={year} className={styles.frame} data-frame={year}
           data-cursor="media" data-cursor-label={siteCopy.view}>
           <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
-          <div className={styles.images} data-archive-terminal={i===last || undefined}>
+          <div className={styles.images}>
             <ArchivePhoto photo={edition.photos[0]} date={edition.date} />
           </div>
           <div className={styles.caption}>{name && <h3 className="display">{name}</h3>}
@@ -246,18 +249,18 @@ export function Journey() {
               if (focused.current === e.currentTarget) return;
               focused.current = e.currentTarget;
               if (t && e.currentTarget.matches(":focus-visible") && e.currentTarget !== opener.current)
-                window.scrollTo(0,t.start+(t.end-t.start)*i/span);
+                window.scrollTo(0,t.start+(t.end-t.start)*i/(last+handoff));
             }}
             onBlur={e => { if (document.activeElement !== e.currentTarget) focused.current = null; }}
             onClick={e => open(edition,e.currentTarget)} />
         </article>;
       })}
     </div></div>
-    <div className={styles.transport}>
+    <div className={styles.transport} data-journey-transport>
       <div id="ruler-dock" className={styles.dock}>
         {editions.map(({ year },i) => <div key={year} className={styles.tick} style={{left:i/span*100+"%", "--tick-width": 100/span+"%"} as CSSProperties}>
           <span>{year}</span>{i<last && <i />}</div>)}
-        <div className={styles.head} ref={head}><output ref={output}>{editions[0].year}:00</output></div>
+        <div className={styles.head} ref={head} data-journey-head><output ref={output}>{editions[0].year}:00</output></div>
       </div>
     </div>
     <div className={styles.mobileHead} aria-hidden="true" />

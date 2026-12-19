@@ -156,6 +156,19 @@ export function navigationEase(t: number) {
   return u * u * (3 - 2 * u);
 }
 
+/** Sections that enter through a scrubbed transition: links land where it has finished instead of inside it. */
+const rests = new Map<Element, () => number>();
+export function registerSectionRest(element: Element, position: () => number) {
+  rests.set(element, position);
+  return () => { if (rests.get(element) === position) rests.delete(element); };
+}
+
+/** An interruptible glide to a document position. Without smooth scrolling it jumps. */
+export function glideTo(y: number, duration: number) {
+  if (!lenis || prefersReducedMotion()) window.scrollTo({ top: y, behavior: "instant" });
+  else lenis.scrollTo(y, duration ? { duration, easing: navigationEase } : { immediate: true, force: true });
+}
+
 export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
   const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
   if (!lenis || prefersReducedMotion()) {
@@ -164,7 +177,7 @@ export function scrollToSection(element: HTMLElement, motion?: { duration: numbe
     arrive();
     return;
   }
-  lenis.scrollTo(motion?.toTop ? 0 : element, {
+  lenis.scrollTo(motion?.toTop ? 0 : rests.get(element)?.() ?? element, {
     ...(motion ?? { duration: 1.4, easing: navigationEase }),
     onComplete: arrive,
   });
@@ -190,7 +203,8 @@ export function lockScroll() {
 
 export function resetRouteScroll(section?: HTMLElement, refresh = true) {
   lenis?.resize();
-  if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
+  const rest = section && rests.get(section)?.();
+  if (lenis) lenis.scrollTo(rest ?? section ?? 0, { immediate: true, force: true });
   else window.scrollTo({ top: 0, behavior: "instant" });
   if (refresh) refreshRouteScroll();
 }

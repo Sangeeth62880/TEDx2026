@@ -6,7 +6,6 @@ import { HeroShader, loadHeroImage, type GlitchFrame, type PlaneViewport } from 
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { nextFrame } from "@/lib/scroll";
 import { getQuality, renderStats } from "@/lib/performance";
-import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
 import { anomalyX } from "@/lib/anomalyX";
@@ -182,7 +181,8 @@ export class Experience {
     }
   }
   introActive = false;
-  baseline?: { subjects: HTMLElement; archive: HTMLElement };
+  /** Whether this page has the About and Journey sections the dust travels through. */
+  baseline = false;
 
   footer?: { precedingSection: HTMLElement; section: HTMLElement; lattice: HTMLElement };
 
@@ -200,19 +200,12 @@ export class Experience {
       this.dust.leaveFooter();
       this.canvas.removeAttribute("data-footer-field");
     }
-    const { subjects, archive } = this.baseline;
     const { build, exit: handover } = anomalyX.progress();
     // The X's dust has landed: Journey pulses its playhead (or first year). Runs here because the About field's
     // own ticker stops once its panel has scrolled away, well before the bar landing.
     if (this.lastHandover < .985 && handover >= .985 && !this.reduced.matches) window.dispatchEvent(new Event("journey:node-pulse"));
     this.lastHandover = handover;
-    const exit = subjectsTransition(this.box(subjects).top);
-    const aboutDust = (build > 0 && build < 1) || (handover > 0 && handover < 1);
-    this.canvas.toggleAttribute("data-dust-transition", aboutDust || (exit > 0 && exit < 1));
-    if (exit > 0 && !this.reduced.matches) {
-      this.dust.scrollArchive(subjects.hasAttribute("data-transition-interrupted") ? 1 : exit, archive);
-      return;
-    }
+    this.canvas.toggleAttribute("data-dust-transition", (build > 0 && build < 1) || (handover > 0 && handover < 1));
     this.dust.scrollBaseline(build, handover);
   }
 

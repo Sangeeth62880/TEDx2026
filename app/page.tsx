@@ -66,7 +66,7 @@ export default async function Home({
       </div>
       <div className={styles.continuation}>
         <About />
-        <Speakers speakers={content.speakers} archive={Boolean(speakerArchive)} />
+        <Speakers />
         <Team members={content.team} />
         {speakerArchive && <PastSpeakers edition={speakerArchive} />}
         <SiteFooter home index={speakerArchive ? "07" : "06"} />

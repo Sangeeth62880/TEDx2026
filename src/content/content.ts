@@ -93,7 +93,6 @@ export type SiteContent = {
   event: EventDetails;
   about: Sourced & { statement: string };
   editions: Edition[];
-  speakers: Speaker[];
   team: TeamMember[];
   merch: MerchItem[];
   merchUrl?: `https://${string}`;
@@ -418,7 +417,6 @@ export const content: SiteContent = {
       photos["archive/unassigned/gallery-7"]
     ]
   },
-  speakers: [],
   team: [
     {
       name: "Deva Nandan S",
@@ -960,13 +958,7 @@ export const siteCopy = {
   teamDrag: "DRAG",
   observersName: "OBSERVERS",
   resolve: "RESOLVE",
-  subjectsName: "SUBJECTS",
-  lineupStatus: "Lineup to be announced",
-  moreSpeakersSoon: "More speakers to be announced",
-  speakerProfile: "View profile",
   pastSpeakers: "Past speakers",
-  browsePastSpeakers: "Browse past speakers",
-  nextSubject: "Next subject",
   photoPending: "PHOTO PENDING",
   viewDetails: "View Details",
   view: "VIEW",

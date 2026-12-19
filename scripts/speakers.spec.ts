@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { content, siteCopy } from "../src/content/content";
+import { content } from "../src/content/content";
+import { speakers, speakersSection } from "../src/data/speakers";
 
 const output = process.env.TEDX_SPEAKERS_DIR ?? "test-results/speakers";
 const production = process.env.TEDX_PLAYWRIGHT_SERVER === "production";
@@ -13,21 +14,14 @@ test("the current announcement links to readable Genesis speaker cards", async (
   await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20000 });
   const section = page.locator("#speakers");
   const archive = page.locator("#past-speakers");
-  await expect(section.getByRole("heading", { name: siteCopy.navigation.speakers })).toBeVisible();
-  await expect(section.getByText(siteCopy.lineupStatus)).toBeVisible();
-  await expect(section.getByRole("button")).toHaveCount(0);
+  await expect(section.getByRole("heading", { name: speakersSection.label })).toBeVisible();
+  await expect(section.getByRole("list", { name: speakersSection.copy.index }).getByRole("button")).toHaveCount(speakers.length);
   await expect(section.getByText("MOCK SPEAKER", { exact: false })).toHaveCount(0);
-  await expect(page.locator("#team + #past-speakers + #footer")).toHaveCount(1);
+  await expect(page.locator("[data-team-hold] + #past-speakers + #footer")).toHaveCount(1);
   await expect(page.locator("main #tickets, main #venue, #footer [data-footer-ticket-status]")).toHaveCount(0);
 
-  const link = section.getByRole("link", { name: siteCopy.browsePastSpeakers });
   await section.evaluate(node => node.scrollIntoView({ block: "start" }));
-  await expect(link).toBeInViewport();
   await page.screenshot({ path: join(output, info.project.name, "lineup.jpg") });
-  await link.focus();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#past-speakers$/);
-  await expect(archive).toBeFocused();
   await expect(archive.getByText(genesis.date)).toBeVisible();
   const cards = archive.getByRole("listitem");
   await expect(cards).toHaveCount(genesis.speakers.length);

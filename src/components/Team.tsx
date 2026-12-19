@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { siteCopy, tba, type TeamMember } from "@/content/content";
 import { motionPriority, useReducedMotion } from "@/lib/motion";
+import { passageLengths } from "./speakers/passage";
+import { resetRouteScroll } from "@/lib/scroll";
 import { scrambleText } from "@/lib/scramble";
 import { teamRoster } from "@/lib/teamRoster";
 import { PrimaryButton } from "./global/PrimaryButton";
@@ -104,7 +106,7 @@ export function Team({ members }: { members: TeamMember[] }) {
       observer.disconnect();
       if (location.hash !== hash) return;
       const host = section.current!;
-      host.scrollIntoView({ behavior: "instant" });
+      resetRouteScroll(host, false);
       history.replaceState({ ...history.state, teamOverlay: false }, "", pageURL());
       const box = host.getBoundingClientRect();
       open(index, null, innerWidth / 2, Math.min(innerHeight / 2, box.top + box.height / 2), false);
@@ -154,7 +156,7 @@ export function Team({ members }: { members: TeamMember[] }) {
   } as CSSProperties;
 
   return <>
-    <section id="team" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
+    <div className={styles.hold} data-team-hold style={{ "--team-run": passageLengths(0).team } as CSSProperties}><section id="team" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="team-heading" data-hud-index="05" data-hud-name={siteCopy.observersName}>
       <div className={styles.wallIntro}>
         <h2 id="team-heading" className="label">{siteCopy.observers}</h2>
         <p className={`display ${styles.total}`}>{String(members.length).padStart(2, "0")}</p>
@@ -185,7 +187,7 @@ export function Team({ members }: { members: TeamMember[] }) {
         </div>
         {!small && !reduced && nearWall && <canvas ref={surface} data-team-lens="wall" aria-hidden="true" hidden />}
       </div>
-    </section>
+    </section></div>
     {opening && <TeamPath roster={roster} opening={opening} closing={closing} close={close} finish={finish} setHash={setHash} />}
   </>;
 }

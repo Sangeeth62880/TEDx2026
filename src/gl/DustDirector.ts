@@ -320,28 +320,6 @@ export class DustDirector {
 
   private buildProgress = 0;
   private exitProgress = 0;
-  private archiveExit = 0;
-
-  scrollArchive(progress: number, archive: HTMLElement) {
-    this.archiveExit = progress;
-    if (this.to !== "scatter") {
-      if (!this.targets.has("archiveSlices")) {
-        const points = new Float32Array(240 * 3);
-        for (let i = 0; i < 240; i++) {
-          points[i * 3] = (i % 5 + .5) / 5 - .5;
-          points[i * 3 + 1] = Math.floor(i / 5) / 47 - .5;
-        }
-        const terminal = archive.querySelector<HTMLElement>("[data-archive-terminal]") ?? archive;
-        this.register("archiveSlices", points, () => {
-          const r = terminal.getBoundingClientRect();
-          return [r.left + r.width * .5 - innerWidth / 2, r.top + r.height * .5 - innerHeight / 2, r.width, r.height];
-        });
-      }
-      this.scrub("archiveSlices", "scatter", () => this.archiveExit, "edge");
-    }
-    this.opacity = progress < 1 ? Math.sin(progress * Math.PI) * .48 : 0;
-    this.amplitude = 65;
-  }
 
   scrollFooter(progress: number, precedingSection: HTMLElement, latticeElement: HTMLElement) {
     this.footerProgress = progress;
@@ -540,7 +518,7 @@ export class DustDirector {
     this.scalar("uExitMode", Number(this.baselineMode === "exit"));
     this.scalar("uExit", this.exitProgress);
     this.scalar("uBend", anomalyBend);
-    this.scalar("uArchiveExit", this.from === "archiveSlices" && this.to === "scatter" ? this.archiveExit : 0);
+    this.scalar("uArchiveExit", 0);
     this.scalar("uGravity", baseline ? this.gravity : 0);
     this.scalar("uMarks", this.marks);
     this.scalar("uDpr", gl.drawingBufferWidth / innerWidth);

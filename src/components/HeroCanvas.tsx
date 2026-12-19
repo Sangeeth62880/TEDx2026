@@ -94,8 +94,7 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       if (document.documentElement.hasAttribute("data-ticket-lock")) instance?.pauseForRoute(true);
     };
     const resume = () => instance?.pauseForRoute(false);
-    // Building the renderer takes long enough to swallow a 450 ms grid wave, so it waits for the page to show.
-    if (document.documentElement.matches("[data-ticket-lock], [data-route-wave]")) {
+    if (document.documentElement.hasAttribute("data-ticket-lock")) {
       window.addEventListener("route:revealed", launch, { once: true });
     } else launch();
     window.addEventListener("route:leaving", pause);

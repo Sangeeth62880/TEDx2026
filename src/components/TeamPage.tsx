@@ -23,10 +23,7 @@ const variables = {
 } as CSSProperties;
 
 /** False while a route transition still covers the page. */
-const uncovered = () => {
-  const { routeChanging, routeClearing } = document.documentElement.dataset;
-  return routeChanging === undefined || routeClearing !== undefined;
-};
+const uncovered = () => !document.documentElement.hasAttribute("data-route-changing");
 
 function Portrait({ photo, alt, focus, eager }: { photo: NonNullable<TeamMember["photo"]>; alt: string; focus: string; eager: boolean }) {
   const set = (format: string) => [480, 800].map(edge =>
@@ -90,8 +87,7 @@ function Group({ group, first }: { group: typeof teamGroups[number]; first: bool
       seen.observe(section);
     };
     if (uncovered()) watch();
-    else for (const event of ["route:clearing", "route:revealed"])
-      window.addEventListener(event, () => { if (!seen) watch(); }, { signal: ready.signal });
+    else window.addEventListener("route:revealed", watch, { signal: ready.signal, once: true });
     return () => { ready.abort(); seen?.disconnect(); };
   }, [reduced]);
 
@@ -175,11 +171,10 @@ export function TeamPage() {
       });
     };
     node.textContent = pad(0);
-    const events = ["route:clearing", "route:revealed"];
     if (uncovered()) start();
-    else events.forEach(event => window.addEventListener(event, start));
+    else window.addEventListener("route:revealed", start);
     return () => {
-      events.forEach(event => window.removeEventListener(event, start));
+      window.removeEventListener("route:revealed", start);
       tween?.kill();
       node.textContent = total;
     };

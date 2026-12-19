@@ -79,7 +79,7 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
         archive: document.getElementById("journey")!,
       };
       if (!debug) instance.footer = {
-        precedingSection: document.getElementById("past-speakers") ?? document.getElementById("team")!,
+        precedingSection: document.getElementById("past-speakers") ?? document.getElementById("speakers")!,
         section: document.getElementById("footer")!,
         lattice: document.getElementById("footer-lattice")!,
       };
@@ -102,7 +102,8 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       if (document.documentElement.hasAttribute("data-ticket-lock")) instance?.pauseForRoute(true);
     };
     const resume = () => instance?.pauseForRoute(false);
-    if (document.documentElement.hasAttribute("data-ticket-lock")) {
+    // Building the renderer takes long enough to swallow a 450 ms grid wave, so it waits for the page to show.
+    if (document.documentElement.matches("[data-ticket-lock], [data-route-wave]")) {
       window.addEventListener("route:revealed", launch, { once: true });
     } else launch();
     window.addEventListener("route:leaving", pause);

@@ -17,7 +17,7 @@ test("the current announcement links to readable Genesis speaker cards", async (
   await expect(section.getByText(siteCopy.lineupStatus)).toBeVisible();
   await expect(section.getByRole("button")).toHaveCount(0);
   await expect(section.getByText("MOCK SPEAKER", { exact: false })).toHaveCount(0);
-  await expect(page.locator("#team + #past-speakers + #footer")).toHaveCount(1);
+  await expect(page.locator("#speakers + #past-speakers + #footer")).toHaveCount(1);
   await expect(page.locator("main #tickets, main #venue, #footer [data-footer-ticket-status]")).toHaveCount(0);
 
   const link = section.getByRole("link", { name: siteCopy.browsePastSpeakers });

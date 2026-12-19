@@ -32,9 +32,9 @@ const { navigation, footer: labels } = siteCopy;
 const navigationKeys = ["about", "speakers", "journey", "team", "merch", "tickets"] as const;
 const columns = 24, rows = 5;
 
-export function SiteFooter({ home = false, tickets = false, index = "07" }: { home?: boolean; tickets?: boolean; index?: string }) {
+export function SiteFooter({ home = false, tickets = false, team = false, index = "07" }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
   const { contact, footer: archiveFooter } = content;
-  const top = home ? "hero" : tickets ? "tickets" : "merch";
+  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
   const venue = archiveFooter.venue;
   const venueName = tba(venue.name);
   const venueAddress = tba(venue.address);
@@ -71,7 +71,7 @@ export function SiteFooter({ home = false, tickets = false, index = "07" }: { ho
         <nav aria-labelledby="footer-navigation">
           <h2 className="label" id="footer-navigation">{labels.navigate}</h2>
           <ul className={styles.navigation}>{navigationKeys.map(key => (
-            <li key={key}><TextLink clientRoute arrow="" href={(key === "merch" || key === "tickets") ? `/${key}` : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
+            <li key={key}><TextLink clientRoute arrow="" href={(key === "merch" || key === "tickets" || key === "team") ? `/${key}` : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
           ))}</ul>
         </nav>
         <section>
@@ -99,7 +99,7 @@ export function SiteFooter({ home = false, tickets = false, index = "07" }: { ho
           </address>
         </section>
       </div>
-      {!tickets && !home && <div className={styles.ticketEcho} data-footer-ticket-status>
+      {!tickets && !home && !team && <div className={styles.ticketEcho} data-footer-ticket-status>
         <PrimaryButton slim href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton>
       </div>}
       <div className={styles.footerField} id="footer-lattice">

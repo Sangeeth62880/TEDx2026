@@ -1,89 +1,122 @@
-import { test, expect, type Page } from "@playwright/test";
-import { content, siteCopy } from "../src/content/content";
+import { expect, test, type Page } from "@playwright/test";
+import { members, teamGroups, teamPage } from "../src/data/team";
 import { enterExperience } from "./intro";
-import { teamRoster } from "../src/lib/teamRoster";
 
-const roster = teamRoster(content.team);
-const name = ({ member }: typeof roster[number]) => `${member.name}, ${member.role}`;
-const openSite = async (page: Page, hash = "") => {
-  await page.goto("/?quality=high" + hash);
-  await enterExperience(page);
-};
+const idle = (page: Page) => expect(page.locator("html:not([data-route-changing]):not([data-loading])")).toHaveCount(1, { timeout: 20000 });
+const nav = (page: Page, name: string) => page.locator("[data-nav-rail] nav").first().getByRole("link", { name, exact: true });
+const triggers = (page: Page) => page.evaluate(() => new Promise<number>(resolve =>
+  window.dispatchEvent(new CustomEvent("perf:scroll-triggers", { detail: (all: unknown[]) => resolve(all.length) }))));
+const topOf = (page: Page, id: string) => page.locator("#" + id).evaluate(node => node.getBoundingClientRect().top);
+const home = async (page: Page) => { await page.goto("/?perf&quality=low"); await enterExperience(page); await idle(page); };
 
-test("Team wall keeps the roster in one viewport and the pin out of page flow", async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const team = page.locator("#team");
-  const dimensions = await team.evaluate(node => ({
-    section: node.getBoundingClientRect().height, screen: innerHeight,
-    overflow: document.documentElement.scrollWidth - innerWidth,
-  }));
-  expect(dimensions.section / dimensions.screen + 1).toBeLessThanOrEqual(2.2);
-  expect(dimensions.overflow).toBe(0);
-  await expect(team.locator(".pin-spacer")).toHaveCount(0);
-  await expect(team.getByRole("button", { name: name(roster[0]), exact: true })).toHaveCount(1);
-  await expect(page.locator("[data-team-overlay], [data-team-lens]")).toHaveCount(0);
-  if (info.project.name === "390") {
-    await expect(team.locator("[data-team-wall] button").first()).toHaveCSS("text-align", "left");
-  }
-});
+test.beforeEach(({}, info) => { test.skip(info.project.name !== "1440", "Desktop only."); });
 
-test("Team overlay opens at the selected member and restores scroll and keyboard focus", async ({ page }, info) => {
-  await openSite(page);
-  const team = page.locator("#team");
-  const tile = team.getByRole("button", { name: name(roster[4]), exact: true });
-  await tile.scrollIntoViewIfNeeded();
-  const wall = team.locator('[data-team-lens="wall"]');
-  await expect(wall).toHaveAttribute("data-atlas", new RegExp(`x${roster.length}$`), { timeout: 15000 });
-  await team.getByRole("button", { name: /VIEW THE TEAM/ }).focus();
-  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
-  await expect(tile).toBeFocused();
-  const before = await page.evaluate(() => scrollY);
-  await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: siteCopy.navigation.team });
-  const close = dialog.getByRole("button", { name: /CLOSE/ });
-  await expect(close).toBeFocused();
-  await expect(dialog).toHaveAttribute("data-member", "4");
-  await expect(dialog.locator('[data-team-lens="overlay"]')).toHaveAttribute("data-atlas", new RegExp(`x${roster.length}$`));
-  await page.keyboard.press("ArrowRight");
-  await expect(dialog).toHaveAttribute("data-member", "5");
-  const rail = dialog.locator("[data-team-rail]");
-  await expect(rail).toHaveCSS("overflow-x", "auto");
-  await expect(rail).toHaveCSS("scroll-snap-type", "none");
-  const centered = await rail.evaluate(el => {
-    const node = el.querySelector("[data-team-node]")!;
-    return Math.round(node.getBoundingClientRect().width * 5);
+test("TEAM opens through the grid and Back restores the home scroll", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", error => errors.push(error.message));
+  await home(page);
+  await expect(page.locator("main #team")).toHaveCount(0);
+  const before = await triggers(page);
+  const target = await page.locator("#past-speakers").evaluate(node => Math.round(node.getBoundingClientRect().top + scrollY + 120));
+  await page.evaluate(y => scrollTo({ top: y, behavior: "instant" }), target);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seenPhases: seen });
+    new MutationObserver(() => seen.push(document.querySelector<HTMLElement>("canvas[data-route-grid]")!.dataset.routeGrid!))
+      .observe(document.querySelector("canvas[data-route-grid]")!, { attributeFilter: ["data-route-grid"] });
   });
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBe(centered);
-
-  const initialX = await rail.evaluate(el => el.scrollLeft);
-  const box = (await rail.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, 80);
-  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBe(initialX + 80);
-  await expect(dialog).toHaveAttribute("data-member", "5");
-  if (info.project.name !== "390") {
-    await dialog.locator("[data-team-jump='13']").click();
-    await expect(dialog).toHaveAttribute("data-member", "13");
-  }
-  expect(await page.evaluate(() => scrollY)).toBe(before);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(tile).toBeFocused();
-  expect(await page.evaluate(() => scrollY)).toBe(before);
-  expect(new URL(page.url()).hash).toBe("");
-  await expect(page.locator('[data-team-lens="overlay"]')).toHaveCount(0);
+  // Scroll up a little so the header returns.
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, -60);
+  await page.waitForTimeout(1500);
+  const left = await page.evaluate(() => scrollY);
+  await expect(nav(page, "Team")).toHaveAttribute("href", "/team");
+  await nav(page, "Team").click();
+  await expect(page).toHaveURL(/\/team$/);
+  await idle(page);
+  expect(await page.evaluate(() => [...new Set((window as unknown as { seenPhases: string[] }).seenPhases)])).toEqual(["cover", "clear", "idle"]);
+  await expect(nav(page, "Team")).toHaveAttribute("aria-current", "location");
+  await expect(page).toHaveTitle(teamPage.title);
+  await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await idle(page);
+  expect(Math.abs(await page.evaluate(() => scrollY) - left)).toBeLessThanOrEqual(1);
+  await expect.poll(() => triggers(page)).toBe(before);
+  await page.goForward();
+  await idle(page);
+  await page.goBack();
+  await idle(page);
+  await expect.poll(() => triggers(page)).toBe(before);
+  expect(errors).toEqual([]);
 });
 
-test("Team deep link opens the selected member and browser Back closes it", async ({ page }, info) => {
-  test.skip(info.project.name === "1920", "The desktop and mobile paths are covered at 1440 and 390.");
-  const target = info.project.name === "390" ? 0 : 10;
-  await openSite(page, target === 0 ? "#team" : "#team-" + roster[target].slug);
-  const dialog = page.getByRole("dialog", { name: siteCopy.navigation.team });
-  await expect(dialog).toHaveAttribute("data-member", String(target));
-  const scroll = await page.evaluate(() => scrollY);
-  await page.goBack();
-  await expect(dialog).toHaveCount(0);
-  expect(await page.evaluate(() => scrollY)).toBe(scroll);
-  expect(new URL(page.url()).hash).toBe("");
+for (const [name, id] of [["About", "about"], ["Journey", "journey"], ["Speakers", "speakers"]] as const)
+  test(`${name} lands on its home section from Team`, async ({ page }) => {
+    await page.goto("/team?perf");
+    await page.waitForTimeout(400);
+    await nav(page, name).click();
+    await expect(page).toHaveURL(new RegExp(`/#${id}$`));
+    await idle(page);
+    await page.waitForTimeout(600);
+    expect(Math.abs(await topOf(page, id) - 81)).toBeLessThanOrEqual(2);
+    if (id !== "about") await expect(page.locator(".pin-spacer #journey")).toHaveCount(1);
+    await expect(page.locator(".calibration")).toHaveCount(0);
+  });
+
+test("A direct visit skips the overlay; tiles resolve on hover and focus; the index follows the page", async ({ page }) => {
+  await page.addInitScript(() => addEventListener("DOMContentLoaded", () => {
+    const sheet = document.querySelector("canvas[data-route-grid]")!;
+    new MutationObserver(() => { document.documentElement.dataset.overlayPlayed = ""; }).observe(sheet, { attributes: true });
+  }));
+  await page.goto("/team");
+  await page.waitForTimeout(1500);
+  await expect(page.locator("html")).not.toHaveAttribute("data-overlay-played", "");
+  const index = page.getByRole("navigation", { name: teamPage.index });
+  await expect(index.getByRole("link")).toHaveCount(teamGroups.length);
+  for (const { id } of teamGroups) {
+    await index.locator(`a[href="#${id}"]`).click();
+    await expect(index.locator('[aria-current="true"]')).toHaveAttribute("href", "#" + id, { timeout: 4000 });
+    await expect.poll(async () => Math.abs(await topOf(page, id) - 79)).toBeLessThanOrEqual(2);
+  }
+  await index.locator('a[href="#tech"]').click();
+  await page.waitForTimeout(1300);
+  const tiles = page.locator("#tech").getByRole("group"), tile = tiles.nth(1);
+  const look = () => tile.evaluate(node => ({
+    filter: getComputedStyle(node.querySelector("img")!).filter,
+    caption: getComputedStyle(node.querySelector("img")!.closest("[role=group]")!.lastElementChild!).opacity,
+    other: getComputedStyle(node.parentElement!.previousElementSibling!.firstElementChild!).opacity,
+  }));
+  await expect.poll(look).toEqual({ filter: "grayscale(1) contrast(1.06)", caption: "0", other: "1" });
+  await tile.hover();
+  await expect.poll(look).toEqual({ filter: "grayscale(0) contrast(1)", caption: "1", other: "0.7" });
+  await page.mouse.move(2, 400);
+  await tiles.first().focus();
+  await page.keyboard.press("Tab");
+  await expect(tile).toBeFocused();
+  await expect.poll(async () => (await look()).caption).toBe("1");
+});
+
+test("Reduced motion fades between the pages without the grid", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?quality=low");
+  await idle(page);
+  await expect(page.locator(".calibration")).toHaveCount(0);
+  await nav(page, "Team").click();
+  await expect(page).toHaveURL(/\/team$/);
+  await idle(page);
+  await expect(page.locator("canvas[data-route-grid]")).toHaveAttribute("data-route-grid", "idle");
+  await expect(page.locator("[data-team-total]")).toHaveText(String(members.length));
+  await expect(page.locator("#faculty [data-photo]").first()).toHaveCSS("opacity", "1");
+});
+
+test("The names and photos render without scripting", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(baseURL + "/team");
+  await expect(page.locator("#team").getByRole("img")).toHaveCount(members.length);
+  await expect(page.locator("#tech [data-photo]").first()).toHaveCSS("opacity", "1");
+  await context.close();
 });

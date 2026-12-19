@@ -45,24 +45,23 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     const menu = page.getByRole("dialog");
     await expect(menu.getByRole("link", { name: siteCopy.navigation.about })).toHaveAttribute("aria-current", "location");
     await page.screenshot({ path: path("04-menu") });
-    await menu.getByRole("link", { name: siteCopy.navigation.team }).tap();
+    await menu.getByRole("link", { name: siteCopy.navigation.speakers }).tap();
   } else {
     const nav = header.getByRole("navigation", { name: siteCopy.navigation.label });
     await expect(nav.getByRole("link")).toHaveCount(6);
-    await nav.getByRole("link", { name: siteCopy.navigation.team }).click();
+    await nav.getByRole("link", { name: siteCopy.navigation.speakers }).click();
   }
 
-  await expect(page).toHaveURL(/#team$/);
+  await expect(page).toHaveURL(/#speakers$/);
   const root = page.locator("html");
   if (desktop) await page.mouse.move(0, 0);
-  await expect(root).not.toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
+  await expect(root).not.toHaveAttribute("data-test-arrival", "speakers", { timeout: 12_000 });
   await page.screenshot({ path: path("05-scroll") });
-  await expect(root).toHaveAttribute("data-test-arrival", "team", { timeout: 12_000 });
-  await expect(page.locator("#team")).toBeFocused();
-  await expect(page.locator("[data-team-overlay]")).toHaveCount(0);
-  const arrivalTop = await page.locator("#team").evaluate(node => node.getBoundingClientRect().top);
+  await expect(root).toHaveAttribute("data-test-arrival", "speakers", { timeout: 12_000 });
+  await expect(page.locator("#speakers")).toBeFocused();
+  const arrivalTop = await page.locator("#speakers").evaluate(node => node.getBoundingClientRect().top);
   expect(arrivalTop).toBeCloseTo(headerHeight + 1, 0);
-  if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.team })).toHaveAttribute("aria-current", "location");
+  if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.speakers })).toHaveAttribute("aria-current", "location");
   await page.screenshot({ path: path("06-arrival") });
   if (desktop) {
     await scroll((await page.evaluate(() => scrollY)) - 20);

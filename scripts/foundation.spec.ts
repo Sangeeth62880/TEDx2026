@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { content, labCopy, siteCopy, TODO, tba } from "../src/content/content";
+import { members } from "../src/data/team";
 
 test("home serves the hero and its metadata with three local font preloads", async ({ page }) => {
   const response = await page.goto("/");
@@ -99,6 +100,6 @@ test("the dated archive and the upcoming event have distinct records", () => {
   expect(content.editions.at(-1)).toMatchObject({ name: "Genesis", date: "Saturday, January 31, 2026" });
   expect(content.speakers).toEqual([]);
   expect(content.editions[4].speakers).toHaveLength(6);
-  expect(content.team).toHaveLength(28);
+  expect(members).toHaveLength(28);
   expect(content.merch.map(product => product.price)).toEqual(["₹369", "₹749"]);
 });

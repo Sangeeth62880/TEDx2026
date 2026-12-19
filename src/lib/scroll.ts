@@ -188,7 +188,17 @@ export function lockScroll() {
   };
 }
 
-export function resetRouteScroll(section?: HTMLElement, refresh = true) {
+/** Jumps to a section, or to a saved position once the pins that give the page its height are back. */
+export function resetRouteScroll(target?: HTMLElement | number, refresh = true) {
+  if (typeof target === "number") {
+    refreshRouteScroll();
+    lenis?.resize();
+    if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
+    else window.scrollTo({ top: target, behavior: "instant" });
+    ScrollTrigger.update();
+    return;
+  }
+  const section = target;
   lenis?.resize();
   if (lenis) lenis.scrollTo(section ?? 0, { immediate: true, force: true });
   else window.scrollTo({ top: 0, behavior: "instant" });

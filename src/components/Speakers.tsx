@@ -12,6 +12,7 @@ import { subjectsTransition } from "@/lib/subjectsTransition";
 import { documentBox } from "@/lib/documentBox";
 import { DustImage } from "./DustImage";
 import { TextLink } from "./global/Links";
+import { SectionWipe } from "./SectionWipe";
 import styles from "./speakers.module.css";
 
 type Subject = { speaker: Speaker; id: string };
@@ -185,5 +186,6 @@ export function Speakers({ speakers, archive }: { speakers: Speaker[]; archive: 
       history.replaceState(null, "", "#" + subject.id);
       setActive(subject.id);
     }} />, document.body)}
+    <SectionWipe className={styles.outro} />
   </section>;
 }

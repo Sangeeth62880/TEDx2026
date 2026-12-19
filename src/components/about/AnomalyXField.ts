@@ -2,45 +2,15 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { observer } from "@/lib/observer";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
+import { baselineRotation, glyphSprite as sprite } from "@/lib/plusGrid";
 import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
-const DEG = Math.PI / 180;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const outCubic = (t: number) => 1 - (1 - t) ** 3;
 const inOutCubic = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const random = (a: number, b: number) => a + Math.random() * (b - a);
-
-function hash(x: number, y: number) {
-  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-/** 2D value noise in [-1, 1]. */
-function noise(x: number, y: number) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
-}
-
-function sprite(color: string, dpr: number, rotate: boolean, size: number) {
-  const { stroke } = C.glyph;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = Math.ceil((size + 4) * dpr);
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(dpr, dpr);
-  ctx.translate((size + 4) / 2, (size + 4) / 2);
-  if (rotate) ctx.rotate(Math.PI / 4);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = stroke;
-  ctx.lineCap = "butt";
-  ctx.beginPath();
-  ctx.moveTo(-size / 2, 0); ctx.lineTo(size / 2, 0);
-  ctx.moveTo(0, -size / 2); ctx.lineTo(0, size / 2);
-  ctx.stroke();
-  return canvas;
-}
 
 /**
  * The About panel: one 2D canvas of "+" marks with a red "×" X. It runs on the shared gsap.ticker (the project's
@@ -262,9 +232,7 @@ export class AnomalyXField {
       const alpha = (C.baseline.opacity + (.8 - C.baseline.opacity) * k) * fadeIn * fadeOut;
       this.opacity[i] = alpha;
       if (alpha <= .002) continue;
-      // Most marks sit almost still: squaring the noise keeps the ±6° extremes rare.
-      const n = motion ? noise(col * .37, row * .37 + t) : 0;
-      const rotation = (Math.sign(n) * n * n * C.baseline.wobbleDeg + 45 * k) * DEG;
+      const rotation = baselineRotation(col, row, t, k, motion);
       this.rotation[i] = rotation;
       this.scale[i] = 1;
       if (k < .99) this.blit(s.plus, x, y, rotation, 1, alpha * (1 - k), half, dpr);

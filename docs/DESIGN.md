@@ -354,3 +354,11 @@ Cards, ticks, playhead and pin length (half a viewport per step, as before) all 
 `scroll.ts` lets key, scrollbar and focus scrolling interrupt a Lenis wheel ease. Returning to the window no longer scrolls back to the focused card, and the pinned section opts out of scroll anchoring so a Firefox reload keeps its position.
 The cursor label follows the pointer instead of the bracket corner, where it landed under the fixed header. Reduced motion and mobile keep their unpinned layout.
 Evidence: [before](critiques/journey-scroll/before.jpg) · [after](critiques/journey-scroll/after.jpg) · [measurements](critiques/journey-scroll/measurements.json)
+
+## Team moves to its own page
+
+Team left the home page for `/team`; this supersedes the home wall, the lens shader and THE PATH overlay (all removed, along with `#team` deep links). Data, copy and every tunable now live in `src/data/team.ts`; departments, counts and order are derived from it, and the role-to-department grouping is editorial.
+The header grid and the wave share About's baseline sprites (`plusGrid.ts`). `GridWave` draws both the home/Team route cover (450 ms in, 450 ms out, reversed on the way back) and the scrubbed, unpinned Speakers outro, which wipes into whichever section follows. Reduced motion fades; a direct visit has no overlay.
+Back and Forward now restore the scroll position saved in each history entry, on every route. The home renderer waits for the wave to clear before it starts, so its start-up cannot swallow the clear. The header stays in view on Team because the department index docks under it.
+Open: no LinkedIn links or OG image exist in the repo. In installed Chrome 159 under automation the home intro stalls for 10 s or more at a time, identically on the previous commit; `/team` runs normally there.
+Evidence: `docs/critiques/team-page/{before,after}`, `scripts/team.spec.ts` (7/7 at 1440, production build).

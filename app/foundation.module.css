@@ -236,7 +236,3 @@ body:has(:global(.calibration)) .page .explore { opacity: var(--entry,0); }
   :global(.calibration) { display: none; }
   body:has(:global(.calibration)) .page { --entry: 1; }
 }
-
-.canvas[data-merch-dust] { z-index: 3; }
-.canvas[data-merch-dust]:not([data-footer-rising]) { visibility: hidden; }
-

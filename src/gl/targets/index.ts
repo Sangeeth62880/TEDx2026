@@ -69,23 +69,6 @@ export function scatter(count = 40000, bounds: Bounds = { width: innerWidth, hei
   }
   return points;
 }
-export function lattice(cols: number, rows: number, bounds: Bounds, representation: "points" | "centers" = "points") {
-  const centers = new Float32Array(cols * rows * 3);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const i = (y * cols + x) * 3;
-    centers[i] = ((x + .5) / cols - .5) * bounds.width + (bounds.x ?? 0);
-    centers[i + 1] = ((y + .5) / rows - .5) * bounds.height + (bounds.y ?? 0);
-  }
-  if (representation === "centers") return centers;
-  const points = new Float32Array(centers.length * 14);
-  for (let i = 0; i < centers.length; i += 3) {
-    for (let d = -3; d <= 3; d++) {
-      points.set([centers[i] + d, centers[i + 1], 0, centers[i], centers[i + 1] + d, 0], i * 14 + (d + 3) * 6);
-    }
-  }
-  return points;
-}
-
 export function ruler(width: number, ticks: number) {
   const points = [];
   for (let x = 0; x <= width; x++) points.push(x - width / 2, 0, 0);

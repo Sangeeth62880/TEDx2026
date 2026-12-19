@@ -58,7 +58,7 @@ export const countdownSection = {
     rowLag: .5,
     fade: .3,
   },
-  /** The next section rises out of that rule. Positions are its top (or a card's) in viewport heights. */
-  arrival: { rule: { from: 1, to: .8 }, head: { from: .9, to: .6 }, card: { from: .98, to: .7, shiftPx: 32, columnLag: .04 } },
+  /** That rule draws in as the next section's top passes these viewport heights. Its content has its own entrance. */
+  arrival: { rule: { from: 1, to: .8 } },
   maxDpr: 2,
 } as const;

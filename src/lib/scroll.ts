@@ -74,7 +74,11 @@ export function connectGlobalMotion() {
   void Promise.all([document.fonts.ready, ...Array.from(critical, image => image.decode().catch(() => {}))])
     .then(() => { if (!disposed) ScrollTrigger.refresh(); });
   let reduced = preference.matches;
-  const scroller = new Lenis({ autoRaf: false, smoothWheel: !reduced, syncTouch: false });
+  const scroller = new Lenis({
+    autoRaf: false, smoothWheel: !reduced, syncTouch: false, gestureOrientation: "vertical",
+    // Shift turns the wheel sideways, but some platforms still report it as vertical. It belongs to the native scroller.
+    virtualScroll: ({ event }) => !(event.type === "wheel" && event.shiftKey),
+  });
   lenis = scroller;
   activeLenisInstances++;
   if (scrollLocks) scroller.stop();

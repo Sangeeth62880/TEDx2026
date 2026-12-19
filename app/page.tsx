@@ -11,6 +11,7 @@ import { HeroHeadline } from "@/components/HeroHeadline";
 import { Cursor } from "@/components/global/Cursor";
 import { TextLink } from "@/components/global/Links";
 import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
+import { pastEditions } from "@/data/pastSpeakers";
 import styles from "./foundation.module.css";
 
 export default async function Home({
@@ -30,8 +31,7 @@ export default async function Home({
   preload(artwork.hero.portrait, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
   preload(artwork.hero.depth, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
 
-  const { event, editions } = content;
-  const speakerArchive = editions.findLast(edition => edition.speakers.some(speaker => speaker.photo));
+  const { event } = content;
   const title = tba(event.title);
 
   return <>
@@ -68,8 +68,8 @@ export default async function Home({
         <About />
         <Speakers />
         <Countdown />
-        {speakerArchive && <PastSpeakers edition={speakerArchive} />}
-        <SiteFooter home index={speakerArchive ? "06" : "05"} />
+        {pastEditions.length > 0 && <PastSpeakers />}
+        <SiteFooter home index={pastEditions.length ? "06" : "05"} />
       </div>
     </main>
   </>;

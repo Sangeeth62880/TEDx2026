@@ -14,7 +14,7 @@ uniform float uHeroAmbient;
 uniform float uFlight, uFlightProgress, uFlightTravel;
 uniform vec4 uBorderRect, uSkipRect;
 uniform float uSkip;
-uniform float uRestore, uBorder, uRise, uBudget;
+uniform float uBorder, uBudget;
 uniform vec2 uSize, uMouse, uMouseVel;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uAmbient, uThin, uDeparture, uObserver;
@@ -103,21 +103,6 @@ void main(){
   if(uBurst >= 0.) {
     float angle = aSeed*17.;
     pos.xy = uFromRect.xy + vec2(cos(angle),sin(angle))*(8.+fract(aSeed)*37.)*(1.-pow(1.-uBurst,2.));
-  }
-  if (uRestore > .5 && uBurst < 0.) {
-    float scroll = min(1., uT / 1.51);
-    bool mark = gl_VertexID < 120;
-    pos.y -= sin(3.14159265 * e) * (100. + fract(aSeed) * 120.);
-    shape = mark ? smoothstep(.45, .97, e) : 0.;
-    color = mix(color, vec3(.61,.59,.57), shape);
-    size = mix(size, 9., shape);
-    alpha *= mark ? 1. : 1. - smoothstep(.48, .98, scroll);
-  }
-  if (uRise > 0. && uBurst < 0.) {
-    pos.y -= uRise * uRise * uSize.y * (.56 + fract(aSeed) * .35);
-    pos.x += sin(aSeed * .5) * uRise * 52.;
-    shape *= 1. - smoothstep(0., .24, uRise);
-    alpha *= 1. - uRise;
   }
   if (uBorder > .5) {
     vec2 sizeRect = uBorderRect.zw;

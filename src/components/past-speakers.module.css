@@ -1,0 +1,118 @@
+.section {
+  --gap: clamp(1rem, 2vw, 2rem);
+  --full: var(--full-desktop);
+  --peek: var(--peek-desktop);
+  border-block-start: 2px solid rgb(237 236 231 / calc(.12 * var(--rule, 1)));
+  padding-block: clamp(2.5rem, 5vw, 5.25rem);
+}
+.section:focus-visible { outline: 0; border-block-start-color: var(--red); }
+@media (forced-colors: active) {
+  .section:focus-visible { border-block-start-color: Highlight; }
+}
+.head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block-end: clamp(1.2rem, 3vw, 2.5rem);
+}
+.title { font-size: clamp(2.1rem, 6vw, 6.5rem); overflow: clip; padding-block: .06em .18em; margin-block: -.06em -.18em; }
+.title > span { display: inline-block; }
+.edition { display: grid; gap: .35rem; text-align: right; color: var(--muted); }
+.edition strong { color: var(--ink); font-weight: 600; }
+.edition strong::before, .switcher button::before {
+  content: ""; display: inline-block; width: .9rem; height: 1px; vertical-align: middle; margin-inline-end: .5rem; background: var(--red);
+}
+.switcher { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem .9rem; }
+.switcher button, .buttons button {
+  padding: 0; border: 0; background: none; color: var(--muted); font: inherit; letter-spacing: inherit; text-transform: inherit;
+  cursor: pointer; transition: color .2s linear, opacity .2s linear;
+}
+.switcher button { font-weight: 600; }
+.switcher button::before { transform: scaleX(0); transform-origin: 100% 50%; transition: transform .2s linear; }
+.switcher button[aria-pressed="true"]::before { transform: none; }
+.switcher button:is([aria-pressed="true"], :hover, :focus-visible) { color: var(--ink); }
+
+.scroller {
+  overflow: auto clip;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  transition: opacity var(--out-ms) linear;
+}
+.scroller::-webkit-scrollbar { display: none; }
+.scroller:focus-visible { outline-offset: -2px; }
+.scroller[data-dragging] { scroll-snap-type: none; user-select: none; }
+.scroller[data-leaving] { opacity: 0; }
+.track { list-style: none; display: flex; gap: var(--gap); margin: 0; padding: 0; }
+.item { flex: 0 0 calc((100% - var(--full) * var(--gap)) / (var(--full) + var(--peek))); min-width: 0; scroll-snap-align: start; }
+.card { height: 100%; border-block-end: 1px solid var(--hair); }
+.card:focus-visible { outline-offset: -2px; }
+.frame { position: relative; aspect-ratio: 5 / 3; overflow: clip; background: var(--bg); }
+.reveal, .reveal > .photo { position: absolute; inset: 0; }
+/* On the wrapper, so the loading preview is grey too. */
+.photo { filter: grayscale(1); transition: filter var(--hover-ms) linear; }
+.photo img { display: block; width: 100%; height: 100%; object-position: var(--focus, 50% 15%); scale: var(--zoom, 1); }
+/* The "+" of the baseline grid and its "×", as on the Team tiles. */
+.plus, .cross {
+  position: absolute; width: 9px; height: 9px;
+  background: linear-gradient(currentColor 0 0) center / 100% 1.25px no-repeat, linear-gradient(currentColor 0 0) center / 1.25px 100% no-repeat;
+}
+.plus { top: calc(50% - 4.5px); left: calc(50% - 4.5px); opacity: 0; }
+.cross { top: .7rem; right: .7rem; color: var(--red); transform: rotate(45deg); opacity: 0; transition: opacity var(--hover-ms) linear; }
+.copy { padding-block: 1.15rem 1.55rem; }
+.copy h3 { margin: 0; font-size: clamp(1.3rem, 2.1vw, 2rem); line-height: 1.15; }
+.role { color: var(--muted); margin-block: .4rem .65rem; }
+.bio {
+  color: #c8c6c2; max-width: 45ch; font-size: clamp(.97rem, 1.35vw, 1.12rem);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--bio-lines); line-clamp: var(--bio-lines); overflow: hidden;
+}
+@media (hover: hover) {
+  .card:is(:hover, :focus-visible) .photo { filter: grayscale(0); }
+  .card:is(:hover, :focus-visible) .cross { opacity: 1; }
+}
+
+.controls { display: flex; align-items: center; gap: clamp(2rem, 6vw, 6rem); padding-block-start: 1.75rem; }
+.ruler { position: relative; flex: 1; height: 6px; border-block-end: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
+.ruler i { position: absolute; bottom: 0; left: calc(var(--i) * var(--step, 0%)); width: 1px; height: 5px; background: color-mix(in srgb, var(--muted) 70%, transparent); }
+.ruler span { position: absolute; inset: auto 0 -1px; height: 1px; background: var(--red); transform-origin: 0 50%; }
+.buttons { display: flex; gap: 2rem; }
+.buttons button { padding-block: .4rem; }
+.buttons button:not([aria-disabled="true"]):is(:hover, :focus-visible) { color: var(--ink); }
+.buttons button[aria-disabled="true"] { opacity: .3; cursor: default; }
+
+@keyframes arrive { from { opacity: 0; } }
+.track[data-fresh] > .item { animation: arrive var(--in-ms) linear calc(var(--order) * var(--in-step)) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .scroller { transition: none; }
+  .track[data-fresh] > .item { animation-delay: 0s; }
+}
+
+/* Parts wait for their first appearance. Without scripting they simply show. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .title > span { transform: translateY(125%); transition: transform var(--head-ms) cubic-bezier(.165, .84, .44, 1); }
+  .section[data-head-seen] .title > span { transform: none; }
+  .edition { opacity: 0; transition: opacity var(--head-ms) linear; }
+  .section[data-head-seen] .edition { opacity: 1; }
+  .reveal { opacity: 0; transform: scale(var(--photo-from)); transition: opacity var(--photo-ms) linear, transform var(--photo-ms) cubic-bezier(.165, .84, .44, 1); }
+  .plus { opacity: .32; transition: opacity var(--photo-ms) linear; }
+  .copy { opacity: 0; transform: translateY(var(--text-shift)); transition: opacity var(--text-ms) linear, transform var(--text-ms) cubic-bezier(.165, .84, .44, 1); }
+  .controls { opacity: 0; transition: opacity var(--text-ms) linear var(--photo-ms); }
+  .reveal, .plus { transition-delay: calc(var(--order) * var(--step-ms)); }
+  .copy { transition-delay: calc(var(--order) * var(--step-ms) + var(--photo-ms) / 2); }
+  .section[data-row-seen] :is(.reveal, .copy) { opacity: 1; transform: none; }
+  .section[data-row-seen] .controls { opacity: 1; }
+  .section[data-row-seen] .plus { opacity: 0; }
+}
+
+@media (max-width: 63.99rem) {
+  .section { --full: var(--full-tablet); --peek: var(--peek-tablet); }
+}
+@media (max-width: 47.99rem) {
+  .head { flex-direction: column; align-items: start; gap: .65rem; }
+  .edition { text-align: left; }
+  .switcher { justify-content: flex-start; }
+  .item { flex-basis: var(--card-mobile); }
+  .role { font-size: .7rem; }
+  .buttons { display: none; }
+}

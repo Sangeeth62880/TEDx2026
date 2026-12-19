@@ -1,116 +1,100 @@
 "use client";
 
 import { useEffect, useRef, type MouseEvent } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { artwork, content, siteCopy, tba } from "@/content/content";
-import { prefersReducedMotion } from "@/lib/motion";
+import { siteFooter } from "@/data/footer";
+import { useReducedMotion } from "@/lib/motion";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
-import { TextLink } from "./global/Links";
+import { FooterWordmark } from "./FooterWordmark";
+import { followAnchor } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { DustImage } from "./DustImage";
-import { LatticeMark } from "./LatticeMark";
-import styles from "./finale.module.css";
+import { RouteLink } from "./RouteStage";
+import styles from "./site-footer.module.css";
 
-function KochiTime() {
-  const clock = useRef<HTMLTimeElement>(null);
-  useEffect(() => {
-    const format = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
-    });
-    const tick = () => {
-      const now = new Date();
-      clock.current!.dateTime = now.toISOString();
-      clock.current!.textContent = format.format(now);
-    };
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return <span>{siteCopy.kochi} <time ref={clock}>—</time> {siteCopy.footer.zone}</span>;
-}
+const { copy, enter, links, wordmark } = siteFooter;
+const socials = siteFooter.socials.filter(link => link.url.startsWith("https://"));
 
-const { navigation, footer: labels } = siteCopy;
-const navigationKeys = ["about", "speakers", "journey", "team", "merch", "tickets"] as const;
-const columns = 24, rows = 5;
-
-export function SiteFooter({ home = false, tickets = false, team = false, index = "07" }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
-  const { contact, footer: archiveFooter } = content;
-  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
-  const venue = archiveFooter.venue;
-  const venueName = tba(venue.name);
-  const venueAddress = tba(venue.address);
-  const streetAddress = venueAddress.startsWith(venueName + ", ") ? venueAddress.slice(venueName.length + 2) : venueAddress;
+export function SiteFooter({ home = false, tickets = false, team = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
   const footer = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
+  const { contact, event } = content;
 
   useEffect(() => {
+    const root = footer.current!;
     const visibility = new IntersectionObserver(([entry]) => {
+      // The HUD steps aside for the footer.
       document.documentElement.toggleAttribute("data-footer-visible", entry.isIntersecting);
+      if (entry.isIntersecting) root.setAttribute("data-seen", "");
     });
-    visibility.observe(footer.current!);
+    visibility.observe(root);
     return () => {
       visibility.disconnect();
       document.documentElement.removeAttribute("data-footer-visible");
     };
   }, []);
 
+  useEffect(() => {
+    if (reduced) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const root = footer.current!;
+    const context = gsap.context(() => {
+      // Both refresh after Journey's pin, which moves everything below it. A footer too short to reach `to` ends with the page.
+      gsap.timeline({ scrollTrigger: { trigger: root, start: `top ${enter.from * 100}%`, end: `clamp(top ${enter.to * 100}%)`, scrub: true, refreshPriority: -1 } })
+        .fromTo("[data-footer-hair]", { scaleX: 0 }, { scaleX: 1, duration: enter.hairline, ease: "none" }, 0)
+        .fromTo("[data-footer-column]", { opacity: 0, y: enter.shiftPx }, { opacity: 1, y: 0, duration: enter.column, stagger: enter.stagger, ease: "power2.out" }, enter.hairline / 2);
+
+      const { letter, stagger, recede } = wordmark;
+      const rise = gsap.timeline({ scrollTrigger: { trigger: "[data-footer-wordmark]", start: "top bottom", endTrigger: root, end: "bottom bottom", scrub: true, refreshPriority: -1 } })
+        .fromTo("[data-footer-letter]", { yPercent: 100 }, { yPercent: 0, duration: letter, stagger, ease: "power3.out" }, 0);
+      const above = document.querySelector("[data-footer-recede]");
+      if (above) rise.fromTo(above, { opacity: 1, y: 0 }, { opacity: recede.opacity, y: recede.shiftPx, duration: rise.duration(), ease: "none" }, 0);
+    }, root);
+    return () => context.revert();
+  }, [reduced]);
+
   function back(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
-    const hero = document.getElementById(top);
-    if (!hero) return;
+    const start = document.getElementById(top);
+    if (!start) return;
     event.preventDefault();
-    if (!prefersReducedMotion()) window.dispatchEvent(new Event("dust:rise"));
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-    hero.focus({ preventScroll: true });
-    scrollToSection(hero, { duration: 1.6, easing: navigationEase, toTop: true });
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    start.focus({ preventScroll: true });
+    scrollToSection(start, { duration: siteFooter.backToTopS, easing: navigationEase, toTop: true });
   }
 
-  return (
-    <footer id="footer" ref={footer} className={styles.footer} data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
-      <DustImage className={styles.wordmark} fallback={artwork.footerWordmark} dimensions={artwork.logo} fit="contain" transition={home ? "static" : "viewport"}
-        imageProps={{ alt: artwork.logo.alt }} />
-      <div className={styles.footerColumns}>
-        <nav aria-labelledby="footer-navigation">
-          <h2 className="label" id="footer-navigation">{labels.navigate}</h2>
-          <ul className={styles.navigation}>{navigationKeys.map(key => (
-            <li key={key}><TextLink clientRoute arrow="" href={(key === "merch" || key === "tickets" || key === "team") ? `/${key}` : `${home ? "" : "/"}#${key}`}>{navigation[key]}</TextLink></li>
-          ))}</ul>
-        </nav>
-        <section>
-          <h2 className="label">{labels.contact}</h2>
-          <address>
-            <TextLink href={`mailto:${contact.email}`} arrow="">{contact.email}</TextLink>
-            {contact.people.map(person => <div key={person.href} className={styles.organiser}>
-              <p>{person.name}</p>
-              <p>{person.role}</p>
-              <TextLink href={person.href} arrow="">{person.phone}</TextLink>
-            </div>)}
-          </address>
-        </section>
-        <section>
-          <h2 className="label">{labels.follow}</h2>
-          <ul>{contact.socials.map(link => <li key={link.url}><TextLink href={link.url} newTab>{link.label}</TextLink></li>)}</ul>
-        </section>
-        <section>
-          <h2 className="label">{labels.venue}</h2>
-          <address>
-            {venueName === "TBA" ? <p className="label" data-tba>{venueName}</p> :
-              <TextLink href={venue.mapUrl} newTab>{venueName}</TextLink>}
-            {streetAddress !== "TBA" && <p className={styles.venueAddress}>{streetAddress}</p>}
-            <p className={styles.parking}>{venue.parking}</p>
-          </address>
-        </section>
-      </div>
-      {!tickets && !home && !team && <div className={styles.ticketEcho} data-footer-ticket-status>
-        <PrimaryButton slim href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton>
-      </div>}
-      <div className={styles.footerField} id="footer-lattice">
-        <LatticeMark cols={columns} rows={rows} />
-      </div>
-      <div className={`label ${styles.footerRow}`}>
-        <KochiTime />
-        <TextLink href={`#${top}`} onClick={back} arrow="^">{siteCopy.backToTop}</TextLink>
+  return <footer id="footer" ref={footer} className={styles.footer} data-reduced={reduced || undefined}
+    data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
+    <i className={styles.hair} data-footer-hair aria-hidden="true" />
+    <div className={styles.columns}>
+      <div data-footer-column>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.logo} src={artwork.footerWordmark} alt={artwork.logo.alt} width={artwork.logo.width} height={artwork.logo.height} loading="lazy" />
         <p className={styles.licence}>{siteCopy.licence}</p>
-        <p className={styles.copyright}>{labels.copyright}</p>
       </div>
-    </footer>
-  );
+      <nav data-footer-column aria-label={copy.navigation}>
+        <ul role="list">{links.map(key => <li key={key}>
+          <RouteLink href={key === "team" || key === "merch" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
+        </li>)}</ul>
+      </nav>
+      <div data-footer-column>
+        <p>{tba(event.date)}</p>
+        <address>
+          <p className={styles.address}>{copy.address}</p>
+          <a href={`mailto:${contact.email}`} data-cursor="link">{contact.email}</a>
+          <ul role="list" className={styles.socials}>{socials.map(link => <li key={link.label}>
+            <a href={link.url} target="_blank" rel="noopener" data-cursor="link">{link.label}</a>
+          </li>)}</ul>
+        </address>
+        {!tickets && <div className={styles.tickets}><PrimaryButton href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton></div>}
+      </div>
+    </div>
+    <FooterWordmark title={event.title} />
+    <div className={styles.base}>
+      <p>{copy.copyright}</p>
+      <a href={`#${top}`} onClick={back} data-cursor="link">{siteCopy.backToTop} <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>;
 }

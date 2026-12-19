@@ -4,7 +4,7 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
 import { observer } from "@/lib/observer";
 import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
-import { sample, raster, scatter, lattice } from "./targets";
+import { sample, raster, scatter } from "./targets";
 import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
@@ -56,9 +56,6 @@ export class DustDirector {
   private readonly noEnds = new Float32Array(this.capacity);
   private readonly gridRectValue: Rect = [0, 0, 1, 1];
   private readonly nodeRectValue: Rect = [0, 0, 1, 1];
-  private restoringFooter = false;
-  private footerProgress = 0;
-  private riseAt = -Infinity;
 
 
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
@@ -128,18 +125,6 @@ export class DustDirector {
     this.scrub("scatter", "logo", () => 0);
     this.opacity = 0;
     window.addEventListener("dust:burst", this.burst);
-    window.addEventListener("dust:rise", this.rise);
-  }
-
-  configureFooterRise(element: HTMLElement) {
-    this.register("footerRise", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => this.screenRect(element));
-    this.scrub("footerRise", "footerRise", () => 1);
-    this.rise();
-  }
-
-  private screenRect(element: HTMLElement): Rect {
-    const r = this.box(element);
-    return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
   }
 
   prepareFigure(look: FigureLook) {
@@ -321,41 +306,6 @@ export class DustDirector {
   private buildProgress = 0;
   private exitProgress = 0;
 
-  scrollFooter(progress: number, precedingSection: HTMLElement, latticeElement: HTMLElement) {
-    this.footerProgress = progress;
-    if (!this.restoringFooter) {
-      if (!this.targets.has("archiveEdge")) {
-        const cloud = new Float32Array(this.capacity * 3);
-        for (let i = 0; i < cloud.length; i += 3) {
-          cloud[i] = Math.random() - .5;
-          cloud[i + 1] = Math.random() - .5;
-          cloud[i + 2] = Math.random();
-        }
-        this.register("archiveEdge", cloud, () => {
-          const r = this.box(precedingSection);
-          return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height - innerHeight / 2, r.width * .8, 16];
-        });
-        this.register("footerLattice", lattice(24, 5, { width: 1, height: 1 }, "centers"), () => this.screenRect(latticeElement));
-      }
-      this.scrub("archiveEdge", "footerLattice", () => this.footerProgress, "edge");
-      this.restoringFooter = true;
-    }
-    this.opacity = clamp(progress * 3) * (.5 + .5 * progress);
-    this.amplitude = 58;
-    this.logoColor = this.departure = 0;
-  }
-
-  leaveFooter() {
-    if (!this.restoringFooter) return;
-    this.restoringFooter = false;
-    this.baselineMode = "";
-  }
-
-  private rise = () => {
-    this.riseAt = performance.now();
-    this.wake();
-  };
-
   private upload(i: number, data: Float32Array) {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.buffers[i]);
     this.gl.bufferData(this.gl.ARRAY_BUFFER, data, this.gl.STATIC_DRAW);
@@ -436,9 +386,7 @@ export class DustDirector {
 
   get needsPaint() { return this.opacity > 0 || this.bursts.length > 0; }
   get animating() {
-    return this.bursts.length > 0 || (this.opacity > 0 &&
-      (this.baselineMode !== "" ||
-        (this.restoringFooter && performance.now() - this.riseAt < 800)));
+    return this.bursts.length > 0 || (this.opacity > 0 && this.baselineMode !== "");
   }
 
   drawAmbient(now: number, opacity: number, fallback: WebGLTexture, pointer: { x: number; y: number; active: boolean }) {
@@ -472,7 +420,6 @@ export class DustDirector {
       if (now - this.bursts[i].start >= 700) this.bursts.splice(i, 1);
     }
     if (!this.needsPaint) { this.pause(); return false; }
-    const restored = this.restoringFooter && this.footerProgress >= 1;
     const count = Math.floor(this.capacity * getQuality().dust);
     const gl = this.gl;
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -511,9 +458,6 @@ export class DustDirector {
     this.scalar("uSkip", this.skipProgress);
     if (this.skipProgress > 0) gl.uniform4fv(this.location("uSkipRect"), this.targets.get("figure")!.rect());
     this.scalar("uBaseline", Number(baseline));
-    const rise = clamp((now - this.riseAt) / 800);
-    this.scalar("uRise", rise < 1 ? rise : 0);
-    this.scalar("uRestore", Number(this.restoringFooter));
     this.scalar("uBorder", 0);
     this.scalar("uExitMode", Number(this.baselineMode === "exit"));
     this.scalar("uExit", this.exitProgress);
@@ -532,10 +476,7 @@ export class DustDirector {
     this.scalar("uAmbient", this.ambientDrift);
     this.scalar("uBurst", -1);
     if (this.opacity > 0) {
-      const limit = this.to === "footerRise" ? 3200
-        : restored && rise === 1 ? 120
-        : this.restoringFooter ? Math.round(count * .35)
-        : this.baselineMode === "exit" ? this.marks
+      const limit = this.baselineMode === "exit" ? this.marks
         : this.to === "scatter" ? 1800 : count;
       this.submit(Math.min(count, limit));
     }
@@ -555,7 +496,6 @@ export class DustDirector {
 
   destroy() {
     window.removeEventListener("dust:burst", this.burst);
-    window.removeEventListener("dust:rise", this.rise);
     this.buffers.forEach(b => this.gl.deleteBuffer(b));
     if (this.figureLook) this.gl.deleteTexture(this.figureLook);
     if (this.arrivalMap) this.gl.deleteTexture(this.arrivalMap);

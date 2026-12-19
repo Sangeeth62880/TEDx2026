@@ -9,7 +9,6 @@ import { getQuality, renderStats } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
 import { anomalyX } from "@/lib/anomalyX";
-import { footerProgress } from "@/lib/finale";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
@@ -184,22 +183,8 @@ export class Experience {
   /** Whether this page has the About and Journey sections the dust travels through. */
   baseline = false;
 
-  footer?: { precedingSection: HTMLElement; section: HTMLElement; lattice: HTMLElement };
-
   private updateBaseline() {
     if (!this.baseline || !this.dust || this.introActive || this.revealAmount < 1) return;
-    if (this.footer && !this.reduced.matches) {
-      const { precedingSection, section, lattice } = this.footer;
-      const restore = footerProgress(this.box(section), innerHeight);
-      if (restore > 0) {
-        this.canvas.toggleAttribute("data-dust-transition", restore < 1);
-        this.dust.scrollFooter(restore, precedingSection, lattice);
-        this.canvas.setAttribute("data-footer-field", "");
-        return;
-      }
-      this.dust.leaveFooter();
-      this.canvas.removeAttribute("data-footer-field");
-    }
     const { build, exit: handover } = anomalyX.progress();
     // The X's dust has landed: Journey pulses its playhead (or first year). Runs here because the About field's
     // own ticker stops once its panel has scrolled away, well before the bar landing.
@@ -294,7 +279,6 @@ export class Experience {
     this.dust = undefined;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
-    this.canvas.removeAttribute("data-footer-field");
     this.clear();
     this.stopFrame();
     this.onUnavailable?.();
@@ -307,7 +291,6 @@ export class Experience {
     this.gpuFence = null;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
-    this.canvas.removeAttribute("data-footer-field");
     this.canvas.removeAttribute("data-dust-transition");
     this.field?.destroy();
     this.field = undefined;
@@ -323,7 +306,6 @@ export class Experience {
   private onPreference = () => {
     if (this.reduced.matches) {
       this.canvas.removeAttribute("data-dust-transition");
-      this.canvas.removeAttribute("data-footer-field");
       this.dust?.destroy();
       this.dust = undefined;
     } else if (this.logo && this.textures && !this.dust) {
@@ -636,6 +618,5 @@ export class Experience {
     this.shader = undefined;
     delete this.canvas.dataset.heroReady;
     delete this.canvas.dataset.heroPainted;
-    this.canvas.removeAttribute("data-footer-field");
   }
 }

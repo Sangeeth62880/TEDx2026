@@ -132,7 +132,8 @@ test("Five round trips dispose route resources and preserve history and scrollin
     await expectNoFigure(page);
     await expect(page.locator("main [data-dust-image] canvas")).toHaveCount(0);
     const merch = await mark();
-    expect(merch.triggers).toBe(2);
+    // The header, the MERCH title and the footer's two.
+    expect(merch.triggers).toBe(4);
     if (samples.length) expect(merch.canvases).toBe(samples[0].merch.canvases);
     expect(Object.values(merch.webgl)).toEqual(Object.values(merch.webgl).map(() => 0));
     expect(await page.evaluate(() => scrollY)).toBe(0);

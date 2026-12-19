@@ -24,7 +24,7 @@ test("Ticket gateways use lock-on, then release scroll and keyboard focus", asyn
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await enterHome(page);
-  const gateway = page.locator("#footer nav a[href='/tickets']");
+  const gateway = page.locator("#footer a[href='/tickets']");
   await expect(gateway).toHaveAttribute("href", "/tickets");
   await expect(page.locator("#footer [data-footer-ticket-status]")).toHaveCount(0);
   await expect(page.locator("#journey a[href='/tickets']")).toHaveCount(0);
@@ -283,7 +283,7 @@ test("Capture the pointer and keyboard lock-on sequences and history return @sho
   await enterHome(page);
   await page.addStyleTag({ content: "[data-perf-overlay] { display: none !important }" });
   await page.clock.install();
-  const gateway = page.locator("#footer nav a[href='/tickets']");
+  const gateway = page.locator("#footer a[href='/tickets']");
   await gateway.scrollIntoViewIfNeeded();
   const point = (await gateway.boundingBox())!;
   const timings: Record<string, (string | null)[]> = {};

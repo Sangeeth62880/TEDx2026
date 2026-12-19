@@ -388,3 +388,12 @@ Evidence: `docs/critiques/countdown/{before,after}`, `scripts/countdown.spec.ts`
 By the owner's feedback the digits were too thin to read. Their "×" marks now fill most of a cell, the "+" marks around them drop to 13% opacity, and the unit labels are larger and off-white. The grid no longer reacts to the cursor; do not bring that back.
 The section sticks for 70vh from 48rem up. The digits and text unwind, then the grid rows drop onto the rule that opens Past Speakers, whose heading and cards rise with the scroll. This replaces the plain fade. Phones run the same beats without the hold, and reduced motion has none of it.
 The label is numbered like the other sections: "04 - UNTIL ANOMALY". Past Speakers is now a client component with eight scrubbed ScrollTriggers, so the home total goes from 6 to 14 and stays there across route trips. Evidence: `docs/critiques/countdown/outro`.
+
+## Past speakers carousel and the ANOMALY footer
+
+By the owner's brief, Past speakers is one native horizontal scroller with CSS snap: three cards and a 12% peek, buttons, arrow keys and mouse drag, no pin and no autoplay. Lenis keeps the vertical wheel; `data-lenis-prevent-horizontal` and the shift+wheel opt-out in `scroll.ts` leave sideways gestures native. Lenis also stops `scrollend` at the window, so the carousel listens for it there.
+An edition appears once all its speakers have photos, which adds Kaleidoscope (2024) beside Genesis. Its day is unconfirmed, so the date line shows the year. Tunables: `src/data/pastSpeakers.ts`.
+The entrance now plays once instead of scrubbing. The countdown still lands on the section's top rule, the only scrubbed part left.
+The shared footer ends the page on the hero's word. It is DOM text with the hero's grain and scanlines in CSS, because only the home page has the WebGL lettering; the crumbling edges are not reproduced. The small print uses `mix-blend-mode: difference`, so nothing covers the letters. Tunables: `src/data/footer.ts`.
+This supersedes both earlier footer sections: the Kochi clock, phone numbers, venue, Facebook and X links, the lattice and its dust (`FooterRise`, `DustDirector.scrollFooter`, the `uRestore`/`uRise` branches of `dust.vert`) are gone. The hero shader is untouched and its golden frames pass.
+Evidence: `docs/critiques/past-speakers-footer/{before,after}`, `scripts/past-speakers.spec.ts` (8/8 at 1440, production build).

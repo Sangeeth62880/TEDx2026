@@ -27,10 +27,10 @@ export function PersistentStage({ className }: { className: string }) {
     setMounted(process.env.NODE_ENV !== "development" || new URLSearchParams(location.search).get("debug") !== "hero");
   }, []);
   if (process.env.NODE_ENV === "development" && !mounted) return null;
-  return <HomeStage className={className} active={path === "/"} merch={path === "/merch"} tickets={path === "/tickets"} />;
+  return <HomeStage className={className} active={path === "/"} tickets={path === "/tickets"} />;
 }
 
-function HomeStage({ className, active, merch, tickets }: { className: string; active: boolean; merch: boolean; tickets: boolean }) {
+function HomeStage({ className, active, tickets }: { className: string; active: boolean; tickets: boolean }) {
   const [documentIntro, setDocumentIntro] = useState(() => active &&
     (typeof document === "undefined" ||
       (performance.getEntriesByName("calibration:document").length > 0 &&
@@ -48,10 +48,10 @@ function HomeStage({ className, active, merch, tickets }: { className: string; a
       html.dataset.loading = "1";
     }
   }, [active, documentIntro]);
-  return <HeroCanvas className={className} active={active} merch={merch} tickets={tickets} intro={documentIntro} />;
+  return <HeroCanvas className={className} active={active} tickets={tickets} intro={documentIntro} />;
 }
 
-export function HeroCanvas({ debug = false, className, active = true, merch = false, tickets = false, intro = false }: { debug?: boolean; className: string; active?: boolean; merch?: boolean; tickets?: boolean; intro?: boolean }) {
+export function HeroCanvas({ debug = false, className, active = true, tickets = false, intro = false }: { debug?: boolean; className: string; active?: boolean; tickets?: boolean; intro?: boolean }) {
   const [ready, setReady] = useState<Experience | null>(null);
   const [failed,setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -75,11 +75,6 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
       instance.dissolve = dissolve.current.value;
       instance.onUnavailable = () => { if (!disposed) setFailed(true); };
       instance.baseline = !debug;
-      if (!debug) instance.footer = {
-        precedingSection: document.getElementById("past-speakers") ?? document.getElementById("speakers")!,
-        section: document.getElementById("footer")!,
-        lattice: document.getElementById("footer-lattice")!,
-      };
       experience.current = instance;
       await instance.start(intro, !debug);
       if (!disposed) setReady(instance);
@@ -142,19 +137,6 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
   }, [tickets]);
 
   useEffect(() => {
-    if (!merch || reduced) return;
-    const element = canvas.current!;
-    const field = document.getElementById("footer-lattice");
-    if (!field) return;
-    let disposed = false;
-    let stop: (() => void) | undefined;
-    void import("@/gl/FooterRise").then(({ connectFooterRise }) => {
-      if (!disposed) stop = connectFooterRise(element, field);
-    }).catch(() => {});
-    return () => { disposed = true; stop?.(); };
-  }, [merch, reduced]);
-
-  useEffect(() => {
     if (debug || !active) return;
     const state = dissolve.current;
     const hero = document.getElementById("hero")!;
@@ -187,7 +169,7 @@ export function HeroCanvas({ debug = false, className, active = true, merch = fa
   }, [debug, reduced, active]);
 
   return <>
-    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && !tickets && (!merch || reduced)} data-ticket-field={tickets || undefined} data-merch-dust={merch ? "" : undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
+    <canvas data-hero-canvas ref={canvas} className={className} hidden={!active && !tickets} data-ticket-field={tickets || undefined} aria-hidden="true" aria-label={siteCopy.heroArtwork} />
     {active && intro && <Loader experience={ready} failed={failed} />}
   </>;
 }

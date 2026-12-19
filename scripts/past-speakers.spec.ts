@@ -129,7 +129,7 @@ test("dragging snaps to a card and never clicks a link", async ({ page }) => {
 });
 
 test("switching edition swaps the cards and returns to the start", async ({ page }) => {
-  expect(pastEditions.length).toBeGreaterThan(1);
+  test.skip(pastEditions.length < 2, "One edition shows a plain tag.");
   await open(page);
   await page.getByRole("button", { name: config.copy.next, exact: true }).click();
   await rests(page, 1);
@@ -149,7 +149,7 @@ test("every bio fits its clamp", async ({ page }) => {
   for (const width of [1024, 1152, 1280, 1440, 1728, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     for (const edition of pastEditions) {
-      await page.getByRole("group", { name: config.copy.editions }).getByRole("button", { name: edition.name }).click();
+      if (pastEditions.length > 1) await page.getByRole("group", { name: config.copy.editions }).getByRole("button", { name: edition.name }).click();
       await expect(page.locator("[data-archive-card] h3").first()).toHaveText(edition.speakers[0].name);
       cut.push(...await page.locator("[data-archive-bio]").evaluateAll((nodes, at) => nodes
         .filter(node => node.scrollHeight > node.clientHeight + 1)

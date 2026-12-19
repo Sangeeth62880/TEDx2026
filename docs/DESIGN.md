@@ -392,7 +392,7 @@ The label is numbered like the other sections: "04 - UNTIL ANOMALY". Past Speake
 ## Past speakers carousel and the ANOMALY footer
 
 By the owner's brief, Past speakers is one native horizontal scroller with CSS snap: three cards and a 12% peek, buttons, arrow keys and mouse drag, no pin and no autoplay. Lenis keeps the vertical wheel; `data-lenis-prevent-horizontal` and the shift+wheel opt-out in `scroll.ts` leave sideways gestures native. Lenis also stops `scrollend` at the window, so the carousel listens for it there.
-An edition appears once all its speakers have photos, which adds Kaleidoscope (2024) beside Genesis. Its day is unconfirmed, so the date line shows the year. Tunables: `src/data/pastSpeakers.ts`.
+Only Genesis shows: the owner removed Kaleidoscope after seeing it. `shownYears` lists the editions, and the tag becomes a switcher with two or more. Tunables: `src/data/pastSpeakers.ts`.
 The entrance now plays once instead of scrubbing. The countdown still lands on the section's top rule, the only scrubbed part left.
 The shared footer ends the page on the hero's word. It is DOM text with the hero's grain and scanlines in CSS, because only the home page has the WebGL lettering; the crumbling edges are not reproduced. The small print uses `mix-blend-mode: difference`, so nothing covers the letters. Tunables: `src/data/footer.ts`.
 This supersedes both earlier footer sections: the Kochi clock, phone numbers, venue, Facebook and X links, the lattice and its dust (`FooterRise`, `DustDirector.scrollFooter`, the `uRestore`/`uRise` branches of `dust.vert`) are gone. The hero shader is untouched and its golden frames pass.

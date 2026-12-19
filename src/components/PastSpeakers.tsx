@@ -24,13 +24,13 @@ const lastDelay = perView.desktop.full;
 
 type Transport = { go: (direction: 1 | -1) => void; lead: (card: number) => void };
 
-function Card({ speaker, index, zoom }: { speaker: Speaker; index: number; zoom?: number }) {
+function Card({ speaker, index }: { speaker: Speaker; index: number }) {
   const id = `past-speaker-${index}`;
   return <li className={styles.item} style={{ "--order": Math.min(index, lastDelay) } as CSSProperties}>
     <article className={styles.card} tabIndex={0} aria-labelledby={id} data-archive-card>
       <div className={styles.frame}>
         <span className={styles.plus} aria-hidden="true" />
-        <div className={styles.reveal} style={{ "--zoom": zoom, "--focus": config.framing.focus[speaker.name] } as CSSProperties}>
+        <div className={styles.reveal}>
           <DustImage photo={speaker.photo} className={styles.photo} transition="static"
             imageProps={{ alt: "", sizes: "(max-width: 47.99rem) 80vw, (max-width: 63.99rem) 45vw, 28vw" }} />
         </div>
@@ -232,7 +232,7 @@ export function PastSpeakers() {
       <div ref={scroller} className={styles.scroller} role="region" aria-label={siteCopy.pastSpeakers} tabIndex={0} onKeyDown={keys}
         data-lenis-prevent-horizontal data-leaving={active !== shown || undefined} data-archive-scroller>
         <ul key={edition.id} className={styles.track} role="list" data-fresh={fresh || undefined}>
-          {edition.speakers.map((speaker, i) => <Card key={speaker.name} speaker={speaker} index={i} zoom={config.framing.zoom[edition.id]} />)}
+          {edition.speakers.map((speaker, i) => <Card key={speaker.name} speaker={speaker} index={i} />)}
         </ul>
       </div>
       <div className={styles.controls}>

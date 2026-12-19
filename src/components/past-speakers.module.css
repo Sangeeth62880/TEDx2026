@@ -52,7 +52,7 @@
 .reveal, .reveal > .photo { position: absolute; inset: 0; }
 /* On the wrapper, so the loading preview is grey too. */
 .photo { filter: grayscale(1); transition: filter var(--hover-ms) linear; }
-.photo img { display: block; width: 100%; height: 100%; object-position: var(--focus, 50% 15%); scale: var(--zoom, 1); }
+.photo img { display: block; width: 100%; height: 100%; object-position: 50% 15%; }
 /* The "+" of the baseline grid and its "×", as on the Team tiles. */
 .plus, .cross {
   position: absolute; width: 9px; height: 9px;

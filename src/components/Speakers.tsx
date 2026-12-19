@@ -1,29 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import gsap from "gsap";
 import { tba } from "@/content/content";
 import { speakers as lineup, speakersSection as config, subjectImage, type SpeakerEntry } from "@/data/speakers";
-import { SpeakerPanel } from "./SpeakerPanel";
 import { PortraitStage } from "./speakers/PortraitStage";
+import { createProfileSwap } from "./speakers/profileSwap";
 import { createPassage, PINNED_MEDIA, type Passage, type PassageMode } from "./speakers/passage";
 import styles from "./speakers.module.css";
 
 /** A pending value never reaches the page: unrevealed names get the announcement copy, other gaps stay empty. */
 const known = (value?: string) => tba(value) === "TBA" ? "" : value!;
 const speakers: SpeakerEntry[] = lineup.map((speaker, index) => speaker.revealed
-  ? { ...speaker, name: tba(speaker.name), role: known(speaker.role), talkTitle: known(speaker.talkTitle), bio: known(speaker.bio) }
+  ? { ...speaker, name: tba(speaker.name), role: known(speaker.role), organisation: known(speaker.organisation), talkTitle: known(speaker.talkTitle), bio: known(speaker.bio) }
   // Nothing about an unannounced speaker may reach the page, so their own photo and links are dropped too.
-  : { id: `subject-${index + 1}`, name: config.copy.unrevealed, role: "", image: subjectImage, imageAlt: config.copy.unrevealed, revealed: false });
+  : { id: `subject-${index + 1}`, name: config.copy.unrevealed, role: config.copy.announcing, image: subjectImage, imageAlt: config.copy.unrevealed, revealed: false });
 const count = speakers.length;
-/** The index numbers whoever is not announced yet; the caption says so. */
-const indexName = (entry: SpeakerEntry, index: number) => entry.revealed ? entry.name : `${config.copy.slot} ${String(index + 1).padStart(2, "0")}`;
-const scrollKeys = new Set([" ", "PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End"]);
+const two = (value: number) => String(value).padStart(2, "0");
+const steps: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 function Portrait({ speaker }: { speaker: SpeakerEntry }) {
   const single = /\.\w+$/.test(speaker.image);
   const set = (format: string) => config.imageWidths.map(width => `${speaker.image}-${width}.${format} ${width}w`).join(", ");
-  const sizes = "(max-width: 47.99rem) 92vw, 36vw";
+  const sizes = "(max-width: 47.99rem) 92vw, 46vw";
   return <picture>
     {!single && <><source type="image/avif" srcSet={set("avif")} sizes={sizes} /><source type="image/webp" srcSet={set("webp")} sizes={sizes} /></>}
     <img src={single ? speaker.image : `${speaker.image}-${config.imageWidths[0]}.webp`} alt={speaker.imageAlt || speaker.name}
@@ -31,48 +30,58 @@ function Portrait({ speaker }: { speaker: SpeakerEntry }) {
   </picture>;
 }
 
+/** Every child of a `data-line` mask is one line of the profile change. */
+function Profile({ speaker, index, active }: { speaker: SpeakerEntry; index: number; active: boolean }) {
+  const { copy } = config;
+  const links = (["linkedin", "instagram", "website"] as const).filter(key => speaker.links?.[key]);
+  const role = [speaker.role, speaker.organisation].filter(Boolean).join(" · ");
+  return <article className={styles.profile} data-profile data-active={active || undefined} inert={!active}>
+    <div data-line><p className={`label ${styles.number}`}>{two(index + 1)} / {two(count)}</p></div>
+    <div data-line className={styles.nameLine}><h3 className={`display ${styles.name}`} data-name>{speaker.name}</h3></div>
+    {role && <div data-line><p className={`label ${styles.role}`}>{role}</p></div>}
+    <div data-line className={styles.ruleLine} aria-hidden="true"><i data-rule className={styles.rule} /></div>
+    {speaker.talkTitle && <div data-line><p className={`display ${styles.talk}`}>{speaker.talkTitle}</p></div>}
+    {speaker.bio && <div data-line><p className={styles.bio}>{speaker.bio}</p></div>}
+    {!speaker.revealed && <div data-line><p className={styles.bio}>
+      <a className={styles.follow} href={config.instagram} target="_blank" rel="noopener noreferrer" data-cursor="link">{copy.follow.before}<span>{copy.follow.handle}</span>{copy.follow.after}</a>
+    </p></div>}
+    {links.length > 0 && <div data-line><ul className={`label ${styles.links}`} role="list">{links.map(key =>
+      <li key={key}><a href={speaker.links![key]} target="_blank" rel="noopener noreferrer" data-cursor="link">{copy.links[key]} <span aria-hidden="true">↗</span></a></li>)}</ul></div>}
+  </article>;
+}
+
 export function Speakers() {
   const holder = useRef<HTMLElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const names = useRef<HTMLUListElement>(null);
-  const mark = useRef<HTMLSpanElement>(null);
+  const numbers = useRef<HTMLUListElement>(null);
+  const profiles = useRef<HTMLDivElement>(null);
   const passage = useRef<Passage | null>(null);
   const mode = useRef<PassageMode>("flow");
-  const opener = useRef<HTMLButtonElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const stopGuard = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const speaker = speakers[active];
 
-  // One size for the whole list: the largest at which the longest name still fits its column.
+  /** A name that would need a third line gets smaller, on its own. */
   const fit = useCallback(() => {
-    const list = names.current!, items = [...list.querySelectorAll<HTMLElement>("[data-speaker-item]")];
-    list.style.removeProperty("--fit");
-    if (mode.current !== "pinned" && matchMedia("(max-width: 47.99rem)").matches) return;
-    const room = list.clientWidth - parseFloat(getComputedStyle(items[0]).paddingInlineStart);
-    const widest = Math.max(...items.map(item => item.querySelector("button")!.offsetWidth));
-    if (widest > room) list.style.setProperty("--fit", String(room / (widest + 1)));
-  }, []);
-  const arrange = useCallback((index: number) => {
-    const items = [...names.current!.querySelectorAll<HTMLElement>("[data-speaker-item]")];
-    mark.current!.style.setProperty("--mark", items[index].offsetTop + "px");
-    if (mode.current !== "pinned") {
-      const list = names.current!, item = items[index];
-      list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2, behavior: mode.current === "flow" ? "smooth" : "instant" });
+    for (const name of profiles.current!.querySelectorAll<HTMLElement>("[data-name]")) {
+      name.style.removeProperty("--fit");
+      for (let scale = 1; scale > .4; scale -= .04) {
+        if (scale < 1) name.style.setProperty("--fit", scale.toFixed(2));
+        const style = getComputedStyle(name);
+        const height = name.clientHeight - parseFloat(style.paddingBlockStart) - parseFloat(style.paddingBlockEnd);
+        if (Math.round(height / parseFloat(style.lineHeight)) <= config.profile.maxNameLines && name.scrollWidth <= name.clientWidth) break;
+      }
     }
   }, []);
   const current = useRef(0);
-  useLayoutEffect(() => { current.current = active; arrange(active); }, [active, arrange]);
-
-  const close = useCallback((restore = true) => {
-    setOpen(false);
-    passage.current?.hold(false);
-    if (restore) opener.current?.focus({ preventScroll: true });
-  }, []);
+  useEffect(() => {
+    current.current = active;
+    // Where the index row scrolls sideways, it follows the active number.
+    const list = numbers.current!, item = list.children[active] as HTMLElement;
+    if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2, behavior: mode.current === "flow" ? "smooth" : "instant" });
+  }, [active]);
 
   useEffect(() => {
     const media = gsap.matchMedia();
@@ -82,12 +91,16 @@ export function Speakers() {
       const stage = new PortraitStage(canvas.current!, mode.current === "reduced");
       stage.set(current.current);
       const images = [...frame.current!.querySelectorAll("img")];
+      const swap = createProfileSwap([...profiles.current!.querySelectorAll<HTMLElement>("[data-profile]")], current.current);
       const control = passage.current = createPassage({
         mode: mode.current, count, stage,
         holder: holder.current!, view: view.current!, frame: frame.current!,
         cell: matchMedia("(max-width: 47.99rem)").matches ? config.portrait.mobileCellPx : config.portrait.cellPx,
-        onActive: index => { setActive(index); setMessage([indexName(speakers[index], index), speakers[index].revealed ? speakers[index].role : config.copy.unrevealed].filter(Boolean).join(", ")); },
-        onEscape: () => close(),
+        onActive: (index, animate) => {
+          swap.show(index, animate && mode.current !== "reduced");
+          setActive(index);
+          setMessage([speakers[index].name, speakers[index].role].filter(Boolean).join(", "));
+        },
       });
       const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
@@ -104,129 +117,76 @@ export function Speakers() {
       const resize = new ResizeObserver(() => {
         if (first) { first = false; return; }
         clearTimeout(settle);
-        settle = setTimeout(() => { fit(); arrange(current.current); control.measure(); }, config.resizeDebounceMs);
+        settle = setTimeout(() => { fit(); control.measure(); }, config.resizeDebounceMs);
       });
       resize.observe(frame.current!);
-      resize.observe(names.current!);
+      resize.observe(numbers.current!);
       fit();
-      arrange(current.current);
-      void document.fonts.ready.then(() => { if (!disposed) { fit(); arrange(current.current); control.measure(); } });
+      void document.fonts.ready.then(() => { if (!disposed) { fit(); control.measure(); } });
       return () => {
         disposed = true;
         clearTimeout(settle);
         near.disconnect();
         resize.disconnect();
         control.destroy();
+        swap.destroy();
         stage.destroy();
         passage.current = null;
       };
     });
-    return () => { stopGuard.current?.(); media.revert(); };
-  }, [arrange, close, fit]);
-
-  /** The first scroll gesture over an open panel closes it, and the rest of that gesture goes nowhere. */
-  function guard() {
-    stopGuard.current?.();
-    if (mode.current !== "pinned") return;
-    let closing = false, idle: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => {
-      clearTimeout(idle);
-      window.removeEventListener("wheel", wheel, true);
-      window.removeEventListener("touchmove", wheel, true);
-      window.removeEventListener("keydown", key, true);
-      stopGuard.current = null;
-    };
-    const dismiss = () => { if (!closing) { closing = true; close(); } };
-    function wheel(event: Event) {
-      const panel = !closing && event.target instanceof Element ? event.target.closest("[data-speaker-panel]") : null;
-      if (panel && panel.scrollHeight > panel.clientHeight + 1) return;
-      if (event.cancelable) event.preventDefault();
-      event.stopImmediatePropagation();
-      dismiss();
-      clearTimeout(idle);
-      idle = setTimeout(stop, 180);
-    }
-    function key(event: globalThis.KeyboardEvent) {
-      if (!scrollKeys.has(event.key) || (event.key === " " && event.target instanceof Element && event.target.closest("a, button"))) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      dismiss();
-      stop();
-    }
-    window.addEventListener("wheel", wheel, { capture: true, passive: false });
-    window.addEventListener("touchmove", wheel, { capture: true, passive: false });
-    window.addEventListener("keydown", key, true);
-    stopGuard.current = stop;
-  }
-
-  function openProfile() {
-    if (!speaker.revealed) return;
-    setOpen(true);
-    passage.current?.hold(true);
-    guard();
-  }
-  function closeProfile() {
-    stopGuard.current?.();
-    close();
-  }
+    return () => media.revert();
+  }, [fit]);
 
   function keys(event: KeyboardEvent) {
-    if (open || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
-    const next = (passage.current?.target ?? active) + (event.key === "ArrowDown" ? 1 : -1);
+    const step = steps[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const next = (passage.current?.target ?? active) + step;
     // Past either end the key scrolls the page as usual.
     if (next < 0 || next >= count) return;
     event.preventDefault();
     event.stopPropagation();
     passage.current?.goTo(next);
-    if (document.activeElement?.closest("[data-speaker-item]"))
-      names.current!.querySelectorAll<HTMLElement>("[data-speaker-item] > button")[next].focus({ preventScroll: true });
+    if (numbers.current!.contains(document.activeElement))
+      numbers.current!.querySelectorAll("button")[next].focus({ preventScroll: true });
   }
 
   function swiped(event: TouchEvent) {
     const start = swipe.current, touch = event.changedTouches[0];
     swipe.current = null;
-    if (!start || mode.current === "pinned" || open) return;
+    if (!start || mode.current === "pinned") return;
     const x = touch.clientX - start.x, y = touch.clientY - start.y;
     if (Math.abs(x) < config.mobile.swipePx || Math.abs(x) < Math.abs(y) * 1.4) return;
-    passage.current?.goTo((passage.current.target) + (x < 0 ? 1 : -1));
+    passage.current?.goTo(passage.current.target + (x < 0 ? 1 : -1));
   }
 
   return <section id="speakers" ref={holder} tabIndex={-1} className={styles.holder} aria-labelledby="speakers-heading"
     data-hud-index="04" data-hud-name={config.copy.heading.toUpperCase()} onKeyDown={keys}
-    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--name-ms": `${config.change.nameMs}ms`, "--mark-ms": `${config.enter.markMs}ms` } as CSSProperties}>
+    style={{ "--speakers-run": config.pin.perSpeakerVh * count, "--slide-ms": `${config.markSlideMs}ms`, "--mark-ms": `${config.enter.markMs}ms` } as CSSProperties}>
     <div ref={view} className={styles.view}>
-      <h2 id="speakers-heading" className={`display ${styles.heading}`} data-enter>{config.copy.heading}</h2>
-      <div className={styles.body}>
-        <i className={styles.hair} data-enter aria-hidden="true" />
-        <div className={styles.index}>
-          <ul ref={names} role="list" aria-label={config.copy.heading}>
-            {speakers.map((entry, index) => <li key={entry.id} data-speaker-item data-active={index === active || undefined}>
-              <button type="button" className="display" aria-current={index === active || undefined} data-cursor="link"
-                onFocus={event => { if (event.currentTarget.matches(":focus-visible") && passage.current?.target !== index) passage.current?.goTo(index); }}
-                onClick={() => { if (open) closeProfile(); passage.current?.goTo(index); }}>{indexName(entry, index)}</button>
-            </li>)}
-            <li className={styles.markSlot} aria-hidden="true" role="presentation"><span ref={mark} className={styles.mark} /></li>
-          </ul>
+      <header className={styles.header} data-enter>
+        <h2 id="speakers-heading" className={`display ${styles.heading}`}>{config.copy.heading}</h2>
+        <ul ref={numbers} role="list" aria-label={config.copy.heading} className={styles.index} style={{ "--active": active } as CSSProperties}>
+          {speakers.map((entry, index) => <li key={entry.id} data-speaker-item>
+            <button type="button" aria-label={`${config.copy.slot} ${index + 1}: ${entry.name}`} aria-current={index === active || undefined} data-cursor="link"
+              onFocus={event => { if (event.currentTarget.matches(":focus-visible")) passage.current?.reveal(); }}
+              onClick={() => passage.current?.goTo(index)}>{two(index + 1)}</button>
+            {entry.revealed && <span className={styles.tip} aria-hidden="true">{entry.name}</span>}
+          </li>)}
+          <li className={styles.markSlot} aria-hidden="true" role="presentation"><span className={styles.mark} /><span className={styles.segment} /></li>
+        </ul>
+      </header>
+      <div className={styles.spotlight}>
+        <div ref={frame} className={styles.frame} onTouchStart={event => { swipe.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={swiped}>
+          {speakers.map((entry, index) => <figure key={entry.id} aria-hidden={index !== active}>
+            <Portrait speaker={entry} />
+            <figcaption><strong>{entry.name}</strong>{entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}{entry.bio && <span>{entry.bio}</span>}</figcaption>
+          </figure>)}
+          <canvas ref={canvas} aria-hidden="true" />
+          <span className={styles.corners} aria-hidden="true"><i /><i /><i /><i /></span>
         </div>
-        <div className={styles.side}>
-          <div className={styles.portrait}>
-            <div ref={frame} className={styles.frame} onTouchStart={event => { swipe.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={swiped}>
-              {speakers.map((entry, index) => <figure key={entry.id} aria-hidden={index !== active}>
-                <Portrait speaker={entry} />
-                <figcaption><strong>{entry.name}</strong>{entry.role && <span>{entry.role}</span>}{entry.talkTitle && <span>{entry.talkTitle}</span>}{entry.bio && <span>{entry.bio}</span>}</figcaption>
-              </figure>)}
-              <canvas ref={canvas} aria-hidden="true" />
-              <span className={styles.corners} aria-hidden="true"><i /><i /><i /><i /></span>
-              {speaker.revealed && <button type="button" className={styles.hit} tabIndex={-1} aria-hidden="true" data-cursor="link" onClick={openProfile} />}
-            </div>
-            <div className={styles.caption} data-enter>
-              <p><span>{speaker.name}</span>{speaker.role && <span className={styles.captionRole}>{speaker.role}</span>}</p>
-              <button ref={opener} type="button" data-cursor="link" aria-haspopup="dialog" hidden={!speaker.revealed} onClick={openProfile}>{config.copy.viewProfile}</button>
-            </div>
-          </div>
-          <SpeakerPanel speaker={speaker} open={open} close={closeProfile} />
+        <div ref={profiles} className={styles.profiles}>
+          {speakers.map((entry, index) => <Profile key={entry.id} speaker={entry} index={index} active={index === active} />)}
         </div>
-        <i className={styles.hair} data-enter aria-hidden="true" />
       </div>
     </div>
     <p className={styles.sr} aria-live="polite">{message}</p>

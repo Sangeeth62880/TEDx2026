@@ -8,8 +8,6 @@ import type { PortraitStage } from "./PortraitStage";
 
 const { exit, enter, outro, pin, snap } = config;
 const ease = gsap.parseEase("power2.out");
-/** The index rests its inactive names at this opacity (speakers.module.css). */
-const inactiveName = .3;
 
 export const PINNED_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
 export type PassageMode = "pinned" | "flow" | "reduced";
@@ -25,10 +23,8 @@ type Parts = {
   frame: HTMLElement;
   stage: PortraitStage;
   cell: number;
-  /** The name index follows the portrait at the midpoint of a change. */
-  onActive: (index: number) => void;
-  /** Scrolling moved while a panel held the section. */
-  onEscape: () => void;
+  /** The profile and the index change together with the portrait. */
+  onActive: (index: number, animate: boolean) => void;
 };
 
 /**
@@ -41,14 +37,14 @@ export function createPassage(parts: Parts) {
   const journey = document.getElementById("journey");
   const outgoing = journey ? ["h2", "[data-journey-window]", "[data-journey-transport]"].map(part => journey.querySelector<HTMLElement>(part)) : [];
   const heads = [...view.querySelectorAll<HTMLElement>("[data-enter]")];
-  const names = [...view.querySelectorAll<HTMLElement>("[data-speaker-item]")];
+  const lines = [...view.querySelectorAll<HTMLElement>("[data-profile]")]
+    .flatMap(profile => [...profile.querySelectorAll<HTMLElement>("[data-line]")].map((node, i) => ({ node, delay: enter.lineDelay + i * enter.lineStagger })));
   /** Document px: the section, the stretch over which the speakers change, and where the hold lets go. */
   const g = { vh: innerHeight, top: 0, bottom: 0, start: 0, end: 0, release: 0 };
   let lastY = NaN;
   let target = stage.current;
-  let shownName = target;
+  let announced = target;
   let forced: number | undefined;
-  let held = false, heldAt = 0;
   let disposed = false;
   let anchor: number | undefined, anchorTimer: ReturnType<typeof setTimeout> | undefined;
   let bandLock: (() => void) | undefined;
@@ -79,39 +75,38 @@ export function createPassage(parts: Parts) {
     clearTimeout(anchorTimer);
     measure();
     if (anchor === undefined) return;
-    heldAt = g.start + anchor * (g.end - g.start);
+    const y = g.start + anchor * (g.end - g.start);
     anchor = undefined;
-    glideTo(heldAt, 0);
+    glideTo(y, 0);
   }
 
   // --- speaker changes -------------------------------------------------------------------------------------------
 
   function show(index: number, animate: boolean) {
     target = index;
-    if (!animate && (stage.changing || stage.current !== index || shownName !== index)) {
+    if (!animate && (stage.changing || stage.current !== index || announced !== index)) {
       changeLock?.();
       changeLock = undefined;
       stage.set(index);
-      rename(index);
+      announce(index, false);
     }
   }
-  function rename(index: number) {
-    if (shownName === index) return;
-    shownName = index;
-    parts.onActive(index);
+  function announce(index: number, animate: boolean) {
+    if (announced === index) return;
+    announced = index;
+    parts.onActive(index, animate);
   }
   /** Runs one change at a time and always ends on the latest target, however fast the scroll went. */
   function advance(now: number) {
     if (!stage.changing && target !== stage.current) {
       changeLock = claimAnomaly(motionPriority.interaction, () => {
         changeLock = undefined;
-        if (!disposed) { stage.rest(); rename(stage.current); }
+        if (!disposed) stage.rest();
       });
       stage.change(target, now);
+      announce(target, true);
     }
-    if (stage.changing) {
-      if (stage.progress(now) >= .5) rename(stage.current);
-    } else if (changeLock) {
+    if (!stage.changing && changeLock) {
       const release = changeLock;
       changeLock = undefined;
       release();
@@ -136,9 +131,8 @@ export function createPassage(parts: Parts) {
       node.style.transform = gone ? `translateY(${(exit.shiftPx * gone).toFixed(2)}px)` : "";
     }
     const progress = through(top, enter.from, enter.to);
-    heads.forEach((node, i) => fade(node, progress, i * enter.stagger, enter.opacity, rise));
-    // A name's own button already carries its resting opacity; its item only makes up the difference. The first name is always the active one here.
-    names.forEach((node, i) => fade(node, progress, i * enter.nameStagger, enter.opacity / (i === 0 ? 1 : inactiveName), rise));
+    for (const node of heads) fade(node, progress, 0, enter.opacity, rise);
+    for (const { node, delay } of lines) fade(node, progress, delay, enter.opacity, rise);
     fade(frame, progress, 0, enter.opacity, rise);
     view.toggleAttribute("data-unmarked", progress < enter.markAt);
   }
@@ -162,7 +156,6 @@ export function createPassage(parts: Parts) {
   function tick() {
     if (document.hidden || disposed) return;
     const y = scrollY;
-    if (held && anchor === undefined && Math.abs(y - heldAt) > 4) { held = false; parts.onEscape(); }
     // One position past either end is enough to settle everything there.
     const at = Math.min(g.bottom + 1, Math.max(g.top - g.vh - 1, y));
     if (at !== lastY && anchor === undefined) {
@@ -173,7 +166,7 @@ export function createPassage(parts: Parts) {
     if (at < g.top - g.vh || at > g.bottom) { rest(); return; }
     const now = performance.now();
     advance(now);
-    const idle = mode !== "reduced" && !stage.changing && !held && at >= g.top && (!pinned || at <= g.end);
+    const idle = mode !== "reduced" && !stage.changing && at >= g.top && (!pinned || at <= g.end);
     if (!idle) releaseBand();
     else bandLock ??= claimAnomaly(motionPriority.hud, () => { bandLock = undefined; });
     stage.draw(now, idle ? bandLock ? "run" : "hold" : "off");
@@ -200,6 +193,10 @@ export function createPassage(parts: Parts) {
       glideTo(positionOf(next), config.jump.duration);
     } else show(next, true);
   }
+  /** Keyboard focus can reach the index while the section is not on screen. */
+  function reveal() {
+    if (pinned && (scrollY < g.start - 2 || scrollY > g.end + 2)) goTo(forced ?? target);
+  }
 
   const trigger = pinned && count > 1 ? ScrollTrigger.create({
     id: "speakers",
@@ -210,7 +207,7 @@ export function createPassage(parts: Parts) {
     snap: {
       // A small free zone around each rest point, so arriving or leaving never flicks to the next speaker.
       snapTo: (value, self) => {
-        if (held || anchor !== undefined || forced !== undefined) return value;
+        if (anchor !== undefined || forced !== undefined) return value;
         const position = value * (count - 1), base = Math.floor(position + 1e-4), part = position - base;
         return Math.min(1, (base + Number(self && self.direction < 0 ? part > .92 : part > .08)) / (count - 1));
       },
@@ -234,9 +231,8 @@ export function createPassage(parts: Parts) {
   return {
     measure,
     goTo,
-    get target() { return target; },
-    /** While the profile panel is open, snapping waits and the index does not move. */
-    hold(value: boolean) { held = value; heldAt = scrollY; },
+    reveal,
+    get target() { return forced ?? target; },
     destroy() {
       disposed = true;
       gsap.ticker.remove(tick);
@@ -249,7 +245,7 @@ export function createPassage(parts: Parts) {
       changeLock?.();
       releaseBand();
       view.removeAttribute("data-unmarked");
-      for (const node of [view, frame, ...heads, ...names, ...outgoing])
+      for (const node of [view, frame, ...heads, ...lines.map(line => line.node), ...outgoing])
         for (const property of ["opacity", "transform"]) node?.style.removeProperty(property);
       stage.rest();
     },

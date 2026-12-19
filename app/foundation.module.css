@@ -224,8 +224,12 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
 @media (prefers-reduced-motion: no-preference) {
   .subject[data-erosion] { overflow: clip; }
   body:not(:has(canvas[data-hero-lettering])) .subject[data-erosion] .title {
-    opacity: clamp(0,calc(1.24 - var(--erosion) * 1.7),1);
+    opacity: clamp(0,calc(1 - var(--erosion) / .36),1);
   }
+  /* The date and the link leave with the word, and stop taking clicks once they are gone. */
+  .subject[data-erosion] :is(.eyebrow, .explore) { opacity: clamp(0,calc(1 - var(--erosion) / .36),1); }
+  .subject[data-erosion="gone"] .explore { pointer-events: none; }
+  .subject[data-erosion] .explore:focus-within { opacity: 1; }
 }
 
 .anchor {

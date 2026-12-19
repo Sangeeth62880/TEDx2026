@@ -584,7 +584,6 @@ export const siteCopy = {
   portraitDisplay: "Speaker portrait treatment",
   menuDust: "Menu dust",
   staticReady: "Static artwork ready",
-  skip: "SKIP",
   theme: "THEME:",
   exploreSpeakers: "Explore speakers",
   navigation: {

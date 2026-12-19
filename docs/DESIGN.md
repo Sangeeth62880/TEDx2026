@@ -483,3 +483,37 @@ By the owner's request About no longer sticks on desktop: the 60vh CSS hold (`ho
 The X still completes while About's top goes from 60% to 20% of the window, and still leaves from Journey top 70%. Between the two it now rests for half a screen of scroll instead of 110vh. The dust targets already handled a section without a hold.
 The space under the banner is 32px instead of 81px at 1440 (`--space-8`, also on phones).
 Evidence: at 1440, 12 of 52 steps of 45px through About used to leave it still; now none do. `docs/critiques/about-banner/after` is refreshed.
+
+## Loader outro: the dust builds the figure, then the figure appears
+By the owner's brief the logo-to-figure flight is slower and has one order: dust leaves the logo and builds the head first and the shoulders last (1.8 s per particle, .6 s stagger), holds .15 s, then cross-fades to the real figure in .6 s. The loader now runs 7.6 s instead of 5.3 s. This supersedes HANDOVER's "one natural motion" overlap and its arrival map.
+The old outro held 60 fps; it looked jerky because 40,000 unpaired particles crossed at random in .78 s while the figure was already showing through. Logo and figure points are now paired row by row, left to right, before the clock starts (`pairPoints`), and the path is a pure function of elapsed time. Timing: `src/gl/formation.ts` and the top of `Loader.tsx`.
+The Skip button is gone, by the owner's decision; this supersedes HANDOVER's "loader skippable". Reduced motion holds the logo .8 s and cross-fades in .4 s.
+The only hero shader change is an additive `uFade` (default 1) for the cross-fade; the golden frames differ by 0 pixels.
+Evidence: `docs/critiques/loader-formation/`, `scripts/loader.spec.ts`, `scripts/shader.spec.ts`.
+
+## Hero exit: ANOMALY leaves before the figure does
+The doubled word was one lettering layer cut into three bands that slid left at different speeds, plus dust that started on the letters' edges and drew a second outline. Both are gone: the word dissolves in place with its own grain and is gone by 37% of the hero's scroll-out, with the date and Explore speakers.
+The figure starts to erode at 32% (`heroExit` in `src/lib/anomalyX.ts`), so the word never shows through a half-erased body. The dust for the About X leaves from the shoulders; the cells still fill from right to left in the same window.
+
+### Loader outro: haze instead of rows, and no pause
+The owner disliked the row-by-row flight and saw a pause before the shader. The logo now crumbles in soft patches, spreads into a drifting haze and condenses onto the figure, head first. Pairs are loosened (`loosen` in `pairPoints`) so the dust mingles instead of moving as a sheet.
+The .15 s hold is gone, so the real figure no longer waits for the last grain. It fades in from the head down behind the landing dust (`uSweep`, additive in `composite.frag`), while the shoulders are still settling. The header and ANOMALY arrive on the last .1 s of that fade. The loader runs 7.35 s.
+Golden frames still differ by 0 pixels. Timing: `src/gl/formation.ts`.
+
+### Loader outro: one stream to the right, formed from the top down
+By the owner's request the haze no longer spreads both ways. The dust leaves the logo heading right and arrives still heading right (`c1` and `c2` in `dust.vert`), then settles into the figure.
+It forms clearly from the crown to the shoulders: landing takes 1.2 s from top to bottom instead of .6 s, dust for the head leaves first, and the real figure fades in behind it in the same order. The loader runs 7.45 s.
+
+### Loader outro: back to one short, straight move
+The owner wanted the original single motion, not a curved flight: the stream read as an S shape before going right. The curve, drift and haze are gone. Every grain now flies straight from its place in the logo to its place in the figure (`dust.vert`), as in the 12 December version.
+The move takes 1.3 s. The head lands at .85 s and the shoulders .45 s later, and the real figure fades in behind them in the same order. Paired points and the pause-free fade stay. The loader runs 5.75 s, down from 7.45 s. Timing: `src/gl/formation.ts`.
+
+### Loader outro: a line builds the figure from the crown down
+The owner wanted the entrance to mirror the hero's exit into About, not the whole figure at once. A line now sweeps down the plane at a steady speed in 1.15 s. Grains wait in the logo until the line reaches their place, then fly straight there in .5 s. The real figure fades in row by row as they land, so nothing shows below the line.
+The line starts at the crown (`crown`, measured as 3.6% of the plane at 1440 and 390). The loader runs 6.16 s. Timing: `src/gl/formation.ts`.
+`loader-r2.spec.ts` now compares the hair, neck and shoulders with the still reference, with the same limits. The face's streaks run live for longer before the hand-off, so they no longer match a still.
+The logo empties from top to bottom too. It first seemed to vanish from right to left, because dust from its left end flies furthest and cleared last. That end now leaves up to .22 s earlier (`lead`) and lands with the rest of its row, and the pairing is tighter (`loosen` .12), so the wipe has a clear edge. The loader runs 6.28 s.
+
+### Loader outro: the logo leaves from right to left
+By the owner's decision the logo empties from right to left, the end nearest the figure first. This replaces the top-to-bottom wipe above. `pairPoints` now gives the logo's right end to the crown and its left end to the shoulders, so the figure still builds from the head down.
+The wipe (`wipe`, .95 s) and the build (`sweep`, 1.1 s) each move at a steady speed, so the bold TEDx does not hold the wipe up. `lead` is gone. The loader runs 6.11 s.

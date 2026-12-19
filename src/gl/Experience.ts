@@ -7,7 +7,7 @@ import { nextFrame } from "@/lib/scroll";
 import { getQuality, renderStats } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
-import { anomalyX } from "@/lib/anomalyX";
+import { anomalyX, figureErosion, wordErosion } from "@/lib/anomalyX";
 import { DustDirector } from "./DustDirector";
 import { heroHead, HeroMaterials } from "./HeroMaterials";
 import { AttentionField } from "./AttentionField";
@@ -84,7 +84,6 @@ export class Experience {
   private field?: AttentionField;
   private fieldBootAt = -Infinity;
   private readonly heroFrame?: HTMLElement;
-  private letterEdges?: Float32Array;
   entry = 1;
   private textures?: [HTMLImageElement, HTMLImageElement];
   private cancelFrame?: () => void;
@@ -103,6 +102,7 @@ export class Experience {
   private disposed = false;
   private revealAmount = 1;
   private dissolveAmount = 0;
+  private warmed = false;
   private nextFigureGlitch = Infinity;
   private figureGlitchCursor = 0;
   private figureGlitch?: { start: number; burst: number; release: () => void };
@@ -291,7 +291,7 @@ export class Experience {
       this.dust = undefined;
     } else if (this.logo && this.textures && !this.dust) {
       this.dust = new DustDirector(this.gl, this.requestFrame, this.logo, ...this.textures, this.plane, this.box);
-      if (this.letterEdges && this.heading) this.dust.seedHeroLetterDust(this.letterEdges, this.box(this.heading));
+      this.dust.word = this.heading;
       if (this.documentIntro && this.revealAmount === 0 && this.shader) {
         const look = this.shader.captureLook(this.measure(), getQuality().heroScale, origin + stillSeconds * 1000, origin);
         this.dust.prepareFigure(look);
@@ -406,24 +406,20 @@ export class Experience {
       this.updateBaseline();
     }
     this.updateFigureGlitch(now);
-    if (!this.introActive && !this.materials?.anomalyActive && !this.field?.pulseActive && !this.figureGlitch && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === this.dissolveAmount && shader.reveal === this.revealAmount) {
+    if (!this.introActive && !this.materials?.anomalyActive && !this.field?.pulseActive && !this.figureGlitch && !this.dust?.opacity && !this.dust?.hasBursts && hasActiveAnomaly() && shader.dissolve === figureErosion(this.dissolveAmount) && shader.fade === this.revealAmount) {
       this.previousFrame = undefined;
       this.requestFrame();
       return;
     }
 
     if (this.materials && this.heading) {
-      const heading = this.box(this.heading);
-      const edges = this.materials.measure(heading);
-      if (edges) {
-        this.letterEdges = edges;
-        this.dust?.seedHeroLetterDust(edges, heading);
-        this.lastY = NaN;
-      }
+      this.materials.measure(this.box(this.heading));
     }
     const viewport = this.measure();
     const offscreen = viewport.y + viewport.height <= 0 || viewport.y >= this.canvas.height;
-    if (offscreen || this.revealAmount <= 0 || this.dissolveAmount >= 1) {
+    // One invisible draw while the logo holds still compiles the figure's pipeline, so its fade-in cannot hitch.
+    const warm = this.introActive && !this.warmed && this.revealAmount <= 0 && Boolean(this.dust);
+    if (offscreen || (this.revealAmount <= 0 && !warm) || this.dissolveAmount >= 1) {
       this.previousFrame = undefined;
       this.materials?.pause();
       this.field?.pause();
@@ -459,9 +455,11 @@ export class Experience {
     } else {
       delete this.canvas.dataset.heroFigureGlitch;
     }
+    this.warmed = true;
     shader.arrivalMap = undefined;
-    shader.reveal = this.revealAmount;
-    shader.dissolve = this.dissolveAmount;
+    shader.reveal = 1;
+    shader.fade = this.revealAmount;
+    shader.dissolve = figureErosion(this.dissolveAmount);
     shader.glitch = this.reduced.matches || this.introActive ? undefined : glitchStep;
     shader.compositeUnderlay = Boolean(this.materials);
     this.drawHeroGround(now);
@@ -514,7 +512,7 @@ export class Experience {
         portrait, viewport, word: materials.wordMask(heading, this.surface),
       });
     }
-    materials.drawWord(now, heading, this.surface, this.entry, this.dissolveAmount, still,
+    materials.drawWord(now, heading, this.surface, this.entry, wordErosion(this.dissolveAmount), still,
       !this.introActive && scrollY === 0, this.dissolveAmount > 0 ? frame : undefined);
   };
 
@@ -547,6 +545,7 @@ export class Experience {
     shader.glitch = undefined;
     shader.resize(viewport.width, viewport.height);
     shader.reveal = reveal;
+    shader.fade = 1;
     shader.dissolve = dissolve;
     this.clear();
     this.replay(time, viewport);

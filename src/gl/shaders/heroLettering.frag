@@ -4,7 +4,7 @@ precision highp int;
 in vec2 vUV;
 uniform sampler2D uGlyphs;
 uniform vec2 uSize, uCap, uShiftGlyph, uShiftInk;
-uniform float uTick, uErode, uEntry, uEm, uScan, uDistance;
+uniform float uTick, uErode, uEntry, uEm, uScan;
 out vec4 fragColor;
 
 float hash(vec2 p) {
@@ -25,10 +25,6 @@ void main() {
   if (uEntry < 1.) {
     float band = floor(clamp(row, 0., .999) * 4.);
     bandOffset = (mod(band, 2.) * 2. - 1.) * (1. - uEntry) * uEm * .36;
-  }
-  if (uErode > 0.) {
-    float slide = uErode * uErode * 1.45;
-    bandOffset -= slide * (row < .37 ? .58 : row < .68 ? .80 : 1.04) * uDistance;
   }
   vec2 sampleAt = pixel - vec2(bandOffset, 0.);
   vec2 mask = maskAt(sampleAt);

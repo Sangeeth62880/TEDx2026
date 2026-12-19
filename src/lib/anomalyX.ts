@@ -40,6 +40,11 @@ export const ANOMALY_X = {
    * enters the viewport as Journey reaches the top, so that window runs 20vh into the pin (exitEndBar −0.2);
    * on mobile it lands on the first year at 30%. The headline lifts out over 70% → 30% either way.
    */
+  /**
+   * Hero exit, as fractions of the hero's scroll-out: ANOMALY dissolves in place and is gone before `word`; the figure
+   * starts to erode (and feed the X) at `figure`, so the two never share the frame's lower half.
+   */
+  heroExit: { word: .4, figure: .32 },
   scroll: { buildStart: .6, buildEnd: .2, exitStart: .7, exitEnd: .3, exitEndBar: -.2, gridFade: .6, headlineStagger: .06 },
   /** Arrival pulse on the timeline playhead (or the first year on mobile). */
   pulse: { scale: 1.15, ms: 220 },
@@ -59,6 +64,10 @@ export const ANOMALY_X = {
     opacity: [.72, 1],
   },
 } as const;
+
+/** The figure's and the word's own erosion (0..1) at a point of the hero's scroll-out. */
+export const figureErosion = (exit: number) => Math.max(0, (exit - ANOMALY_X.heroExit.figure) / (1 - ANOMALY_X.heroExit.figure));
+export const wordErosion = (exit: number) => Math.min(1, exit / ANOMALY_X.heroExit.word);
 
 export type GridTier = keyof typeof ANOMALY_X.grid;
 export const gridTier = (width: number): GridTier =>
@@ -245,9 +254,10 @@ export const anomalyX = {
     const m = this.measured;
     return m ? Math.max(1, m.sectionTop - ANOMALY_X.scroll.buildEnd * m.viewport) : 1;
   },
-  /** Converts a hero dissolve value into build progress, so dust leaves the figure with the shader erosion. */
-  depart(dissolve: number) {
-    const m = this.measured;
+  /** Converts the figure's erosion into build progress, so dust leaves the figure with the shader erosion. */
+  depart(erosion: number) {
+    const m = this.measured, { figure } = ANOMALY_X.heroExit;
+    const dissolve = figure + (1 - figure) * erosion;
     return m ? (m.heroTop + dissolve * m.heroHeight) / this.buildEnd() : dissolve;
   },
 };

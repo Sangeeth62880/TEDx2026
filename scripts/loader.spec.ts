@@ -10,7 +10,8 @@ declare global {
 
 const out = process.env.TEDX_DUST_DIR ?? "test-results/dust-r2";
 const loader = (page: Page) => page.locator(".calibration");
-const skip = (page: Page) => page.getByRole("button", { name: "SKIP", exact: true });
+/** The loader always plays through: it must never offer a way out. */
+const noSkip = (page: Page) => expect(page.locator(".calibration button, .calibration a")).toHaveCount(0);
 
 async function installClock(page: Page) {
   await page.addInitScript(() => {
@@ -96,16 +97,15 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
   const box = (await page.locator(".calibration-logo").boundingBox())!;
   const plane = (await page.locator("#hero-plane").boundingBox())!;
   const frames = new Map<number, Buffer>();
-  for (const ms of [0, 600, 1490, 1500, 2600, 3300, 3500, 3600, 3800, 4400, 4700, 4900, 4983, 5000, 5017, 5050, 5283, 5300, 5317, 5400]) {
+  for (const ms of [0, 600, 1500, 2600, 3300, 3500, 3750, 3800, 4400, 4600, 4800, 5000, 5200, 5400, 5600, 5800, 5893, 5910, 5927, 6093, 6110, 6127, 6250]) {
     await clock(page, ms);
-    if (ms >= 1490 && ms < 5300) {
+    if (ms >= 1500 && ms < 5940) {
       // Under SwiftShader the renderer can still be waiting on the previous GPU frame.
       await page.waitForFunction(ms => Math.abs(window.submittedDustTime * 1000 - ms) < .5, ms);
     }
-    if (ms === 1490) await expect(skip(page)).toBeHidden();
-    if (ms === 1500) await expect(skip(page)).toBeVisible();
+    await noSkip(page);
     if (ms === 3500) await expect(loader(page)).toHaveAttribute("data-slice", "");
-    if (ms === 3600) await expect(loader(page)).not.toHaveAttribute("data-slice", "");
+    if (ms === 3750) await expect(loader(page)).not.toHaveAttribute("data-slice", "");
     frames.set(ms, await page.screenshot({ path: join(dir, `${ms}.png`) }));
   }
   await expect(loader(page)).toHaveCount(0);
@@ -135,7 +135,7 @@ test("deterministic logo, figure and hero hand-off frames", async ({ page }, inf
     for (let i = 0; i < first.length; i++) sum += Math.abs(first[i] - second[i]);
     return sum / first.length / 255;
   }
-  const differences = await Promise.all([[4983, 5000], [5000, 5017], [5283, 5300], [5300, 5317]].map(([a, b]) => diff(a, b)));
+  const differences = await Promise.all([[5893, 5910], [5910, 5927], [6093, 6110], [6110, 6127]].map(([a, b]) => diff(a, b)));
   const heldDifference = await diff(3300, 3800, logoRegion);
   const sliceDifference = await diff(3300, 3500, logoRegion);
   await writeFile(join(dir, "continuity.json"), JSON.stringify({ iou, earlyIoU, heldDifference, sliceDifference, meanAbsoluteDifferences: differences, threshold: .025 }, null, 2));
@@ -159,36 +159,15 @@ test("late critical assets extend black without shortening the master", async ({
     dispatchEvent(new PointerEvent("pointerdown"));
     dispatchEvent(new Event("scroll"));
   });
-  await expect(skip(page)).toBeHidden();
+  await noSkip(page);
   await expect(page.locator("[data-boot-overlay]")).toBeVisible();
   await expect(page.locator("#hero")).toBeHidden();
   releaseDepth();
   await expect(loader(page)).toHaveAttribute("data-still", "false");
-  await clock(page, 7290);
+  await clock(page, 8100);
   await expect(loader(page)).toHaveCount(1);
   await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
-  await clock(page, 7301);
-  await expect(loader(page)).toHaveCount(0);
-  await scrolls(page);
-});
-
-test("Skip settles before unlocking", async ({ page }, info) => {
-  await installClock(page);
-  await page.goto("/?loader=full");
-  await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
-  await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
-  await expect(loader(page)).toHaveAttribute("data-still", "false");
-  await clock(page, 1900);
-  await skip(page).click();
-  await clock(page, 2150);
-  await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
-  await expect(page.locator("html")).toHaveCSS("--entry", "0");
-  await mkdir(join(out, info.project.name), { recursive: true });
-  if (info.project.name !== "1920") await page.screenshot({ path: join(out, info.project.name, "skip-gather.png") });
-  await clock(page, 2550);
-  await expect(page.locator("canvas[data-hero-painted]")).toHaveCount(1);
-  await expect(page.locator("html")).toHaveClass(/lenis-stopped/);
-  await clock(page, 2800);
+  await clock(page, 8111);
   await expect(loader(page)).toHaveCount(0);
   await scrolls(page);
 });
@@ -200,11 +179,11 @@ test("review modes hold and slow the master clock and L shows the active beat", 
     await expect(page.locator(".calibration-logo[data-resolve='0.000']")).toHaveCount(1);
     await expect(page.locator("canvas[data-hero-ready]")).toHaveCount(1);
     await expect(loader(page)).toHaveAttribute("data-still", "false");
-    await clock(page, 10400);
+    await clock(page, 12000);
     await page.keyboard.press("L");
     const panel = loader(page).locator(".calibration-debug");
     await expect(panel).toBeVisible();
-    await clock(page, 10400);
+    await clock(page, 12000);
     await expect(panel).toContainText(mode === "hold" ? "LOGO HOLD" : "HERO HAND-OFF");
     await expect(loader(page)).toHaveCount(1);
     await page.keyboard.press("l");
@@ -212,7 +191,7 @@ test("review modes hold and slow the master clock and L shows the active beat", 
   }
 });
 
-test("reduced motion fades for 1.2 seconds without drawing dust", async ({ page }, info) => {
+test("reduced motion cross-fades in 400 ms without drawing dust", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await installClock(page);
   await page.addInitScript(() => {
@@ -225,10 +204,10 @@ test("reduced motion fades for 1.2 seconds without drawing dust", async ({ page 
   });
   await page.goto("/?loader=full&quality=high");
   await expect(loader(page)).toHaveAttribute("data-still", "true");
-  await clock(page, 600);
+  await clock(page, 1000);
   await expect(page.locator(".calibration-logo")).toHaveCSS("opacity", "0.5");
   await mkdir(join(out, info.project.name), { recursive: true });
-  if (info.project.name !== "1920") await page.screenshot({ path: join(out, info.project.name, "reduced-600.png") });
+  if (info.project.name !== "1920") await page.screenshot({ path: join(out, info.project.name, "reduced-1000.png") });
   await clock(page, 1200);
   await expect(loader(page)).toHaveCount(0);
   expect(await page.locator("html").getAttribute("data-drew-points")).toBeNull();

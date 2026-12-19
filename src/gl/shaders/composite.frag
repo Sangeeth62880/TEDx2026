@@ -4,6 +4,8 @@ uniform float uReveal;
 uniform float uDissolve;
 uniform sampler2D uArrivalMap;
 uniform int uRevealMode;
+// Opacity for the loader's cross dissolve, running down the plane by uSweep. uFade is 1 everywhere else.
+uniform float uFade, uSweep;
 
 void main() {
   referenceDither();
@@ -32,5 +34,6 @@ void main() {
       mask *= step(mix(-0.11, 1.11, uDissolve), front);
     }
   }
-  fragColor = vec4(fragColor.rgb, coverage) * mask;
+  float fade = smoothstep(0.0, 1.0, clamp(uFade * (1.0 + uSweep) - (1.0 - vUV.y) * uSweep, 0.0, 1.0));
+  fragColor = vec4(fragColor.rgb, coverage) * mask * fade;
 }

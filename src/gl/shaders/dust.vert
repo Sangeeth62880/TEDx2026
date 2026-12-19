@@ -6,14 +6,15 @@ layout(location=2) in float aDelay;
 layout(location=3) in float aSeed;
 layout(location=4) in float aTint;
 layout(location=5) in float aLogoRed;
-layout(location=6) in vec3 aFigure;
-layout(location=7) in vec2 aFigureUV;
-layout(location=8) in float aArrival;
-layout(location=9) in float aEnd;
+layout(location=6) in vec2 aFigureUV;
+layout(location=7) in float aStagger;
+layout(location=8) in float aEnd;
 uniform float uHeroAmbient;
-uniform float uFlight, uFlightProgress, uFlightTravel;
-uniform vec4 uBorderRect, uSkipRect;
-uniform float uSkip;
+// Loader formation: seconds since it began, then sweep, travel and grain in seconds (see formation.ts).
+uniform float uFlight;
+uniform vec4 uFlightTime;
+uniform float uWipe, uHandover, uSweep;
+uniform vec4 uBorderRect;
 uniform float uBorder, uBudget;
 uniform vec2 uSize;
 uniform vec4 uFromRect, uToRect;
@@ -22,7 +23,7 @@ uniform float uBaseline, uExit, uExitMode, uBend, uGravity, uMarks, uArchiveExit
 out vec4 vColor;
 out vec2 vCross;
 out vec2 vFigureUV;
-out float vFlightMix, vFlightDone, vArrival;
+out float vFlightMix;
 float easeInOutCubic(float t) {
   return t < .5 ? 4.*t*t*t : 1.-pow(2.-2.*t,3.)*.5;
 }
@@ -42,17 +43,12 @@ void main(){
     gl_PointSize = (1.15 + .75 * parallax + fract(aSeed) * .32) * uDpr;
     vColor = vec4(.71,.68,.65, alpha * uHeroAmbient);
     vCross = vFigureUV = vec2(0.);
-    vFlightMix = vFlightDone = vArrival = 0.;
+    vFlightMix = 0.;
     return;
   }
   vec3 start = vec3(aFrom.xy*uFromRect.zw+uFromRect.xy,aFrom.z);
   vec3 end = vec3(aTo.xy*uToRect.zw+uToRect.xy,aTo.z);
   float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
-  if (uFlightTravel > .5 && uBurst < 0.) {
-    float launch = aArrival * .12;
-    float arrival = .60 + .40 * aArrival;
-    t = clamp((uFlightProgress - launch) / (arrival - launch), 0., 1.);
-  }
   float e = easeInOutCubic(t);
   vec3 pos = mix(start,end,e) + curlNoise(vec3(start.xy*.002,uTime*.1+aSeed))*sin(3.14159*e)*uAmp;
   pos.xy += curlNoise(vec3(start.xy*.008,uTime*.9+aSeed)).xy*uAmbient;
@@ -112,22 +108,30 @@ void main(){
     size = 1.1 + fract(aSeed) * 2.;
     shape = 0.;
   }
-  if (uSkip > 0. && uBurst < 0.) {
-    vec2 figure = aFigure.xy * uSkipRect.zw + uSkipRect.xy;
-    pos = mix(pos, vec3(figure, aFigure.z), uSkip);
-    color = mix(color, mix(vec3(.93,.925,.905), special, aTint), uSkip);
-  }
-  bool flight = uFlight > .5 && uBurst < 0.;
-  if (flight) size = mix(size, 2.3, smoothstep(.45, .95, max(e, uSkip)));
-  if (flight) color = mix(color, vec3(.93,.925,.905), smoothstep(0., .16, max(uFlightProgress, uSkip)));
+  // Loader formation: logo → figure. A function of elapsed time only, so it never overshoots or jitters.
+  float level = mix(.38,.92,fract(aSeed*3.7));
   vFigureUV = aFigureUV;
-  float colorProgress = uFlightTravel > .5 ? max(e, uSkip) : uSkip;
-  vFlightMix = flight ? smoothstep(.20, .80, colorProgress) : 0.;
-  vFlightDone = flight ? colorProgress : 0.;
-  vArrival = aArrival;
+  vFlightMix = 0.;
+  if (uFlight > .5 && uBurst < 0.) {
+    // The logo empties from right to left while a line sweeps down the figure. Both move at a steady speed,
+    // and each grain flies straight from one to the other.
+    float grain = uFlightTime.w * fract(aSeed * 5.3);
+    float launch = uWipe * clamp(.5 - aFrom.x, 0., 1.) + grain;
+    float land = max(launch + .3, uFlightTime.y * aStagger + uFlightTime.z + grain);
+    float travel = clamp((uFlightTime.x - launch) / (land - launch), 0., 1.);
+    e = .5 - .5 * cos(3.14159265 * travel);
+    pos.xy = mix(start.xy, end.xy, e);
+    pos.z = 0.;
+    float late = smoothstep(.4, .95, travel);
+    size = mix(size, 2.3, late);
+    level = mix(level, .92, late);
+    vFlightMix = late;
+    // Each grain hands over to the figure's own pixels at its landing point (same sweep as composite.frag).
+    alpha *= 1. - smoothstep(0., 1., clamp(uHandover * (1. + uSweep) - (1. - aFigureUV.y) * uSweep, 0., 1.));
+  }
   gl_Position = vec4(pos.xy/uSize*vec2(2.,-2.),0.,1.);
   gl_PointSize = size*uDpr;
   vCross = vec2(shape,rotation);
   float budget = uBorder > .5 || float(gl_VertexID) < uBudget ? 1. : 1.-uThin;
-  vColor = vec4(color,budget*uOpacity*alpha*mix(mix(.38,.92,fract(aSeed*3.7)),1.,shape)*mix(1.,.48,clamp(pos.z,0.,1.)));
+  vColor = vec4(color,budget*uOpacity*alpha*mix(level,1.,shape)*mix(1.,.48,clamp(pos.z,0.,1.)));
 }

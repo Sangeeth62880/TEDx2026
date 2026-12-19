@@ -1,7 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { siteCopy } from "../src/content/content";
 
+/** The loader has no skip: wait for it to play through. */
 export async function enterExperience(page: Page) {
-  await page.getByRole("button", { name: siteCopy.skip }).click();
-  await expect(page.locator(".calibration")).toHaveCount(0);
+  await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 30_000 });
 }

@@ -105,7 +105,7 @@ test("Skip link, header links and the mobile dialog remain keyboard reachable", 
       await expect(header.getByRole("link", { name: label, exact: true })).toBeFocused();
     }
     await page.keyboard.press("Enter");
-    await expect(page.locator("#tickets")).toBeFocused();
-    await expect(header.getByRole("link", { name: "Tickets" })).toHaveAttribute("aria-current", "location");
+    await expect(page).toHaveURL(/\/tickets$/);
+    await expect(page.locator("#tickets-page")).toBeFocused();
   }
 });

@@ -22,10 +22,10 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
   return <a className={styles.external} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${children} (${copy.newTab})`} data-cursor="link">{children} <span aria-hidden="true">↗</span></a>;
 }
 
-export function SiteFooter({ home = false, tickets = false, team = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
+export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; index?: string }) {
   const footer = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
+  const top = home ? "hero" : tickets ? "tickets-page" : team ? "team" : ambassador ? "ambassador" : "merch";
 
   useEffect(() => {
     const root = footer.current!;
@@ -112,7 +112,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
       </div>
       <nav aria-label={copy.navigation}>
         <ul role="list">{links.map(key => <li key={key}>
-          <RouteLink href={key === "team" || key === "merch" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
+          <RouteLink href={key === "team" || key === "merch" || key === "ambassador" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
         </li>)}</ul>
       </nav>
       <div className={styles.follow}>

@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           html[data-loading]:not([data-calibration-running]) canvas[data-hero-canvas]{opacity:0}
           html[data-loading]:not([data-calibration-running]) .calibration{visibility:hidden}
         </style>
-    <script>if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}else if(location.pathname==="/tickets"){performance.mark("tickets:document");document.documentElement.dataset.loading="1";document.documentElement.dataset.ticketBoot="";}</script>
+    <script>if(location.pathname==="/" && !(${process.env.NODE_ENV === "development"} && new URLSearchParams(location.search).get("debug")==="hero")){performance.mark("calibration:document");document.documentElement.dataset.loading="1";}</script>
     <noscript><style>html[data-loading] main,html[data-loading] header{visibility:visible!important}
           [data-boot-overlay]{display:none!important}
           html[data-loading] [data-reveal]{opacity:1!important}

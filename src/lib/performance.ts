@@ -38,7 +38,7 @@ export function connectPerformance() {
     tasks.observe({ type: "longtask" });
   }
   function key(event: KeyboardEvent) {
-    if (event.key.toLowerCase() !== "p" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+    if (event.key?.toLowerCase() !== "p" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
       (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]"))) return;
     visible = !visible;
     toggle();

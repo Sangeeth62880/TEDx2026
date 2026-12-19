@@ -246,6 +246,11 @@ The Journey cover grows from an archive frame and contracts to that same frame. 
 The cover steps through 24 thresholds with a bounded grid. The sheet uses DustImage’s small 2D buffers and the existing anomaly lock. [Image audit and measurements](critiques/story.md)
 Reduced motion opens and closes the sheet directly, displays sharp photos, and uses the existing short dissolve for route changes.
 
+## Tickets route and backend integration
+
+The `#tickets` section on the homepage routes to `/tickets` through the lock-on bracket transition in `RouteStage` (stepped collapse to the click origin with `LOCKING` and one 100 ms slice shift, then expansion to the viewport frame with `RESOLVED`), while `SiteHeader` remains unchanged.
+`/tickets` renders the live registration portal (`TicketsPortal`), 2D-canvas duotone `TicketPass`, and shared `SiteFooter` (`hideTicketEcho`, `topId="tickets-page"`), backed by a Next.js Route Handler (`/api/tickets`) that proxies `GET`/`POST` (`csrftoken`, signed `payment_quote`, UPI QR, and `multipart/form-data` proof uploads) to the deployed Django service at `https://tedxcusat-registration.onrender.com` (configurable via `TICKETS_BACKEND_URL`). On `/merch` and `/tickets`, `FooterLatticeCanvas` renders the observer-reactive 24 × 5 cross lattice and upward `dust:rise` integration on a 2D canvas without adding WebGL contexts.
+
 ## Shader line endings on Windows
 
 Git checkouts with `core.autocrlf = true` converted `.vert` and `.frag` sources to CRLF, breaking `\n`-matched chunk injection in `HeroShader` (`warp.frag` + `streak.frag`, `dither.frag` + `speckle.frag`) and failing the `Loader` hand-off into `still` fallback.
@@ -417,3 +422,19 @@ Every page now gets the full-screen footer, not only home. Row A takes the spare
 On Team the header stays pinned only until the footer reaches it, then retracts as on the other pages; otherwise it would cover the footer's headings.
 The map embed swallows pointer events, so the cursor brackets lock onto its frame instead of freezing at the edge.
 Evidence: `docs/critiques/footer-contact/{before,after}` (`*-test-map` uses last year's embed, for testing only), `scripts/past-speakers.spec.ts` on the production build.
+
+## Tickets route transition uses dust cover
+
+`/tickets` renders `TicketsPortal` (UPI registration), which has no `[data-ticket-frame]` element for `TicketLockOn`. Switched `routeVariants["/tickets"]` from `"lock"` to `"dust"` in `RouteStage.tsx` so navigation no longer stalls on the 8 s lock-on safety timeout, and removed the unused `tickets:document` boot lock in `app/layout.tsx` (eliminating the 1.6 s direct-load hold). Also removed a leftover `>>>>>>> main` merge marker above.
+
+## Ambassador route and backend proxy
+
+Added `/ambassador` (`AmbassadorPortal`, `ambassador.module.css`) wired to the Django ambassador backend via Next.js Route Handlers (`/api/ambassador`, `/api/ambassador/oauth/login`, `/api/ambassador/oauth/callback`, `/api/ambassador/logout`) backed by `src/lib/ambassadorBackend.ts` (`AMBASSADOR_BACKEND_URL`, defaulting to `TICKETS_BACKEND_URL`). It covers all three backend states (unauthenticated track selection with OAuth warning, post-OAuth track onboarding, and dashboard with referral stats, copyable code/link, and credential card), forwarding `sessionid`, `csrftoken`, and `messages` cookies as HttpOnly cookies and falling back directly to the backend origin when `GOOGLE_OAUTH_REDIRECT_URI` points there.
+Added `ambassador` (`"Ambassadors"`) to `siteFooter.links` (leaving `SiteHeader` at 6 links per `navigation.spec.ts`), registered `"/ambassador": "dust"` in `RouteStage.tsx`, and added `?ref=` prefill support in `TicketsPortal.tsx` so frontend referral links (`/tickets?ref=<code>`) pre-populate the registration form.
+Verified with `npx tsc --noEmit`, `npm run build`, and Playwright (`scripts/ambassador.spec.ts`, `scripts/tickets.spec.ts`, `scripts/navigation.spec.ts` at `1440` and `390`).
+
+## Merge: tickets into main
+Main's footer, header, tokens and scroll setup are kept. The branch's only footer changes (the Ambassadors link and the `ambassador` prop) move to `src/config/footer.ts` and main's `SiteFooter`; `src/data/footer.ts` stays deleted.
+On `/tickets` the footer's "Back to top" now targets `#tickets-page`, the id `TicketsPortal` uses; `#tickets` left with `TicketBooking`.
+`TicketBooking` and `app/tickets/preview.lab` are no longer imported, and `RouteStage`'s lock-on variant is no longer reached; all are left in place. The branch adds no home section, dependency, Lenis instance or ScrollTrigger default.
+Checked on the production build at 1440: Tickets and Merch match the branch pixel for pixel, the home page scrolls both ways without sticking, and the route suites pass. `past-speakers.spec.ts`'s Back to top test is flaky under software GL on main before the merge too.

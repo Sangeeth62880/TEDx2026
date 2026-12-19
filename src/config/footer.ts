@@ -32,7 +32,7 @@ export const siteFooter = {
     navigation: "Footer",
   },
   /** Site links, with the header's targets. Tickets has its own button. */
-  links: ["about", "journey", "speakers", "team", "merch"],
+  links: ["about", "journey", "speakers", "team", "merch", "ambassador"],
   backToTopS: 1.6,
   /** Scrubbed with the scroll. Positions are the footer top's distance from the top of the viewport, in viewport heights. */
   enter: {

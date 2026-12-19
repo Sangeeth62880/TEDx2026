@@ -9,6 +9,12 @@
 5. Vertical strips made the early cover look like a row of bars. The front now breaks into square clumps with small drifting grains between them.
 6. The mobile chip intercepted taps on the calibration Skip button. It becomes available once the calibration guard releases.
 
+## Catalog reorganization review (1440 × 900 and 390 × 844)
+
+- Replaced the staggered `5fr / 7fr` (`42svh` vs `70svh`, `5/6` vs `3/2`) layout with an aligned 2-column desktop grid (`1` column on mobile) and uniform `4/5` hairline-bordered `#151317` plates (`max-height: 52svh` on desktop) so both garments and their metadata fit cleanly above the fold at `1440 × 900`.
+- Added 3-zone specimen framing (`index + VIEW`, framed media, `name + price` and `size range + action` rows) and a structured title/price + two-column specification table in the product detail dialog.
+- Verified with `next build`, `tsc --noEmit`, and `scripts/merch.spec.ts` (`Merch loads directly and refreshes with the live catalog and product detail`, `Reduced motion`, and `@shots` passed at `1440` and `390`). Note: `Five round trips` failed at `history.forward()` waiting for `#hero` (unrelated to `/merch` layout; other route files have uncommitted changes in the working tree).
+
 ## Acceptance
 
 - [x] Direct load and refresh expose the indexed Genesis catalog, the shared footer and a single Merch h1. The mobile layout is one column. [Desktop](merch-route/1440/catalog.jpg) · [Mobile](merch-route/390/catalog.jpg)

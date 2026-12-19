@@ -75,6 +75,8 @@ export function TicketsPortal() {
   }, []);
 
   useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref")?.trim();
+    if (ref) setReferralCode(ref.slice(0, 40));
     void loadSnapshot();
   }, [loadSnapshot]);
 

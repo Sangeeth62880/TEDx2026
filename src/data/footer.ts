@@ -10,7 +10,7 @@ export const siteFooter = {
     navigation: "Footer",
   },
   /** Site links, with the header's targets. Tickets has its own button. */
-  links: ["about", "journey", "speakers", "team", "merch"],
+  links: ["about", "journey", "speakers", "team", "merch", "ambassador"],
   /** A social link shows once it has a URL. */
   socials: [
     { label: "Instagram", url: social("Instagram") },

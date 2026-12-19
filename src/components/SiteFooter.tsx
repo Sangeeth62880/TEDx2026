@@ -16,10 +16,10 @@ import styles from "./site-footer.module.css";
 const { copy, enter, links, wordmark } = siteFooter;
 const socials = siteFooter.socials.filter(link => link.url.startsWith("https://"));
 
-export function SiteFooter({ home = false, tickets = false, team = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; index?: string }) {
+export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; index?: string }) {
   const footer = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : "merch";
+  const top = home ? "hero" : tickets ? "tickets" : team ? "team" : ambassador ? "ambassador" : "merch";
   const { contact, event } = content;
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, index 
       </div>
       <nav data-footer-column aria-label={copy.navigation}>
         <ul role="list">{links.map(key => <li key={key}>
-          <RouteLink href={key === "team" || key === "merch" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
+          <RouteLink href={key === "team" || key === "merch" || key === "ambassador" ? `/${key}` : `${home ? "" : "/"}#${key}`} data-cursor="link" onClick={followAnchor}>{siteCopy.navigation[key]}</RouteLink>
         </li>)}</ul>
       </nav>
       <div data-footer-column>

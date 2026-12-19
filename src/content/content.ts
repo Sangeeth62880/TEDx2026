@@ -597,6 +597,7 @@ export const siteCopy = {
     journey: "Journey",
     team: "Team",
     merch: "Merch",
+    ambassador: "Ambassadors",
     menu: "Menu",
     skip: "Skip to content",
   },

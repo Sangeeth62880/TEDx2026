@@ -406,3 +406,9 @@ Evidence: `docs/critiques/past-speakers-footer/{before,after}`, `scripts/past-sp
 ## Tickets route transition uses dust cover
 
 `/tickets` renders `TicketsPortal` (UPI registration), which has no `[data-ticket-frame]` element for `TicketLockOn`. Switched `routeVariants["/tickets"]` from `"lock"` to `"dust"` in `RouteStage.tsx` so navigation no longer stalls on the 8 s lock-on safety timeout, and removed the unused `tickets:document` boot lock in `app/layout.tsx` (eliminating the 1.6 s direct-load hold). Also removed a leftover `>>>>>>> main` merge marker above.
+
+## Ambassador route and backend proxy
+
+Added `/ambassador` (`AmbassadorPortal`, `ambassador.module.css`) wired to the Django ambassador backend via Next.js Route Handlers (`/api/ambassador`, `/api/ambassador/oauth/login`, `/api/ambassador/oauth/callback`, `/api/ambassador/logout`) backed by `src/lib/ambassadorBackend.ts` (`AMBASSADOR_BACKEND_URL`, defaulting to `TICKETS_BACKEND_URL`). It covers all three backend states (unauthenticated track selection with OAuth warning, post-OAuth track onboarding, and dashboard with referral stats, copyable code/link, and credential card), forwarding `sessionid`, `csrftoken`, and `messages` cookies as HttpOnly cookies and falling back directly to the backend origin when `GOOGLE_OAUTH_REDIRECT_URI` points there.
+Added `ambassador` (`"Ambassadors"`) to `siteFooter.links` (leaving `SiteHeader` at 6 links per `navigation.spec.ts`), registered `"/ambassador": "dust"` in `RouteStage.tsx`, and added `?ref=` prefill support in `TicketsPortal.tsx` so frontend referral links (`/tickets?ref=<code>`) pre-populate the registration form.
+Verified with `npx tsc --noEmit`, `npm run build`, and Playwright (`scripts/ambassador.spec.ts`, `scripts/tickets.spec.ts`, `scripts/navigation.spec.ts` at `1440` and `390`).

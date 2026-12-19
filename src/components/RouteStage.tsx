@@ -9,7 +9,7 @@ import { GridWave } from "@/lib/grid/wave";
 import { Corners } from "./global/Cursor";
 import { TicketLockOn, ticketFrame } from "./TicketLockOn";
 
-const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "grid" } as const;
+const routeVariants = { "/": "dust", "/merch": "dust", "/tickets": "dust", "/team": "grid", "/ambassador": "dust" } as const;
 const variantFor = (path: string): "dust" | "lock" | "grid" | undefined => routeVariants[path as keyof typeof routeVariants];
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { refreshRouteScroll, connectGlobalMotion, lockScroll, nextFrame, resetRouteScroll } from "@/lib/scroll";
@@ -332,7 +332,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
 
   useLayoutEffect(() => {
     mountedPath.current = path;
-    director.current?.idle((path === "/merch" || path === "/tickets") && !reduced, path === "/tickets");
+    director.current?.idle((path === "/merch" || path === "/tickets" || path === "/ambassador") && !reduced, path === "/tickets");
     const current = trip.current;
     if (!current?.covered || path !== current.path) return;
     if (current.lock) {

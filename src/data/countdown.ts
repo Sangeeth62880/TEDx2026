@@ -41,16 +41,16 @@ export const countdownSection = {
     text: { from: .8, to: .2, shiftPx: 8, duration: .3, stagger: .06 },
   },
   /**
-   * The section bottom's distance from the top of the viewport, in viewport heights. The digits and text unwind the way
-   * they came, then the rows drop, lowest first, onto the bottom edge of this section. `held` applies where the
-   * section sticks for `holdVh`; `flow` is for phones.
+   * Each grid row and each text leaves on its own, by its own place in the viewport: it rests until its lower edge
+   * enters the top `band` (in viewport heights) and is gone when that edge leaves the screen. Digits unwind the way
+   * they came, then their row drops onto the band's lower edge, or onto this section's end once that is higher.
    */
-  holdVh: 70,
   outro: {
-    held: { unwind: { from: 1.42, to: 1.12 }, fall: { from: 1.16, to: .62 } },
-    flow: { unwind: { from: .92, to: .7 }, fall: { from: .74, to: .35 } },
-    /** Share of the fall by which the top row trails the bottom row, and the share of its drop a row spends fading out. */
-    rowLag: .5,
+    band: .2,
+    /** Shares of a row's own way through the band. */
+    unwind: { from: 0, to: .375 },
+    fall: { from: .325, to: 1 },
+    /** The share of its drop a row spends fading out. */
     fade: .3,
   },
   maxDpr: 2,

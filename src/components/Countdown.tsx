@@ -9,17 +9,21 @@ import { clampUnit } from "@/lib/baseline";
 import { digitLayout } from "@/lib/grid/digits";
 import { useReducedMotion } from "@/lib/motion";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { CountdownField } from "./countdown/CountdownField";
+import { CountdownField, leaving } from "./countdown/CountdownField";
 import { createNow, readClock, spokenTime, type Phase, type Reading } from "./countdown/clock";
 import styles from "./countdown.module.css";
 
 const { copy, labels, intro, outro } = config;
-/** Where the section sticks for its outro; matches the CSS. */
-const HOLD_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
 const [date, ...place] = copy.line.split(" · ");
 const units = [labels.days, labels.hours, labels.minutes, labels.seconds];
 /** 0 to 1 as a distance shrinks from one end of its window to the other. */
 const through = (distance: number, from: number, to: number) => clampUnit((from - distance) / (from - to));
+/** A part's lower edge inside the section. Offsets leave out the entrance's shift. */
+const lowerEdge = (part: HTMLElement, root: HTMLElement) => {
+  let edge = part.offsetHeight;
+  for (let box: HTMLElement | null = part; box && box !== root; box = box.offsetParent as HTMLElement | null) edge += box.offsetTop;
+  return edge;
+};
 const percent = (cells: number, of: number) => `${cells / of * 100}%`;
 
 export function Countdown() {
@@ -34,40 +38,52 @@ export function Countdown() {
     const root = section.current!, surface = canvas.current!;
     const now = createNow();
     const reading: Reading = { phase: "before", days: 0, hours: 0, minutes: 0, seconds: 0 };
-    const frame = { top: 0, height: 0, viewport: innerHeight, slack: 0 };
-    const hold = matchMedia(HOLD_MEDIA);
-    let reveal: gsap.core.Timeline | undefined;
-    let revealed = -1, spoken = "", visible = false;
+    const frame = { top: 0, viewport: innerHeight };
+    /** Every text and hairline, with its entrance and then its outro on one timeline. */
+    const parts: { node: HTMLElement; edge: number; leave: number; time: number; timeline: gsap.core.Timeline }[] = [];
+    let entranceTime = 0, spoken = "", visible = false, blank: boolean | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     /** Scroll windows, from cached geometry. */
     const scrub = () => {
       if (reduced) return;
-      const top = (frame.top - scrollY) / frame.viewport, bottom = top + frame.height / frame.viewport;
-      const { unwind, fall } = frame.slack ? outro.held : outro.flow;
-      const left = through(bottom, unwind.from, unwind.to);
-      field.fall = through(bottom, fall.from, fall.to);
-      field.wave = Math.min(through(top, intro.wave.from, intro.wave.to), 1 - left);
-      // The first half of the timeline brings the text in, the second takes it out.
-      const text = through(top, intro.text.from, intro.text.to) + left;
-      if (text !== revealed) {
-        reveal?.progress((revealed = text) / 2);
-        root.toggleAttribute("data-blank", text === 0 || text === 2);
+      const top = frame.top - scrollY, band = outro.band * frame.viewport;
+      field.top = top;
+      field.band = band;
+      field.wave = through(top / frame.viewport, intro.wave.from, intro.wave.to);
+      const text = through(top / frame.viewport, intro.text.from, intro.text.to);
+      for (const part of parts) {
+        const time = text * entranceTime + leaving(part.edge, top, band) * part.leave;
+        if (time !== part.time) part.timeline.time(part.time = time);
       }
+      if (blank !== (text === 0)) root.toggleAttribute("data-blank", blank = text === 0);
     };
     const field = new CountdownField(surface, reduced, scrub);
 
     const context = gsap.context(() => {
       if (reduced) return;
       const { shiftPx, duration, stagger } = intro.text;
-      const targets = [...root.querySelectorAll("[data-unit]"), root.querySelector("h2"), ...root.querySelectorAll("[data-line], [data-action]")];
-      reveal = gsap.timeline({ paused: true })
-        .fromTo("[data-hair]", { opacity: 0 }, { opacity: 1, duration, ease: "none" }, 0)
-        .fromTo(targets, { opacity: 0, y: shiftPx }, { opacity: 1, y: 0, duration, stagger, ease: "power2.out" }, 0);
-      const half = reveal.duration();
-      // The units leave from the right, as their digits unwind, and the ticket button goes last.
-      reveal.to([...targets.slice(0, units.length).reverse(), ...targets.slice(units.length)], { opacity: 0, y: -shiftPx, duration, stagger, ease: "power2.in" }, half)
-        .to("[data-hair]", { opacity: 0, duration, ease: "none" }, half * 2 - duration);
+      const units = [...root.querySelectorAll<HTMLElement>("[data-unit]")];
+      const foot = [...root.querySelectorAll<HTMLElement>("[data-line], [data-action]")];
+      const texts = [...units, root.querySelector<HTMLElement>("h2")!, ...foot];
+      entranceTime = duration + (texts.length - 1) * stagger;
+      const add = (node: HTMLElement, leave: number, build: (timeline: gsap.core.Timeline) => void) => {
+        const timeline = gsap.timeline({ paused: true });
+        build(timeline);
+        parts.push({ node, edge: 0, leave, time: -1, timeline });
+      };
+      for (const node of root.querySelectorAll<HTMLElement>("[data-hair]")) add(node, duration, timeline => timeline
+        .fromTo(node, { opacity: 0 }, { opacity: 1, duration, ease: "none" }, 0)
+        .to(node, { opacity: 0, duration, ease: "none" }, entranceTime));
+      texts.forEach((node, i) => {
+        // The units leave from the right, as their digits unwind, and the ticket button goes after the date.
+        const unit = units.indexOf(node), last = foot.indexOf(node);
+        const wait = (unit < 0 ? Math.max(0, last) : units.length - 1 - unit) * stagger;
+        const group = unit < 0 ? last < 0 ? 1 : foot.length : units.length;
+        add(node, duration + (group - 1) * stagger, timeline => timeline
+          .fromTo(node, { opacity: 0, y: shiftPx }, { opacity: 1, y: 0, duration, ease: "power2.out" }, i * stagger)
+          .to(node, { opacity: 0, y: -shiftPx, duration, ease: "power2.in" }, entranceTime + wait));
+      });
     }, root);
 
     const sync = (animate: boolean) => {
@@ -96,9 +112,8 @@ export function Countdown() {
     const measure = () => {
       const box = root.getBoundingClientRect();
       frame.top = box.top + scrollY;
-      frame.height = box.height;
       frame.viewport = innerHeight;
-      frame.slack = hold.matches ? Math.max(0, box.height - (root.firstElementChild as HTMLElement).offsetHeight) : 0;
+      for (const part of parts) part.edge = lowerEdge(part.node, root);
       field.measure();
       field.draw();
     };
@@ -127,7 +142,7 @@ export function Countdown() {
   const wide = digitLayout(dayDigits, false), stacked = digitLayout(dayDigits, true);
   return <section id="countdown" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="countdown-heading"
     data-phase={phase} data-reduced={reduced || undefined}
-    style={{ "--hold": `${config.holdVh}svh`, "--wide": wide.cols / wide.rows, "--stacked": stacked.cols / stacked.rows } as CSSProperties}>
+    style={{ "--wide": wide.cols / wide.rows, "--stacked": stacked.cols / stacked.rows } as CSSProperties}>
     <div className={styles.view}>
       <i className={styles.hair} data-hair aria-hidden="true" />
       <h2 id="countdown-heading" className="label">{`${config.index} - ${phase === "before" ? copy.eyebrow : copy[phase]}`}</h2>

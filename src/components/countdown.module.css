@@ -27,12 +27,6 @@
 
 .section[data-blank] .foot { pointer-events: none; }
 
-/* A short hold, so the digits can unwind before the page moves on. */
-@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .section { height: calc(100svh + var(--hold)); }
-  .view { position: sticky; top: 0; }
-}
-
 @media (max-width: 47.99rem) {
   .view { padding-block: 2.75rem 2rem; }
   .field { width: 100%; }

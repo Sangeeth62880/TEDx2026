@@ -548,3 +548,10 @@ Only the visitor's own wheel, key or touch scrolling can lead to a settle. Links
 One rule goes beyond the brief: a section being left does not pull the visitor back while they move away from it. Otherwise one wheel notch and a pause (100 px, inside the reach) would return them to the same section every time.
 The dwell trims the wheel delta in Lenis's `virtualScroll` hook by up to 30% within 6vh, for at most 400 ms, and not at all above one window height per second. A slow pass loses about 16 px of 300.
 Evidence: `scripts/scroll-settle.spec.ts`. No capture pairs: nothing changes while the page is at rest.
+
+## Countdown leaves row by row, so no screen is empty on the way to Past speakers
+By the owner's brief. Each grid row and each text now leaves by its own place in the viewport: it rests until its lower edge enters the top 20% (`outro.band` in `src/data/countdown.ts`) and is gone as that edge leaves the screen. One progress value for the whole section used to clear it while it still filled the window; the tallest empty band falls from 70% of the window to 21%, which is the resting layout's own spacing.
+The unwind, the drop, the fade and their easings are the same. The rows now drop onto the band's lower edge instead of the section's end, because falling further would cross rows still at rest, and the top row goes first, because it reaches the band first.
+The 70vh hold is gone: it existed to play the outro, and with nothing left to play it would read as the scroll sticking. Countdown is one viewport tall. This supersedes the hold in "Countdown: bolder digits, no hover, and a collapse into Past Speakers".
+Past speakers starts its title as the section's top passes 95% of the viewport, and its cards as the row does (`entrance` in `src/data/pastSpeakers.ts`).
+Evidence: `scripts/countdown-outro.spec.ts`, `docs/critiques/countdown-gap/{before,after}`.

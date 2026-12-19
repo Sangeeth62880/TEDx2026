@@ -113,7 +113,7 @@ select {
 }
 
 .calibration { --mark: 0; }
-.calibration-ground, .calibration .calibration-logo, .calibration-glitch, .calibration-skip, .calibration-debug { position: fixed; }
+.calibration-ground, .calibration .calibration-logo, .calibration-glitch, .calibration-debug { position: fixed; }
 .calibration-ground { inset: 0; background: #000; z-index: 1; opacity: calc(1 - var(--entry,0)); pointer-events: none; }
 .calibration[data-still="true"] .calibration-ground { z-index: 4; }
 .calibration .calibration-logo { z-index: 5; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(540px,74vw); aspect-ratio: 660 / 160; opacity: var(--mark); pointer-events: none; }
@@ -125,9 +125,7 @@ select {
 .calibration[data-slice][data-slice-part="tedx"] .calibration-logo { clip-path: inset(0 0 0 45.83%); }
 .calibration[data-slice][data-slice-part="tedx"] .calibration-glitch-base { clip-path: inset(0 54.17% 0 0); transform-origin: 24% 50%; }
 .calibration[data-slice][data-slice-part="all"] .calibration-logo { visibility: hidden; }
-.calibration-skip,.calibration-debug { z-index: 6; font-size: .75rem; letter-spacing: .13em; }
-.calibration-skip { visibility: hidden; bottom: max(.2rem,env(safe-area-inset-bottom)); right: calc(var(--gutter) - 12px); padding: 12px; min-height: 44px; background: transparent; border: none; cursor: pointer; }
-.calibration[data-can-skip] .calibration-skip { visibility: visible; }
+.calibration-debug { z-index: 6; font-size: .75rem; letter-spacing: .13em; }
 .calibration-debug { top: var(--gutter); left: var(--gutter); padding: .45rem .65rem; background: #000; color: var(--ink); border: 1px solid var(--hair); }
 #hero-plane img { display: block; width: 100%; height: 100%; object-fit: cover; }
 html:has(.calibration) { overflow: hidden; }

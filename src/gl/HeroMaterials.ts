@@ -64,7 +64,7 @@ export class HeroMaterials {
     const variant = new URLSearchParams(location.search).get("bg");
     this.variant = variant === "a" || variant === "b" || variant === "calm" || variant === "off" ? variant : "field";
     this.ground = compileMaterialPass(gl, quad, ground, "uSize uHead uRadius uTick uOpacity");
-    this.letters = compileMaterialPass(gl, quad, lettering, "uGlyphs uSize uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan uDistance");
+    this.letters = compileMaterialPass(gl, quad, lettering, "uGlyphs uSize uCap uShiftGlyph uShiftInk uTick uErode uEntry uEm uScan");
     this.shed = compileMaterialPass(gl, shedVert, shedFrag, "uSize uOrigin uAge uDpr");
     this.texture = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE0);
@@ -94,12 +94,6 @@ export class HeroMaterials {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.edgeBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, glyphs.edges, gl.STATIC_DRAW);
-    const edges = glyphs.edges.slice();
-    for (let i = 0; i < edges.length; i += 2) {
-      edges[i] -= glyphs.pad;
-      edges[i + 1] -= 2;
-    }
-    return edges;
   }
 
   private submitQuad() {
@@ -179,7 +173,6 @@ export class HeroMaterials {
     gl.uniform1f(u.uEntry, entry);
     gl.uniform1f(u.uEm, glyphs.em);
     gl.uniform1f(u.uScan, effect?.kind === "scan" ? (now - effect.start) / duration.scan : -1);
-    gl.uniform1f(u.uDistance, surface.width);
     this.submitQuad();
     if (effect?.kind === "shedding") this.drawShedding(now - effect.start, x, y, surface, glyphs);
     if (frame) gl.disable(gl.SCISSOR_TEST);

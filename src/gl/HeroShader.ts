@@ -82,6 +82,7 @@ export class HeroShader {
   beforeComposite?: (portrait: WebGLTexture, viewport: PlaneViewport) => void;
   glitch?: GlitchFrame;
   reveal = 1;
+  fade = 1;
   dissolve = 0;
   arrivalMap?: WebGLTexture;
 
@@ -346,6 +347,7 @@ export class HeroShader {
     gl.bindTexture(gl.TEXTURE_2D, portrait);
     gl.uniform1i(this.u(this.progDither, "uTexture"), 0);
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
+    gl.uniform1f(this.u(this.progDither, "uFade"), output ? 1 : this.fade);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? this.fboA.tex);
     gl.uniform1i(this.u(this.progDither, "uArrivalMap"), 2);

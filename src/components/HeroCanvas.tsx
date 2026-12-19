@@ -151,7 +151,10 @@ export function HeroCanvas({ debug = false, className, active = true, tickets = 
       onUpdate: () => {
         if (experience.current) experience.current.dissolve = state.value;
         hero.style.setProperty("--erosion", String(state.value));
-        hero.toggleAttribute("data-erosion", state.value > 0);
+        const phase = state.value <= 0 ? undefined : state.value < .36 ? "leaving" : "gone";
+        if (phase === hero.dataset.erosion) return;
+        if (phase) hero.dataset.erosion = phase;
+        else delete hero.dataset.erosion;
       },
       scrollTrigger: {
         trigger: "#hero",

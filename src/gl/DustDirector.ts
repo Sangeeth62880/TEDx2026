@@ -2,8 +2,9 @@ import vertex from "./shaders/dust.vert";
 import fragment from "./shaders/dust.frag";
 import { getQuality, renderStats } from "@/lib/performance";
 import { hasActiveAnomaly } from "@/lib/motion";
-import { sampleFigureLook, type FigureLook } from "./targets/figureLook";
+import { pairPoints, sampleFigureLook, type FigureLook } from "./targets/figureLook";
 import { sample, raster, scatter } from "./targets";
+import { FORMATION } from "./formation";
 import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
@@ -35,22 +36,22 @@ export class DustDirector {
   amplitude = 75;
   logoColor = 0;
   departure = 0;
-  skipProgress = 0;
   ambientDrift = 0;
-  flightReveal = 0;
+  /** Seconds since the logo began turning into the figure. */
+  flightTime = 0;
   private figureLook?: WebGLTexture;
-  arrivalMap?: WebGLTexture;
   introTime?: number;
   gravity = 0;
   /** Particles that land on the About X (3 per anomaly cell); the rest fade on the way as before. */
   private marks = 0;
   private layoutVersion = -1;
-  private letters?: { edges: Float32Array; heading: Pick<DOMRect, "left" | "top"> };
   private baselineMode: "" | "build" | "exit" = "";
   private prepared = "";
   private buildTiming?: Timing;
   private exitTiming?: Timing;
   private readonly noEnds = new Float32Array(this.capacity);
+  private readonly logoRect: Rect = [0, 0, 1, 1];
+  private readonly figureRect: Rect = [0, 0, 1, 1];
   private readonly gridRectValue: Rect = [0, 0, 1, 1];
   private readonly nodeRectValue: Rect = [0, 0, 1, 1];
 
@@ -70,7 +71,7 @@ export class DustDirector {
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program) ?? "Dust shader link failed");
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
-    for (const [i, size] of [3, 3, 1, 1, 1, 1, 3, 2, 1, 1].entries()) {
+    for (const [i, size] of [3, 3, 1, 1, 1, 1, 2, 1, 1].entries()) {
       this.buffers.push(gl.createBuffer()!);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[i]);
       gl.enableVertexAttribArray(i);
@@ -86,12 +87,11 @@ export class DustDirector {
     this.tint = Float32Array.from(seed, () => Number(random() < .12));
     this.upload(3, seed);
     this.upload(4, this.tint);
-    this.upload(7, new Float32Array(this.capacity * 2));
-    this.upload(8, new Float32Array(this.capacity));
-    this.upload(9, this.noEnds);
+    this.upload(6, new Float32Array(this.capacity * 2));
+    this.upload(7, new Float32Array(this.capacity));
+    this.upload(8, this.noEnds);
     if (!logo || !portrait || !depth || !plane) {
       this.upload(5, new Float32Array(this.capacity));
-      this.upload(6, new Float32Array(this.capacity * 3));
       return;
     }
     const mark = sample(raster(logo), this.capacity, false, undefined, random);
@@ -105,27 +105,36 @@ export class DustDirector {
     this.targets.set("introCloud", { points: cloud, rect: () => [0, 0, innerWidth, innerHeight] });
     this.targets.set("logo", {
       points: mark.points, rect: () => {
-        const width = Math.min(540, innerWidth * .74);
-        return [0, 0, width, width * logo.naturalHeight / logo.naturalWidth];
+        this.logoRect[2] = Math.min(540, innerWidth * .74);
+        this.logoRect[3] = this.logoRect[2] * logo.naturalHeight / logo.naturalWidth;
+        return this.logoRect;
       }
     });
     const rect = () => this.box(plane);
     const width = 512, height = Math.max(1, Math.round(width * rect().height / rect().width));
     const figure = sample(raster(portrait, width, height, 1.25), this.capacity, true, raster(depth, width, height, 1.25), random);
-    this.upload(6, figure.points);
     this.targets.set("figure", {
       ...figure, rect: () => {
-        const r = rect();
-        return [r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2, r.width, r.height];
+        const r = rect(), out = this.figureRect;
+        out[0] = r.left + r.width / 2 - innerWidth / 2;
+        out[1] = r.top + r.height / 2 - innerHeight / 2;
+        out[2] = r.width;
+        out[3] = r.height;
+        return out;
       }
     });
+    this.logoRed = mark.red;
     this.scrub("scatter", "logo", () => 0);
     this.opacity = 0;
     window.addEventListener("dust:burst", this.burst);
   }
 
+  private logoRed?: Float32Array;
+  /** ANOMALY's heading. Its position sets the order in which the X's cells fill. */
+  word?: HTMLElement;
+
+  /** Everything the loader's formation needs, computed once before the intro clock starts. */
   prepareFigure(look: FigureLook) {
-    const gl = this.gl;
     this.figureLook = look.texture;
     let seed = 173;
     const samples = sampleFigureLook(look, this.capacity, () => {
@@ -134,16 +143,20 @@ export class DustDirector {
     });
     const figure = this.targets.get("figure")!;
     this.targets.set("introFigure", { points: samples.points, rect: figure.rect });
-    this.upload(6, samples.points);
-    this.upload(7, samples.uv);
-    this.upload(8, samples.arrival);
-    this.arrivalMap = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, samples.mapWidth, samples.mapHeight, 0, gl.RED, gl.UNSIGNED_BYTE, samples.map);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.upload(6, samples.uv);
+    this.upload(7, samples.stagger);
+    // Reorder the logo's points so particle i already sits at the logo position paired with figure target i.
+    const logo = this.targets.get("logo")!, red = this.logoRed!;
+    const order = pairPoints(logo.points, samples.points);
+    const points = new Float32Array(this.capacity * 3), paired = new Float32Array(this.capacity);
+    for (let i = 0; i < this.capacity; i++) {
+      points[3 * i] = logo.points[3 * order[i]];
+      points[3 * i + 1] = logo.points[3 * order[i] + 1];
+      paired[i] = red[order[i]];
+    }
+    this.targets.set("logo", { points, rect: logo.rect });
+    this.upload(5, paired);
+    this.delays.clear();
   }
 
   register(name: string, points: Float32Array, rect: () => Rect = () => unit) {
@@ -172,30 +185,28 @@ export class DustDirector {
     if (!layout || layout.version === this.layoutVersion) return;
     this.layoutVersion = layout.version;
     this.marks = Math.min(this.capacity, layout.cells.length * layout.perCell);
-    if (this.letters) this.seedHeroLetterDust(this.letters.edges, this.letters.heading);
+    this.seedMarks();
     this.baselineMode = "";
   }
 
-  seedHeroLetterDust(edges: Float32Array, heading: Pick<DOMRect, "left" | "top">) {
-    if (!edges.length) return;
-    this.letters = { edges, heading: { left: heading.left, top: heading.top } };
-    const figure = this.targets.get("figure")!;
-    const rect = figure.rect();
-    const left = heading.left - (rect[0] - rect[2] / 2 + innerWidth / 2);
-    const top = heading.top - (rect[1] - rect[3] / 2 + innerHeight / 2);
-    const points = figure.points.slice();
-    // The lower letter contours of ANOMALY seed the particles that build the X.
-    const count = Math.min(edges.length / 2, this.marks || 600);
-    for (let i = 0; i < count; i++) {
-      const edge = 2 * Math.floor(i * (edges.length / 2) / count);
-      points[3 * i] = (edges[edge] + left) / rect[2] - .5;
-      points[3 * i + 1] = (edges[edge + 1] + top) / rect[3] - .5;
-      points[3 * i + 2] = 0;
+  /**
+   * The particles that build the X leave from the figure's shoulders, which erode first. (They used to leave from
+   * the ANOMALY letter edges, which drew a second, drifting outline of the word.)
+   */
+  private seedMarks() {
+    const figure = this.targets.get("figure")!, points = figure.points.slice();
+    for (let i = 0, next = 0; i < this.capacity && next < this.marks; i++) {
+      if (points[3 * i + 1] < .3) continue;
+      for (let axis = 0; axis < 3; axis++) {
+        const value = points[3 * i + axis];
+        points[3 * i + axis] = points[3 * next + axis];
+        points[3 * next + axis] = value;
+      }
+      next++;
     }
     this.targets.set("heroExit", { ...figure, points });
     this.delays.clear();
     this.prepared = "";
-    this.baselineMode = "";
   }
 
   /**
@@ -241,6 +252,7 @@ export class DustDirector {
     const firstCol = sorted.length ? sorted[0] % cols : 0, span = sorted.length ? sorted[sorted.length - 1] % cols - firstCol + 1 : 1;
     const distance = new Float32Array(sorted.length), latest = new Float32Array(sorted.length);
     let far = 1;
+    const word = this.word ? this.box(this.word) : undefined, lift = anomalyX.depart(0);
     sorted.forEach((index, k) => {
       const col = index % cols, row = Math.floor(index / cols);
       const tx = grid[0] + (col + .5) * cell - width / 2, ty = grid[1] + (row + .5) * cell - height / 2;
@@ -251,10 +263,13 @@ export class DustDirector {
         toPoints[3 * i] = (col + .5 + (random() - .5) * .36) * cell / width - .5;
         toPoints[3 * i + 1] = (row + .5 + (random() - .5) * .36) * cell / height - .5;
         toPoints[3 * i + 2] = 0;
-        // Marks leave early enough to land inside the window.
-        build.delays[i] = Math.min(.55, build.delays[i]);
+        // Marks lead the figure's erosion, so even the first cells have time to land.
+        build.delays[i] = Math.min(.55, lift);
         latest[k] = Math.max(latest[k], build.delays[i]);
-        distance[k] += Math.hypot(tx - sourceX(i), ty - sourceY(i)) / perCell;
+        // Cells fill by their distance from the word's lower edge, spread along its width.
+        const wx = word ? word.left + word.width * (k * perCell + j + .5) / marks - innerWidth / 2 : sourceX(i);
+        const wy = word ? word.top + word.height * .85 - innerHeight / 2 : sourceY(i);
+        distance[k] += Math.hypot(tx - wx, ty - wy) / perCell;
         if (toBar) {
           nodePoints[3 * i] = (col - firstCol + random()) / span - .5;
           nodePoints[3 * i + 1] = .5 - random() * .3;
@@ -266,7 +281,7 @@ export class DustDirector {
       emit[index] = start;
     });
     sorted.forEach((index, k) => {
-      const landing = Math.min(1, Math.max(.62 + .38 * distance[k] / far, latest[k] + .25));
+      const landing = Math.min(1, Math.max(.62 + .38 * distance[k] / far, latest[k] + .17));
       arrival[index] = landing;
       for (let j = 0; j < perCell; j++) {
         const i = order[k * perCell + j];
@@ -319,12 +334,12 @@ export class DustDirector {
     this.upload(1, b.points);
     if (timing) {
       this.upload(2, timing.delays);
-      this.upload(9, timing.ends);
+      this.upload(8, timing.ends);
       this.opacity = 1;
       this.wake();
       return;
     }
-    this.upload(9, this.noEnds);
+    this.upload(8, this.noEnds);
     const [, , w, h] = b.rect();
     const key = `${from}/${to}/${delayBy}/${w}/${h}`;
     let delays = this.delays.get(key);
@@ -400,7 +415,6 @@ export class DustDirector {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fallback);
     gl.uniform1i(this.location("uFigureRT"), 0);
-    gl.uniform1i(this.location("uArrivalMap"), 0);
     this.submit(count);
     this.scalar("uHeroAmbient", 0);
     gl.disable(gl.BLEND);
@@ -420,26 +434,17 @@ export class DustDirector {
     gl.bindVertexArray(this.vao);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const flight = Boolean(this.figureLook) && this.introTime !== undefined &&
-      (this.to === "introFigure" || this.skipProgress > 0);
+    const flight = Boolean(this.figureLook) && this.introTime !== undefined && this.to === "introFigure";
     this.scalar("uFlight", Number(flight));
-    this.scalar("uFlightTravel", Number(flight && this.to === "introFigure"));
-    this.scalar("uFlightProgress", flight ? clamp(this.progress()) : 0);
-    this.scalar("uFlightReveal", this.flightReveal);
+    gl.uniform3f(this.location("uFlightTime"), this.flightTime, FORMATION.travel, FORMATION.stagger);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.figureLook ?? null);
     gl.uniform1i(this.location("uFigureRT"), 0);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.arrivalMap ?? null);
-    gl.uniform1i(this.location("uArrivalMap"), 1);
-    gl.activeTexture(gl.TEXTURE0);
     const baseline = this.baselineMode !== "";
     gl.uniform2f(this.location("uSize"), innerWidth, innerHeight);
     gl.uniform4fv(this.location("uFromRect"), this.targets.get(this.from)!.rect());
     gl.uniform4fv(this.location("uToRect"), this.targets.get(this.to)!.rect());
     this.scalar("uTime", this.introTime ?? now / 1000);
-    this.scalar("uSkip", this.skipProgress);
-    if (this.skipProgress > 0) gl.uniform4fv(this.location("uSkipRect"), this.targets.get("figure")!.rect());
     this.scalar("uBaseline", Number(baseline));
     this.scalar("uBorder", 0);
     this.scalar("uExitMode", Number(this.baselineMode === "exit"));
@@ -481,7 +486,6 @@ export class DustDirector {
     window.removeEventListener("dust:burst", this.burst);
     this.buffers.forEach(b => this.gl.deleteBuffer(b));
     if (this.figureLook) this.gl.deleteTexture(this.figureLook);
-    if (this.arrivalMap) this.gl.deleteTexture(this.arrivalMap);
     this.gl.deleteVertexArray(this.vao);
     this.gl.deleteProgram(this.program);
   }

@@ -4,15 +4,25 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import gsap from "gsap";
 import { artwork, siteCopy } from "@/content/content";
 import type { Experience } from "@/gl/Experience";
+import { FORMATION } from "@/gl/formation";
 import { useReducedMotion } from "@/lib/motion";
 import { lockScroll, nextFrame } from "@/lib/scroll";
 import { DustImage } from "./DustImage";
 
-const fullDuration = 5.3;
 const preRoll = .6;
-const handoffAt = 5.1;
+/** Rounds to the millisecond, so a sum of decimals cannot miss its own end by a float error. */
+const seconds = (value: number) => Math.round(value * 1000) / 1000;
+/** The outro: the logo's dust builds the figure, the shape holds, then the real figure dissolves in. */
+const formAt = 4.2;
+const formedAt = formAt + FORMATION.travel + FORMATION.stagger;
+const revealAt = formedAt + .15;
+const revealFor = .6;
+const handoffAt = seconds(revealAt + revealFor + .05);
+const fullDuration = seconds(handoffAt + .2);
+/** Reduced motion: the logo holds, then cross-fades to the figure. */
+const stillHold = .8, stillFade = .4, stillDuration = seconds(stillHold + stillFade);
 const clamp = gsap.utils.clamp(0, 1);
-const beats = [0, .6, 1.1, 3, 4.2, 4.65, 5.1];
+const beats = [0, .6, 1.1, 3, formAt, formedAt, handoffAt];
 const TEDX_SPLIT = 45.83;
 const MAX_SLICE_LAYERS = 10;
 const OVERSHOOT_SPAN = .14;
@@ -177,7 +187,6 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
   const glitchLayers = useRef<(HTMLSpanElement | null)[]>([]);
   const debug = useRef<HTMLDivElement>(null);
   const resolveLogo = useRef<((value: number) => void) | null>(null);
-  const skip = useRef<() => void>(null);
   const current = useRef({ experience, failed });
   const [done, setDone] = useState(false);
   const reduced = useReducedMotion();
@@ -203,21 +212,21 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     void document.fonts.ready.then(() => { fontsReady = true; });
     void element.querySelector("img")!.decode().catch(() => { }).then(() => { logoReady = true; });
 
-    const motion = { gather: 0, figure: 0, opacity: 0, mark: reduced ? 1 : 0, reveal: 0, seek: 0, page: 0 };
+    const motion = { gather: 0, opacity: 0, mark: reduced ? 1 : 0, reveal: 0, page: 0 };
     const master = gsap.timeline({ paused: true, defaults: { ease: "none" } });
     master.to(motion, { opacity: .37, duration: .5 }, preRoll)
       .to(motion, { gather: 1, duration: 1.9 }, 1.1)
       .to(motion, { opacity: 1, duration: 1.48 }, 1.1)
       .to(motion, { mark: 1, duration: .42 }, 2.58)
       .to(motion, { opacity: .85, duration: .42 }, 2.58)
-      .to(motion, { mark: 0, duration: .12 }, 4.2)
-      .to(motion, { figure: 1, duration: .78 }, 4.2)
-      .to(motion, { reveal: 1, duration: .55 }, 4.42)
-      .to(motion, { opacity: 0, duration: .24 }, 4.78)
+      .to(motion, { opacity: 1, duration: .3 }, formAt - .3)
+      .to(motion, { mark: 0, duration: .3, ease: "sine.inOut" }, formAt - .2)
+      .to(motion, { reveal: 1, duration: revealFor, ease: "sine.inOut" }, revealAt)
+      .to(motion, { opacity: 0, duration: revealFor, ease: "sine.inOut" }, revealAt)
       .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, handoffAt);
-    // Alternate tails share the paused master. Only the selected range is sampled.
-    const stillAt = 7, skipAt = 9;
-    master.fromTo(motion, { reveal: 0 }, { reveal: 1, duration: 1.2, ease: "power1.inOut", immediateRender: false }, stillAt);
+    // The reduced-motion version shares the paused master. Only the selected range is sampled.
+    const stillAt = 10;
+    master.fromTo(motion, { reveal: 0 }, { reveal: 1, duration: stillFade, ease: "power1.inOut", immediateRender: false }, stillAt + stillHold);
 
     let frame: (() => void) | undefined;
     let deadline: number | undefined;
@@ -225,9 +234,8 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
     let dust = current.current.experience?.dust;
     let still = reduced;
     let leg = "";
-    let cutAt: number | undefined;
-    let lastTime = 0;
     let logoValue = -1;
+    let entryValue = -1;
     let lastGlitchKey = "";
     let pageRevealed = false;
     const tedxGlitch = buildGlitchSequence(GLITCH_TEDX, TEDX_SPLIT, 1337);
@@ -320,7 +328,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         still = reduced || !dust;
         element.dataset.still = String(still);
         // Wake the same playhead at the hand-off if the compositor stalls RAF.
-        if (still || mode !== "hold") wakeAt(began + (still ? 1.2 : handoffAt / rate) * 1000);
+        if (still || mode !== "hold") wakeAt(began + (still ? stillDuration : handoffAt / rate) * 1000);
         if (stage) {
           stage.settleIntroClock();
           stage.introActive = true;
@@ -329,33 +337,27 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       }
 
       const elapsed = (now - began) / 1000;
-      const t = still ? Math.min(1.2, elapsed) : Math.min(mode === "hold" ? 3.3 : fullDuration, elapsed * rate);
-      const skipTime = cutAt === undefined ? 0 : (now - cutAt) / 1000;
-      lastTime = t;
-      if (cutAt !== undefined) {
-        master.time(skipAt + Math.min(.9, skipTime));
-      } else {
-        master.time(still ? stillAt + t : t);
-        if (dust && !still) {
-          const next = t < 4.2 ? "logo" : "introFigure";
-          if (next !== leg) {
-            if (next === "logo") dust.scrub("introCloud", "logo", () => motion.gather, "center");
-            else dust.scrub("logo", "introFigure", () => motion.figure, "edge");
-            leg = next;
-          }
-          dust.introTime = t;
-          dust.ambientDrift = (1 - clamp(motion.gather * 1.8)) * 24;
-          dust.logoColor = next === "logo" ? motion.gather : 1 - motion.figure;
-          dust.amplitude = Math.min(innerWidth * .10, 105);
+      const t = still ? Math.min(stillDuration, elapsed) : Math.min(mode === "hold" ? 3.3 : fullDuration, elapsed * rate);
+      master.time(still ? stillAt + t : t);
+      if (dust && !still) {
+        // The figure's buffers go up while the gathered logo holds still, well before anything flies.
+        const next = t < 3.1 ? "logo" : "introFigure";
+        if (next !== leg) {
+          if (next === "logo") dust.scrub("introCloud", "logo", () => motion.gather, "center");
+          else dust.scrub("logo", "introFigure", () => 0, "center");
+          leg = next;
         }
+        dust.introTime = t;
+        dust.flightTime = Math.max(0, t - formAt);
+        dust.ambientDrift = (1 - clamp(motion.gather * 1.8)) * 24;
+        dust.logoColor = motion.gather;
+        dust.amplitude = Math.min(innerWidth * .10, 105);
       }
 
       const reveal = motion.reveal;
       if (dust && !still) {
         dust.opacity = motion.opacity;
-        dust.flightReveal = reveal;
         dust.departure = motion.page;
-        dust.skipProgress = motion.seek;
       }
       if (stage && stage.reveal !== (still ? 1 : reveal)) stage.reveal = still ? 1 : reveal;
       const mark = still ? 1 - reveal : motion.mark;
@@ -364,46 +366,31 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         element.style.setProperty("--mark", String(mark));
         logoValue = mark;
       }
-      const glitching = !still && cutAt === undefined && ((t >= 2.58 && t < 3.0) || (t >= 3.35 && t < 3.7));
+      const glitching = !still && ((t >= 2.58 && t < 3.0) || (t >= 3.35 && t < 3.7));
       applyGlitch(t, glitching, mark);
       const pageProgress = still ? reveal : motion.page;
-      html.style.setProperty("--entry", String(pageProgress));
+      if (pageProgress !== entryValue) {
+        html.style.setProperty("--entry", String(pageProgress));
+        entryValue = pageProgress;
+      }
       if (stage && stage.entry !== pageProgress) {
         stage.entry = pageProgress;
         stage.requestFrame();
       }
-      if (!pageRevealed && (still ? reveal > 0 : cutAt === undefined ? t >= handoffAt : skipTime >= .7)) {
+      if (!pageRevealed && (still ? reveal > 0 : t >= handoffAt)) {
         pageRevealed = true;
         delete html.dataset.loading;
         performance.mark("calibration:nav-drop");
         stage?.beginAttentionField(now);
-        if (!still) wakeAt(cutAt === undefined ? began + fullDuration * 1000 / rate : cutAt + 900);
+        if (!still) wakeAt(began + fullDuration * 1000 / rate);
       }
-      element.toggleAttribute("data-can-skip", !still && cutAt === undefined && elapsed >= 1.5 && t >= 1.5 && (fullDuration - t) / rate >= .9);
       if (!debug.current!.hidden) {
-        const beat = cutAt !== undefined ? siteCopy.skip : still ? siteCopy.loaderSoftFade : siteCopy.loaderBeats[beats.findLastIndex(time => t >= time)];
+        const beat = still ? siteCopy.loaderSoftFade : siteCopy.loaderBeats[beats.findLastIndex(time => t >= time)];
         debug.current!.textContent = `${beat} / ${elapsed.toFixed(2)}s`;
       }
-      if (cutAt !== undefined ? skipTime >= .9 : t >= (still ? 1.2 : fullDuration)) finish();
+      if (t >= (still ? stillDuration : fullDuration)) finish();
       else frame = nextFrame(paint);
     }
-
-    skip.current = () => {
-      if (!element.hasAttribute("data-can-skip") || cutAt !== undefined) return;
-      cutAt = performance.now();
-      wakeAt(cutAt + 700);
-      element.removeAttribute("data-can-skip");
-      const from = { ...motion };
-      // Truncate the pending full run and continue from the currently rendered dust.
-      master.clear();
-      master.fromTo(motion, from, {
-        mark: 0, opacity: Math.max(.85, from.opacity), seek: 1,
-        duration: .5, ease: "power2.inOut", immediateRender: false
-      }, skipAt)
-        .to(motion, { reveal: 1, opacity: 0, duration: .4, ease: "power1.inOut" }, skipAt + .5)
-        .to(motion, { page: 1, duration: .2, ease: "power1.inOut" }, skipAt + .7);
-      if (dust) dust.introTime = lastTime;
-    };
 
     function restore(event: PageTransitionEvent) {
       if (event.persisted && !released) {
@@ -420,7 +407,6 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
       frame?.();
       window.clearTimeout(deadline);
       master.kill();
-      skip.current = null;
       window.removeEventListener("pageshow", restore);
       document.removeEventListener("keydown", onKey);
       delete html.dataset.calibrationRunning;
@@ -433,7 +419,7 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         stage.requestFrame();
       }
       if (dust) {
-        dust.opacity = dust.departure = dust.skipProgress = dust.flightReveal = 0;
+        dust.opacity = dust.departure = dust.flightTime = dust.logoColor = 0;
         dust.introTime = undefined;
         dust.ambientDrift = 0;
       }
@@ -451,7 +437,6 @@ export function Loader({ experience, failed }: { experience: Experience | null; 
         <span key={i} className="calibration-glitch-layer" ref={el => { glitchLayers.current[i] = el; }} />
       ))}
     </div>
-    <button className="calibration-skip label" onClick={() => skip.current?.()}>{siteCopy.skip}</button>
     <div className="calibration-debug label" ref={debug} hidden aria-hidden="true" />
   </div>;
 }

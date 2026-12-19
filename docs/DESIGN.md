@@ -483,3 +483,14 @@ By the owner's request About no longer sticks on desktop: the 60vh CSS hold (`ho
 The X still completes while About's top goes from 60% to 20% of the window, and still leaves from Journey top 70%. Between the two it now rests for half a screen of scroll instead of 110vh. The dust targets already handled a section without a hold.
 The space under the banner is 32px instead of 81px at 1440 (`--space-8`, also on phones).
 Evidence: at 1440, 12 of 52 steps of 45px through About used to leave it still; now none do. `docs/critiques/about-banner/after` is refreshed.
+
+## Loader outro: the dust builds the figure, then the figure appears
+By the owner's brief the logo-to-figure flight is slower and has one order: dust leaves the logo and builds the head first and the shoulders last (1.8 s per particle, .6 s stagger), holds .15 s, then cross-fades to the real figure in .6 s. The loader now runs 7.6 s instead of 5.3 s. This supersedes HANDOVER's "one natural motion" overlap and its arrival map.
+The old outro held 60 fps; it looked jerky because 40,000 unpaired particles crossed at random in .78 s while the figure was already showing through. Logo and figure points are now paired row by row, left to right, before the clock starts (`pairPoints`), and the path is a pure function of elapsed time. Timing: `src/gl/formation.ts` and the top of `Loader.tsx`.
+The Skip button is gone, by the owner's decision; this supersedes HANDOVER's "loader skippable". Reduced motion holds the logo .8 s and cross-fades in .4 s.
+The only hero shader change is an additive `uFade` (default 1) for the cross-fade; the golden frames differ by 0 pixels.
+Evidence: `docs/critiques/loader-formation/`, `scripts/loader.spec.ts`, `scripts/shader.spec.ts`.
+
+## Hero exit: ANOMALY leaves before the figure does
+The doubled word was one lettering layer cut into three bands that slid left at different speeds, plus dust that started on the letters' edges and drew a second outline. Both are gone: the word dissolves in place with its own grain and is gone by 37% of the hero's scroll-out, with the date and Explore speakers.
+The figure starts to erode at 32% (`heroExit` in `src/lib/anomalyX.ts`), so the word never shows through a half-erased body. The dust for the About X leaves from the shoulders; the cells still fill from right to left in the same window.

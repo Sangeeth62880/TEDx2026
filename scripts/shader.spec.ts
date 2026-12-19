@@ -263,8 +263,9 @@ test.describe("P2 hero shader", () => {
       window.scrollTo(0, rect.top + rect.height * .45);
     });
     const value = async () => Number(await canvas.getAttribute("data-rendered-dissolve"));
-    await expect.poll(value).toBeGreaterThan(.44);
-    await expect.poll(value).toBeLessThan(.46);
+    // The figure holds until ANOMALY has gone: (.45 - .32) / (1 - .32).
+    await expect.poll(value).toBeGreaterThan(.18);
+    await expect.poll(value).toBeLessThan(.21);
     const scrubbedDissolve = await value();
     await page.screenshot({ path: join(output, "scroll-exit-045.png") });
 

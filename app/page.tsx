@@ -38,7 +38,7 @@ export default async function Home({
   return <>
     <SiteHeader />
     <main>
-      <div className={styles.page} style={{ "--hero-grey": heroColor.greyValue, "--hero-grain": heroColor.grainOpacity } as CSSProperties}>
+      <div className={styles.page} style={{ "--hero-grain": heroColor.grainOpacity } as CSSProperties}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
           <p className={`label ${styles.eyebrow}`}>
             <span>{siteCopy.date.toUpperCase()} {tba(event.date)}</span>

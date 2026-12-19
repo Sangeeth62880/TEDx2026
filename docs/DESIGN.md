@@ -534,5 +534,10 @@ Evidence: `scripts/team.spec.ts` logs each leg's phases and lengths against Merc
 By the owner's request. Every value is in `src/config/heroColor.ts`; nothing moves and no copy changes.
 The figure is graded in an added step of `composite.frag` (`uGrade`, off by default), so the golden frames still differ by 0 pixels. Levels and the S curve act on brightness only and saturation never brightens, because per-channel crushing turned the reds neon and clipped the face. The red is the site's `--red`. The loader samples this same render, so its dust matches; the dust into About already uses `--red`.
 The vignette belongs to the hero now, not the viewport: 40% at the edges, fading to exactly `--bg` where About starts. The glow is 15% smaller; its strength is 2, which makes the red that shows beside the head about 25% stronger than before (1.25 left it dimmer, as most of the glow is behind the head).
-The frame, ticks, corners and ANOMALY's stripes are a neutral `#5a5a5e`. The Attention Field goes from .13 to .09, so it keeps its distance from the darker figure (`hero-field.spec.ts`). The static fallback has its own graded export (`scripts/hero-fallback.mjs`); the originals stay for the other pages.
+ANOMALY's stripes are a neutral `#5a5a5e`. The Attention Field goes from .13 to .09, so it keeps its distance from the darker figure (`hero-field.spec.ts`). The static fallback has its own graded export (`scripts/hero-fallback.mjs`); the originals stay for the other pages.
 Evidence: `docs/critiques/hero-contrast/{before,after}`.
+
+## Hero frame back to its faint lines, polish tests brought up to date
+The owner rejected the solid grey frame: at full strength the ruler ticks read as new lines and the border as too heavy. The border is `--hair` again, the ticks 8% and the corner crosses 35% of `--ink`, exactly as before the contrast work. `greyValue` now only colours ANOMALY's stripes.
+Two `polish.spec.ts` checks described parts that are gone: the loader's CALIBRATING label (removed on purpose in 7e0ddab) and the old booking component. They now check the loader's named logo, and that the address cannot open registration on the current Tickets page.
+Evidence: `docs/critiques/hero-contrast/after`.

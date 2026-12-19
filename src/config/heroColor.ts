@@ -19,7 +19,7 @@ export const heroColor = {
   glowRadius: .85,
   /** Background: how much darker the edges are than the page. Fades out at the hero's bottom edge. */
   edgeDarkness: .4,
-  /** Frame lines, ruler ticks, corner marks and the stripes in ANOMALY. */
+  /** The stripes in ANOMALY. */
   greyValue: "#5a5a5e",
   /** How far the stripes in ANOMALY go from the letters' off-white to greyValue. */
   stripeOpacity: .5,

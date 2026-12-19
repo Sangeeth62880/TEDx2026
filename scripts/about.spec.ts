@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
+import { aboutBanner } from "../src/config/about";
 import { content, siteCopy } from "../src/content/content";
 
 const output = process.env.TEDX_ABOUT_DIR ?? "test-results/about";
@@ -35,7 +36,7 @@ test("About keeps real text, a decorative canvas and one red x", async ({ page }
   const statement = page.locator("#about [data-about-text]");
   await expect(statement).toHaveText(content.about.statement);
   await expect(page.locator("#about h2")).toHaveText(siteCopy.baseline);
-  for (const fact of siteCopy.aboutFacts) await expect(page.locator("#about").getByText(fact, { exact: true })).toBeAttached();
+  await expect(page.locator("#about").getByText(aboutBanner.banner.join(" · "), { exact: true })).toBeAttached();
   const marked = statement.locator("span[class*=markX]");
   await expect(marked).toHaveCount(1);
   await expect(marked).toHaveText("x");

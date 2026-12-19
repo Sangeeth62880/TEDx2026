@@ -650,7 +650,6 @@ export const siteCopy = {
   view: "VIEW",
   close: "Close",
   archiveName: "ARCHIVE",
-  aboutFacts: ["INDEPENDENT TEDx EVENT", "COCHIN UNIVERSITY OF SCIENCE AND TECHNOLOGY", "KOCHI, INDIA"],
   subject: "SUBJECT 00",
   fieldDeviation: "DEVIATION DETECTED",
   about: "About TEDxCUSAT",

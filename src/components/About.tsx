@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { content, siteCopy } from "@/content/content";
 import { ANOMALY_X, anomalyX } from "@/lib/anomalyX";
 import { useReducedMotion } from "@/lib/motion";
+import { AboutBanner } from "./about/AboutBanner";
 import { AnomalyXField } from "./about/AnomalyXField";
 import { Journey } from "./Journey";
 import { Hud } from "./global/Hud";
@@ -119,9 +120,7 @@ export function About() {
           <canvas ref={canvas} className={styles.fieldCanvas} aria-hidden="true" />
           <span className={styles.sr}>{siteCopy.baselineField}</span>
         </div>
-        <ul className={`label ${styles.facts}`} data-about-reveal>
-          {siteCopy.aboutFacts.map(fact => <li key={fact}>{fact}</li>)}
-        </ul>
+        <div className={`label ${styles.facts}`} data-about-reveal><AboutBanner /></div>
       </div>
     </section>
     <Journey />

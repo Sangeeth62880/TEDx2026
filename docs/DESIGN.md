@@ -470,3 +470,9 @@ Evidence: `docs/critiques/calm-hero/`, the first frames of a burst before and af
 By the owner's request, hovering or focusing a Past speakers card or a Team tile resolves its photo to colour and shows the red "×". On Team the other photos in the group dim to .7, as before.
 Team names and roles stay under every tile; the old overlay caption does not return. Nothing moves or scales.
 Evidence: `scripts/team.spec.ts`, `scripts/pointer.spec.ts`, `docs/critiques/photo-hover/`.
+
+## About: the bottom strip becomes a rolling banner
+By the owner's brief the static facts strip under About is now one slow line moving right to left, in the same frame, type and colour, with a red "×" at cap height between items. Text and speed (40 px/s at every width) are in `src/config/about.ts`; `siteCopy.aboutFacts` is gone.
+It is a CSS transform animation, so it adds no frame loop. The script only measures one set's width (on font load and resize) and pauses it while About is off screen. Nothing reacts to the mouse or the scroll.
+It keeps `data-about-reveal`, so it enters with the strip's old timing. Reduced motion shows one still, centred line. On phones the strip is now one line instead of wrapping, so About is 76px shorter at 390.
+Evidence: `scripts/about-banner.spec.ts`, `docs/critiques/about-banner/{before,after}`.

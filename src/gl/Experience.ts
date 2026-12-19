@@ -293,6 +293,7 @@ export class Experience {
     this.createMaterials();
     await breathe();
     if (this.disposed || !this.shader) return;
+    this.canvas.dataset.heroReady = "true";
     this.createDust();
     if (this.wantsFigure) {
       const look = this.shader.drawLook(this.measure(), getQuality().heroScale, origin + stillSeconds * 1000, origin);
@@ -305,7 +306,6 @@ export class Experience {
       await inSlices(this.dust.prepareFigure(this.shader.readLook(look)));
       if (this.disposed || !this.shader) return;
     }
-    this.canvas.dataset.heroReady = "true";
     this.mounting = false;
     this.resetClock();
   }

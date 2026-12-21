@@ -17,7 +17,10 @@ async function go(page: Page, y: number, wait = 350) {
   });
 }
 
-/** Red-dominant pixels inside the About panel: the X. */
+/**
+ * Red-dominant pixels inside the About panel: the X. Counted by dominance rather than full strength, so the X's
+ * .85–1 opacity breathing does not move the count between samples.
+ */
 async function redPixels(page: Page) {
   const box = (await page.locator("#baseline-field").boundingBox())!;
   const view = page.viewportSize()!;
@@ -26,7 +29,7 @@ async function redPixels(page: Page) {
   const shot = await page.screenshot({ clip: { x: box.x, y, width: box.width, height: bottom - y } });
   const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
   let red = 0;
-  for (let i = 0; i < data.length; i += info.channels) if (data[i] > 150 && data[i + 1] < 90 && data[i + 2] < 90) red++;
+  for (let i = 0; i < data.length; i += info.channels) if (data[i] - Math.max(data[i + 1], data[i + 2]) > 60) red++;
   return red;
 }
 

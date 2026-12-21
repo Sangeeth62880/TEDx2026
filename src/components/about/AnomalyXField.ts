@@ -1,39 +1,55 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
-import { baselineRotation, blitGlyph, glyphSet } from "@/lib/grid/glyphs";
+import { baselineRotation, blitGlyph, glyphSprite } from "@/lib/grid/glyphs";
 import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const outCubic = (t: number) => 1 - (1 - t) ** 3;
-const inOutCubic = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const random = (a: number, b: number) => a + Math.random() * (b - a);
+const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /**
- * The About panel: one 2D canvas of "+" marks with a red "×" X. It runs on the shared gsap.ticker (the project's
- * single loop) only while the panel is near the viewport, and reads scroll progress from the shared store.
+ * About's marks: from the clearing study, sized to the cell so 42 columns still read as marks. The resting "×" has its
+ * own sprite, drawn rotated and swollen as vectors, so it stays crisp; the rotated "+" is only seen mid-turn.
+ */
+function markSprites(ink: string, red: string, dpr: number, cell: number) {
+  const { scale, base, growth, stroke, heavyFrom } = C.marks;
+  // Sprite edges (mark + 4px) are even whole pixels, so a mark on a whole-pixel cell centre blits 1:1, unresampled.
+  const even = (mark: number) => Math.max(2, 2 * Math.round((mark + 4) / 2)) - 4;
+  const size = even(Math.min(cell * scale, base + (cell - 14) * growth)), width = cell > heavyFrom ? stroke[1] : stroke[0];
+  const swollen = even(size * (1 + C.turn.swell));
+  return {
+    plus: glyphSprite(ink, dpr, false, size, width), red: glyphSprite(red, dpr, false, size, width), size: size + 4,
+    cross: glyphSprite(red, dpr, true, swollen, width), crossSize: swollen + 4,
+  };
+}
+
+/**
+ * The About panel ("the clearing"): one 2D canvas of "+" marks over the whole frame. The hero's dust turns the X's
+ * cells into red "×", and a block of cells drops out to make room for the statement. It runs on the shared
+ * gsap.ticker (the project's single loop) only while the panel is near the viewport, and reads scroll progress from
+ * the shared store.
  */
 export class AnomalyXField {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly resize: ResizeObserver;
   private readonly visibility: IntersectionObserver;
   private readonly nearby: IntersectionObserver;
-  private readonly capacity = Math.max(...Object.values(C.grid).map(grid => grid.cols * grid.rows));
-  // Flat per-cell state.
-  private readonly x = new Float32Array(this.capacity);
-  private readonly y = new Float32Array(this.capacity);
-  private readonly rotation = new Float32Array(this.capacity);
-  private readonly scale = new Float32Array(this.capacity);
-  private readonly opacity = new Float32Array(this.capacity);
-  private readonly progress = new Float32Array(this.capacity);
-  private readonly isAnomaly = new Uint8Array(this.capacity);
-  private readonly present = new Uint8Array(this.capacity);
-  private readonly changedAt = new Float32Array(this.capacity);
-  private readonly lum = new Float32Array(this.capacity);
+  // Flat per-cell state, grown with the grid (rows follow the panel's height).
+  private capacity = 0;
+  private x = new Float32Array(0);
+  private y = new Float32Array(0);
+  /** 0 = "+", 1 = red "×". */
+  private turn = new Float32Array(0);
+  /** Seconds after the clearing opens before this cell drops out. */
+  private dropAt = new Float32Array(0);
+  private lum = new Float32Array(0);
   private layout?: XLayout;
-  private sprites?: ReturnType<typeof glyphSet>;
+  private sprites?: ReturnType<typeof markSprites>;
+  /** When the clearing opened (performance.now), or Infinity while it is closed. */
+  private clearedAt = Infinity;
   private dpr = 1;
   private width = 0;
   private height = 0;
@@ -46,16 +62,20 @@ export class AnomalyXField {
   private photos?: { images: HTMLImageElement[]; maps: Float32Array[]; index: number; wipeAt: number };
   private disposed = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly panel: HTMLElement, private readonly reduced: boolean) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly panel: HTMLElement,
+    private readonly text: HTMLElement, private readonly section: HTMLElement, private readonly reduced: boolean) {
     this.ctx = canvas.getContext("2d")!;
-    this.resize = new ResizeObserver(([entry]) => {
+    // The panel's size sets the grid; the statement's (web font swap) sets the clearing.
+    this.resize = new ResizeObserver(() => {
       clearTimeout(this.debounce);
-      const { width, height } = entry.contentRect;
       // The first layout is immediate so nothing renders against a stale grid.
-      if (!this.layout) this.relayout(width, height);
-      else this.debounce = setTimeout(() => this.relayout(width, height), C.resizeDebounceMs);
+      if (!this.layout) this.relayout();
+      else this.debounce = setTimeout(() => this.relayout(), C.resizeDebounceMs);
     });
     this.resize.observe(panel);
+    this.resize.observe(text);
+    // Reduced motion: the clearing is simply open.
+    if (reduced) section.toggleAttribute("data-cleared", true);
     this.visibility = new IntersectionObserver(([entry]) => this.setRunning(entry.isIntersecting), { rootMargin: "50% 0px" });
     this.visibility.observe(panel);
     this.nearby = new IntersectionObserver(([entry]) => {
@@ -65,27 +85,43 @@ export class AnomalyXField {
     panel.addEventListener("pointerdown", this.onTap);
   }
 
-  private relayout(width: number, height: number) {
+  private relayout() {
+    const width = this.panel.clientWidth, height = this.panel.clientHeight;
     if (this.disposed || width < 1 || height < 1) return;
     this.width = width;
     this.height = height;
     this.dpr = Math.min(2, devicePixelRatio || 1);
     this.canvas.width = Math.round(width * this.dpr);
     this.canvas.height = Math.round(height * this.dpr);
-    const layout = computeLayout(width, height, innerWidth);
+    const text = this.text;
+    const layout = computeLayout(width, height, innerWidth, textWidth => {
+      text.style.width = `${textWidth}px`;
+      return text.offsetHeight;
+    });
+    text.style.top = `${layout.textTop}px`;
     this.layout = layout;
     anomalyX.layout = layout;
     anomalyX.measure();
     const styles = getComputedStyle(this.panel);
     const ink = styles.getPropertyValue("--ink").trim(), red = styles.getPropertyValue("--red").trim();
-    this.sprites = glyphSet(ink, red, this.dpr, layout.cell);
+    this.sprites = markSprites(ink, red, this.dpr, layout.cell);
     const { cols, cell, padX, padY } = layout;
-    for (let i = 0; i < cols * layout.rows; i++) {
-      this.x[i] = padX + (i % cols + .5) * cell;
-      this.y[i] = padY + (Math.floor(i / cols) + .5) * cell;
-      this.isAnomaly[i] = layout.anomaly[i];
-      this.present[i] = 0;
-      this.changedAt[i] = -Infinity;
+    const total = cols * layout.rows;
+    if (total > this.capacity) {
+      this.capacity = total;
+      this.x = new Float32Array(total);
+      this.y = new Float32Array(total);
+      this.turn = new Float32Array(total);
+      this.dropAt = new Float32Array(total);
+      this.lum = new Float32Array(total);
+    }
+    const [early, late] = C.clearing.delay;
+    for (let i = 0; i < total; i++) {
+      const col = i % cols, row = Math.floor(i / cols);
+      this.x[i] = padX + (col + .5) * cell;
+      this.y[i] = padY + (row + .5) * cell;
+      this.turn[i] = this.reduced ? layout.anomaly[i] : 0;
+      this.dropAt[i] = C.clearing.start + early + (late - early) * hash(col, row);
       this.lum[i] = 1;
     }
     if (this.photos) this.mapPhotos();
@@ -135,6 +171,13 @@ export class AnomalyXField {
     this.glitch = undefined;
   };
 
+  /** Opens the clearing (cells drop out, then CSS brings in the statement), or closes it again above About. */
+  private setCleared(open: boolean, now: number) {
+    if (open === Number.isFinite(this.clearedAt)) return;
+    this.clearedAt = open ? now : Infinity;
+    this.section.toggleAttribute("data-cleared", open);
+  }
+
   private draw(now: number) {
     const l = this.layout, s = this.sprites;
     if (!l || !s || this.disposed) return;
@@ -147,6 +190,12 @@ export class AnomalyXField {
     // The bar exit's window runs into the Journey pin; the grid still fades while it is on screen.
     const gridExit = anomalyX.measured?.toBar ? Math.min(1, exit / (C.particles.exitBar.leave + .2)) : exit;
 
+    // The clearing runs on its own clock once the headline window is mostly in, so it always finishes.
+    if (motion) {
+      if (enter >= C.clearing.play) this.setCleared(true, now);
+      else if (enter <= C.clearing.reset) this.setCleared(false, now);
+    }
+    const cleared = motion ? (now - this.clearedAt) / 1000 : Infinity;
 
     // Idle glitch: only on the assembled X, through the shared anomaly lock.
     if (this.glitch && now >= this.glitch.until) this.settleGlitch();
@@ -159,58 +208,52 @@ export class AnomalyXField {
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const half = s.size / 2;
+    const half = s.size / 2, crossHalf = s.crossSize / 2;
     const { cols, rows, cell } = l;
     const total = cols * rows;
     const t = now * C.baseline.noiseStep;
+    const step = dt / C.turn.ms;
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
-      let x = this.x[i];
-      const y = this.y[i];
+      const order = C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2);
+      const fadeIn = smooth(order, order + .4, enter);
+      const leave = .65 * exitOrder(col, row, cols, rows);
+      const fadeOut = 1 - smooth(leave, leave + .35, gridExit);
+      let alpha = C.baseline.opacity * fadeIn * fadeOut;
+      const wobble = baselineRotation(col, row, t, 0, motion);
 
-      if (this.isAnomaly[i]) {
-        const present = Number(!motion || (build >= l.arrival[i] && exit < l.emit[i]));
-        if (present !== this.present[i]) {
-          this.present[i] = present;
-          this.changedAt[i] = motion ? now : -Infinity;
+      if (l.anomaly[i]) {
+        // The cell turns to a red "×" while its dust is landed, and back to "+" when the dust leaves for Journey.
+        const present = !motion || (build >= l.arrival[i] && exit < l.emit[i]);
+        const k = motion ? clamp(this.turn[i] + (present ? step : -step)) : Number(present);
+        this.turn[i] = k;
+        if (k > 0) {
+          let x = this.x[i], scale = 1 + C.turn.swell * k + C.turn.overshoot * Math.sin(k * Math.PI), sprite = s.plus;
+          if (k > .5) {
+            sprite = s.red;
+            alpha = 1;
+            if (motion) {
+              const phase = now / C.anomaly.breathePeriod * Math.PI * 2 - (col + row) * .35;
+              alpha = C.anomaly.breatheMin + (1 - C.anomaly.breatheMin) * (.5 + .5 * Math.sin(phase));
+              if (photoMix) {
+                const lum = this.lum[i];
+                scale *= C.photos.scale[0] + (C.photos.scale[1] - C.photos.scale[0]) * lum;
+                alpha *= C.photos.opacity[0] + (C.photos.opacity[1] - C.photos.opacity[0]) * lum;
+              }
+              if (this.glitch && row >= this.glitch.from && row <= this.glitch.to) x += this.glitch.shift * cell;
+            }
+          } else alpha += C.turn.inkLift * k;
+          // At rest the "×" sprite already carries the swell: drawn at exactly 1 unless the archive layer scales it.
+          if (k >= 1) blitGlyph(ctx, s.cross, x, this.y[i], 0, photoMix ? scale / (1 + C.turn.swell) : 1, alpha, crossHalf, dpr);
+          else blitGlyph(ctx, sprite, x, this.y[i], wobble * (1 - k) + k * Math.PI / 4, scale, alpha, half, dpr);
+          continue;
         }
-        const age = now - this.changedAt[i];
-        let scale: number = C.anomaly.scale, alpha = 1;
-        if (present) {
-          const pop = clamp(age / C.anomaly.popMs);
-          if (pop < 1) scale = pop < .55 ? C.anomaly.popPeak * outCubic(pop / .55)
-            : C.anomaly.popPeak + (C.anomaly.scale - C.anomaly.popPeak) * inOutCubic((pop - .55) / .45);
-        } else {
-          alpha = 1 - clamp(age / C.anomaly.fadeMs);
-          if (alpha <= 0) continue;
-        }
-        if (motion) {
-          const phase = now / C.anomaly.breathePeriod * Math.PI * 2 - (col + row) * .35;
-          alpha *= C.anomaly.breatheMin + (1 - C.anomaly.breatheMin) * (.5 + .5 * Math.sin(phase));
-          if (photoMix) {
-            const lum = this.lum[i];
-            scale *= C.photos.scale[0] + (C.photos.scale[1] - C.photos.scale[0]) * lum;
-            alpha *= C.photos.opacity[0] + (C.photos.opacity[1] - C.photos.opacity[0]) * lum;
-          }
-          if (this.glitch && row >= this.glitch.from && row <= this.glitch.to) x += this.glitch.shift * cell;
-        }
-        this.scale[i] = scale;
-        this.opacity[i] = alpha;
-        this.rotation[i] = 0;
-        blitGlyph(ctx, s.cross, x, y, 0, scale, alpha, half, dpr);
-        continue;
+      } else if (l.clear[i]) {
+        // Drop-out: each cleared cell vanishes at its own moment.
+        alpha *= 1 - clamp((cleared - this.dropAt[i]) / C.clearing.fade);
       }
-
-      const fadeIn = smooth(C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2),
-        C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2) + .4, enter);
-      const fadeOut = 1 - smooth(.65 * exitOrder(col, row, cols, rows), .65 * exitOrder(col, row, cols, rows) + .35, gridExit);
-      const alpha = C.baseline.opacity * fadeIn * fadeOut;
-      this.opacity[i] = alpha;
       if (alpha <= .002) continue;
-      const rotation = baselineRotation(col, row, t, 0, motion);
-      this.rotation[i] = rotation;
-      this.scale[i] = 1;
-      blitGlyph(ctx, s.plus, x, y, rotation, 1, alpha, half, dpr);
+      blitGlyph(ctx, s.plus, this.x[i], this.y[i], wobble, 1, alpha, half, dpr);
     }
     ctx.globalAlpha = 1;
   }
@@ -279,6 +322,7 @@ export class AnomalyXField {
     this.panel.removeEventListener("pointerdown", this.onTap);
     gsap.ticker.remove(this.tick);
     this.settleGlitch();
+    this.section.removeAttribute("data-cleared");
     if (anomalyX.layout === this.layout) anomalyX.layout = undefined;
   }
 }

@@ -160,7 +160,19 @@ body:has(:global(.calibration)) .frameInstruments { opacity: var(--entry,0); }
   text-wrap: pretty;
 }
 .statement b { font-weight: 650; }
-.lineOut, .lineWord { display: inline-block; }
+.lineWord { display: inline-block; }
+/* The About → Journey scan line; the script moves it and shows it only while it crosses. */
+.scanLine {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 3;
+  width: 1px;
+  background: var(--red);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
 .markX { color: var(--red); }
 /* Arrival: after the cells drop out, each line rises 10px and fades in on its own clock (no scrub), so it always lands. */
 @media (prefers-reduced-motion: no-preference) {

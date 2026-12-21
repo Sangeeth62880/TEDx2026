@@ -7,7 +7,7 @@ import { sample, raster, scatter, type Samples } from "./targets";
 import { atOnce } from "@/lib/slices";
 import { linkProgram, returnProgram, type ProgramSource } from "./programs";
 import { FORMATION, revealSweep } from "./formation";
-import { ANOMALY_X, anomalyX, exitDelay, exitLand, exitOrder } from "@/lib/anomalyX";
+import { ANOMALY_X, anomalyX } from "@/lib/anomalyX";
 
 type Rect = [number, number, number, number];
 type Delay = "center" | "edge" | "random";
@@ -92,15 +92,13 @@ export class DustDirector {
   /** Particles that land on the About X (3 per anomaly cell); the rest fade on the way as before. */
   private marks = 0;
   private layoutVersion = -1;
-  private baselineMode: "" | "build" | "exit" = "";
+  private baselineMode: "" | "build" = "";
   private prepared = "";
   private buildTiming?: Timing;
-  private exitTiming?: Timing;
   private readonly noEnds = new Float32Array(this.capacity);
   private readonly logoRect: Rect = [0, 0, 1, 1];
   private readonly figureRect: Rect = [0, 0, 1, 1];
   private readonly gridRectValue: Rect = [0, 0, 1, 1];
-  private readonly nodeRectValue: Rect = [0, 0, 1, 1];
 
 
   constructor(private gl: WebGL2RenderingContext, private wake: () => void,
@@ -201,12 +199,6 @@ export class DustDirector {
     return r;
   };
 
-  private nodeRect = (): Rect => {
-    const box = anomalyX.nodeBox(), r = this.nodeRectValue;
-    if (box) { r[0] = box.left + box.width / 2 - innerWidth / 2; r[1] = box.top + box.height / 2 - innerHeight / 2; r[2] = box.width; r[3] = box.height; }
-    return r;
-  };
-
   /** Picks up a new About grid (resize or breakpoint) so in-flight dust never targets stale cells. */
   configureBaseline() {
     const layout = anomalyX.layout;
@@ -247,12 +239,11 @@ export class DustDirector {
     if (key === this.prepared) return;
     this.prepared = key;
     const source = this.targets.get(from)!, sourceRect = source.rect(), grid = this.gridRect();
-    const { cols, rows, cell, cells, perCell, arrival, emit } = layout;
+    const { cols, rows, cell, cells, perCell, arrival } = layout;
     const width = cols * cell, height = rows * cell, total = cols * rows;
     const cap = this.capacity, marks = this.marks;
-    const toPoints = new Float32Array(cap * 3), nodePoints = new Float32Array(cap * 3);
+    const toPoints = new Float32Array(cap * 3);
     const build = { delays: new Float32Array(cap), ends: new Float32Array(cap) };
-    const exit = { delays: new Float32Array(cap), ends: new Float32Array(cap) };
     let seed = 911;
     const random = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -266,25 +257,17 @@ export class DustDirector {
       const index = i % total;
       toPoints[3 * i] = (index % cols + .5) / cols - .5;
       toPoints[3 * i + 1] = (Math.floor(index / cols) + .5) / rows - .5;
-      nodePoints[3 * i] = (random() - .5) * .7;
-      nodePoints[3 * i + 1] = (random() - .5) * .5;
-      exit.delays[i] = 2;
-      exit.ends[i] = 3;
     }
     const sourceX = (i: number) => sourceRect[0] + source.points[3 * i] * sourceRect[2];
     const sourceY = (i: number) => sourceRect[1] + source.points[3 * i + 1] * sourceRect[3];
     const order = Array.from({ length: marks }, (_, i) => i).sort((a, b) => sourceX(a) - sourceX(b));
     const sorted = Array.from(cells).sort((a, b) => (a % cols) - (b % cols) || a - b);
-    // On the timeline bar the X spreads out by column, left arm to the left end, and settles on the tick line.
-    const toBar = anomalyX.measured?.toBar ?? false;
-    const firstCol = sorted.length ? sorted[0] % cols : 0, span = sorted.length ? sorted[sorted.length - 1] % cols - firstCol + 1 : 1;
     const distance = new Float32Array(sorted.length), latest = new Float32Array(sorted.length);
     let far = 1;
     const word = this.word ? this.box(this.word) : undefined, lift = anomalyX.depart(0);
     sorted.forEach((index, k) => {
       const col = index % cols, row = Math.floor(index / cols);
       const tx = grid[0] + (col + .5) * cell - width / 2, ty = grid[1] + (row + .5) * cell - height / 2;
-      const rank = exitOrder(col, row, cols, rows), start = exitDelay(rank, toBar), land = exitLand(rank, toBar);
       for (let j = 0; j < perCell; j++) {
         const i = order[k * perCell + j];
         if (i === undefined) continue;
@@ -298,15 +281,8 @@ export class DustDirector {
         const wx = word ? word.left + word.width * (k * perCell + j + .5) / marks - innerWidth / 2 : sourceX(i);
         const wy = word ? word.top + word.height * .85 - innerHeight / 2 : sourceY(i);
         distance[k] += Math.hypot(tx - wx, ty - wy) / perCell;
-        if (toBar) {
-          nodePoints[3 * i] = (col - firstCol + random()) / span - .5;
-          nodePoints[3 * i + 1] = .5 - random() * .3;
-        }
-        exit.delays[i] = start;
-        exit.ends[i] = land;
       }
       far = Math.max(far, distance[k]);
-      emit[index] = start;
     });
     sorted.forEach((index, k) => {
       const landing = Math.min(1, Math.max(.62 + .38 * distance[k] / far, latest[k] + .17));
@@ -317,34 +293,28 @@ export class DustDirector {
       }
     });
     this.targets.set("anomalyX", { points: toPoints, rect: this.gridRect });
-    this.targets.set("journeyNode", { points: nodePoints, rect: this.nodeRect });
     this.buildTiming = build;
-    this.exitTiming = exit;
   }
 
-  /** build: hero → About X (0..1). exit: About X → Journey timeline bar, or the first year on mobile (0..1). */
-  scrollBaseline(build: number, exit: number) {
+  /** build: hero → About X (0..1). The X leaves About through the scan line, without dust. */
+  scrollBaseline(build: number) {
     this.configureBaseline();
     if (!anomalyX.layout || !anomalyX.measured || !this.marks) { this.opacity = 0; return; }
-    const mode = exit > 0 ? "exit" : "build";
     this.buildProgress = build;
-    this.exitProgress = exit;
     const from = this.targets.has("heroExit") ? "heroExit" : "figure";
     const key = this.prepared;
     this.prepareBaseline(from);
-    if (mode !== this.baselineMode || key !== this.prepared) {
-      if (mode === "exit") this.scrub("anomalyX", "journeyNode", () => this.exitProgress, "center", this.exitTiming);
-      else this.scrub(from, "anomalyX", () => this.buildProgress, "center", this.buildTiming);
-      this.baselineMode = mode;
+    if (this.baselineMode !== "build" || key !== this.prepared) {
+      this.scrub(from, "anomalyX", () => this.buildProgress, "center", this.buildTiming);
+      this.baselineMode = "build";
     }
-    // Idle (fully built, or fully handed over): the overlay stops drawing.
-    this.opacity = mode === "exit" ? Number(exit < 1) : Number(build > 0 && build < 1);
+    // Idle (fully built): the overlay stops drawing.
+    this.opacity = Number(build > 0 && build < 1);
     this.amplitude = 52;
-    this.gravity = mode === "build" ? 64 : 0;
+    this.gravity = 64;
   }
 
   private buildProgress = 0;
-  private exitProgress = 0;
 
   private upload(i: number, data: Float32Array) {
     this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.buffers[i]);
@@ -478,8 +448,6 @@ export class DustDirector {
     this.scalar("uTime", this.introTime ?? now / 1000);
     this.scalar("uBaseline", Number(baseline));
     this.scalar("uBorder", 0);
-    this.scalar("uExitMode", Number(this.baselineMode === "exit"));
-    this.scalar("uExit", this.exitProgress);
     this.scalar("uBend", anomalyBend);
     this.scalar("uArchiveExit", 0);
     this.scalar("uGravity", baseline ? this.gravity : 0);
@@ -495,8 +463,7 @@ export class DustDirector {
     this.scalar("uAmbient", this.ambientDrift);
     this.scalar("uBurst", -1);
     if (this.opacity > 0) {
-      const limit = this.baselineMode === "exit" ? this.marks
-        : this.to === "scatter" ? 1800 : count;
+      const limit = this.to === "scatter" ? 1800 : count;
       this.submit(Math.min(count, limit));
     }
     const canvas = gl.canvas as HTMLCanvasElement;

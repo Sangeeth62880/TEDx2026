@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { content, siteCopy } from "@/content/content";
-import { ANOMALY_X, anomalyX } from "@/lib/anomalyX";
+import { ANOMALY_X, anomalyX, scanX } from "@/lib/anomalyX";
 import { useReducedMotion } from "@/lib/motion";
 import { AboutBanner } from "./about/AboutBanner";
 import { AnomalyXField } from "./about/AnomalyXField";
@@ -13,16 +12,16 @@ import { Hud } from "./global/Hud";
 import styles from "../../app/foundation.module.css";
 
 /**
- * The statement, word by word: the outer span carries the scrubbed exit and the inner one the arrival, both staggered
- * by rendered line. The name is set bold and its "x" is the copy's single red anomaly.
+ * The statement, word by word, so each rendered line can arrive on its own beat. The name is set bold and its "x" is
+ * the copy's single red anomaly.
  */
 function Statement({ text }: { text: string }) {
   const words = text.split(/\s+/u);
   const marked = words.findIndex(word => word.startsWith("TEDx"));
   return words.map((word, index) => <span key={index}>
-    <span className={styles.lineOut}><span className={styles.lineWord} data-line-word>
+    <span className={styles.lineWord} data-line-word>
       {index === marked ? <b>TED<span className={styles.markX}>x</span>{word.slice(4)}</b> : word}
-    </span></span>{index < words.length - 1 ? " " : ""}
+    </span>{index < words.length - 1 ? " " : ""}
   </span>);
 }
 
@@ -32,16 +31,15 @@ export function About() {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const statement = useRef<HTMLParagraphElement>(null);
+  const scan = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
   // Shared geometry for the canvas and the dust; re-measured on every ScrollTrigger refresh.
   useEffect(() => {
     const journey = document.getElementById("journey")!;
-    const node = document.querySelector<HTMLElement>("[data-journey-node]") ?? journey;
-    const bar = document.getElementById("ruler-dock") ?? journey;
     anomalyX.elements = {
       section: section.current!, hold: hold.current!, panel: panel.current!,
-      hero: document.getElementById("hero")!, journey, node, bar,
+      hero: document.getElementById("hero")!, journey,
     };
     const measure = () => anomalyX.measure();
     measure();
@@ -55,11 +53,10 @@ export function About() {
     };
   }, [reduced]);
 
-  // Text: lines arrive on the clearing's clock (CSS, keyed to data-cleared) and leave, top line first, as About
-  // hands over to Journey (scrubbed).
+  // Text: lines arrive on the clearing's clock (CSS, keyed to data-cleared), one rendered line after another.
   useEffect(() => {
     const root = section.current!, text = statement.current!;
-    const { clearing, scroll } = ANOMALY_X;
+    const { clearing } = ANOMALY_X;
     root.style.setProperty("--about-text-delay", `${clearing.textDelayMs}ms`);
     root.style.setProperty("--about-line-stagger", `${clearing.lineStaggerMs}ms`);
     if (reduced) {
@@ -69,43 +66,63 @@ export function About() {
       return () => { seen.disconnect(); delete root.dataset.reduced; root.removeAttribute("data-visible"); };
     }
     const words = [...text.querySelectorAll<HTMLElement>("[data-line-word]")];
-    const outs = words.map(word => word.parentElement as HTMLElement);
-    let exit: gsap.core.Timeline | undefined;
     let debounce: ReturnType<typeof setTimeout> | undefined;
-    const build = () => {
-      // Group words into rendered lines (read on resize only).
-      const lines = new Map<HTMLElement, number>();
+    const group = () => {
+      // Rendered lines from the words' layout positions (read on resize only).
       let line = -1, top = -Infinity;
-      outs.forEach((out, index) => {
-        if (out.offsetTop > top + 2) { line++; top = out.offsetTop; }
-        lines.set(out, line);
-        words[index].style.setProperty("--i", String(line));
-      });
-      const progress = exit?.scrollTrigger?.progress ?? 0;
-      exit?.scrollTrigger?.kill();
-      exit?.kill();
-      exit = gsap.timeline({
-        scrollTrigger: { trigger: "#journey", start: `top ${scroll.exitStart * 100}%`, end: `top ${scroll.exitEnd * 100}%`, scrub: true },
-      });
-      exit.fromTo(outs, { opacity: 1, y: 0 }, {
-        opacity: 0, y: -12, duration: .5, ease: "power2.in",
-        stagger: (index: number, out: HTMLElement) => lines.get(out)! * scroll.headlineStagger,
-      }, 0);
-      exit.progress(progress);
+      for (const word of words) {
+        if (word.offsetTop > top + 2) { line++; top = word.offsetTop; }
+        word.style.setProperty("--i", String(line));
+      }
     };
-    build();
+    group();
     const resize = new ResizeObserver(() => {
       clearTimeout(debounce);
-      debounce = setTimeout(build, ANOMALY_X.resizeDebounceMs);
+      debounce = setTimeout(group, ANOMALY_X.resizeDebounceMs);
     });
     resize.observe(text);
     return () => {
       clearTimeout(debounce);
       resize.disconnect();
-      exit?.scrollTrigger?.kill();
-      exit?.kill();
-      gsap.set(outs, { clearProps: "transform,opacity" });
       words.forEach(word => word.style.removeProperty("--i"));
+    };
+  }, [reduced]);
+
+  // Outro: a red scan line crosses the screen left to right as Journey rises into place. About stays to its right,
+  // Journey shows to its left, so the archive is uncovered where the line has passed. A function of the scroll
+  // position (one ScrollTrigger), so it reverses exactly; geometry is read on refresh only.
+  useEffect(() => {
+    if (reduced) return;
+    const about = hold.current!, line = scan.current!, journey = document.getElementById("journey")!;
+    const { start, end } = ANOMALY_X.outro;
+    let aboutLeft = 0, journeyRight = 0, width = innerWidth, shown = NaN;
+    const apply = (force = false) => {
+      const exit = anomalyX.progress(scrollY).exit;
+      if (exit === shown && !force) return;
+      shown = exit;
+      const x = scanX(exit, width);
+      about.style.clipPath = exit > 0 ? `inset(-2px -2px -2px ${Math.max(0, x - aboutLeft)}px)` : "";
+      journey.style.clipPath = exit < 1 ? `inset(-2px ${Math.max(0, journeyRight - x)}px -2px -2px)` : "";
+      line.style.transform = `translate3d(${x}px,0,0)`;
+      line.style.opacity = exit > 0 && exit < 1 ? "1" : "0";
+    };
+    const measure = () => {
+      aboutLeft = about.getBoundingClientRect().left;
+      journeyRight = journey.getBoundingClientRect().right;
+      width = document.documentElement.clientWidth;
+      apply(true);
+    };
+    const trigger = ScrollTrigger.create({
+      trigger: journey, start: `top ${start * 100}%`, end: `top ${end * 100}%`,
+      onUpdate: () => apply(), onLeave: () => apply(), onLeaveBack: () => apply(),
+    });
+    ScrollTrigger.addEventListener("refresh", measure);
+    measure();
+    return () => {
+      trigger.kill();
+      ScrollTrigger.removeEventListener("refresh", measure);
+      about.style.clipPath = journey.style.clipPath = "";
+      line.style.opacity = "0";
     };
   }, [reduced]);
 
@@ -122,6 +139,7 @@ export function About() {
         <div className={`label ${styles.facts}`} data-about-reveal><AboutBanner /></div>
       </div>
     </section>
+    <div ref={scan} className={styles.scanLine} aria-hidden="true" />
     <Journey />
     <Hud />
   </>;

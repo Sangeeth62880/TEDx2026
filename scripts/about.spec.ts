@@ -49,7 +49,7 @@ test("About keeps real text, a decorative canvas and one red x", async ({ page }
   await expect(page.locator("[data-hunt], [data-hunt-count]")).toHaveCount(0);
 });
 
-test("dust builds the X, hands it to Journey and reverses cleanly", async ({ page }, info) => {
+test("dust builds the X, a scan line hands over to Journey, the bar forms on arrival, and it all reverses", async ({ page }, info) => {
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
   const errors: string[] = [];
@@ -61,26 +61,44 @@ test("dust builds the X, hands it to Journey and reverses cleanly", async ({ pag
   const height = page.viewportSize()!.height;
   const top = (selector: string) => page.locator(selector).evaluate(node => node.getBoundingClientRect().top + scrollY);
   const about = await top("#about"), journey = await top("#journey");
+  const bar = page.locator("[data-journey-transport]"), line = page.locator("[class*=scanLine]");
+  const clip = (selector: string) => page.locator(selector).evaluate(node => (node as HTMLElement).style.clipPath);
 
   await go(page, about - height * .55);
   const building = await redPixels(page);
   await go(page, about, 900);
   const built = await redPixels(page);
   await page.screenshot({ path: join(dir, "x-built.png") });
-  // At rest the overlay is idle: no dust transition and the X is complete.
+  // At rest the overlay is idle: no dust transition and the X is complete. The scan line is hidden.
   await expect(page.locator("canvas[data-hero-ready]")).not.toHaveAttribute("data-dust-transition");
   expect(built).toBeGreaterThan(building);
   expect(built).toBeGreaterThan(150);
+  await expect(line).toHaveCSS("opacity", "0");
 
+  // Halfway: the line is on screen, About is cut to its right and Journey to its left. No dust flies.
   await go(page, journey - height * .5);
-  await expect(page.locator("canvas[data-hero-ready]")).toHaveAttribute("data-dust-transition");
-  await go(page, journey - height * (page.viewportSize()!.width >= 768 ? -.2 : .3), 900);
-  expect(await redPixels(page)).toBeLessThan(built / 4);
-
-  // Back up: the X reassembles from the node and the overlay goes idle again.
-  await go(page, about, 900);
-  expect(Math.abs(await redPixels(page) - built)).toBeLessThan(built * .25);
+  await expect(line).toHaveCSS("opacity", "1");
+  expect(await clip("#about > div")).toContain("inset");
+  expect(await clip("#journey")).toContain("inset");
   await expect(page.locator("canvas[data-hero-ready]")).not.toHaveAttribute("data-dust-transition");
+  await expect(bar).not.toHaveAttribute("data-formed");
+
+  // Journey in place: nothing is clipped. The bar forms only once it is in view: here where Journey pins, at the end
+  // of the list on phones.
+  await go(page, journey, 100);
+  expect(await clip("#journey")).toBe("");
+  await expect(line).toHaveCSS("opacity", "0");
+  if (page.viewportSize()!.width < 768) {
+    await expect(bar).not.toHaveAttribute("data-formed");
+    await go(page, await bar.evaluate(node => node.getBoundingClientRect().bottom + scrollY) - height + 20, 100);
+  }
+  await expect(bar).toHaveAttribute("data-formed", "", { timeout: 2000 });
+
+  // Back up: About is whole again, the X is red again and the bar unforms below the window.
+  await go(page, about, 900);
+  expect(await clip("#about > div")).toBe("");
+  expect(Math.abs(await redPixels(page) - built)).toBeLessThan(built * .25);
+  await expect(bar).not.toHaveAttribute("data-formed");
   await go(page, 0, 900);
   await go(page, about, 900);
   expect(Math.abs(await redPixels(page) - built)).toBeLessThan(built * .25);

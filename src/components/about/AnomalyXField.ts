@@ -2,7 +2,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { claimAnomaly, hasActiveAnomaly, motionPriority } from "@/lib/motion";
 import { baselineRotation, blitGlyph, glyphSprite } from "@/lib/grid/glyphs";
-import { ANOMALY_X, anomalyX, computeLayout, exitOrder, type XLayout } from "@/lib/anomalyX";
+import { ANOMALY_X, anomalyX, computeLayout, scanX, type XLayout } from "@/lib/anomalyX";
 
 const C = ANOMALY_X;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -187,8 +187,10 @@ export class AnomalyXField {
     const motion = !this.reduced;
     const p = motion ? anomalyX.progress() : undefined;
     const build = p ? p.build : 1, enter = p ? p.enter : 1, exit = p ? p.exit : 0;
-    // The bar exit's window runs into the Journey pin; the grid still fades while it is on screen.
-    const gridExit = anomalyX.measured?.toBar ? Math.min(1, exit / (C.particles.exitBar.leave + .2)) : exit;
+    // The outro's scan line, in panel px: everything left of it is clipped (Journey shows there).
+    const m = anomalyX.measured, scanning = motion && exit > 0 && !!m;
+    const scan = scanning ? scanX(exit, m.width) - m.panelLeft : -Infinity;
+    const lift = C.outro.bright / C.baseline.opacity - 1;
 
     // The clearing runs on its own clock once the headline window is mostly in, so it always finishes.
     if (motion) {
@@ -216,15 +218,16 @@ export class AnomalyXField {
     for (let i = 0; i < total; i++) {
       const col = i % cols, row = (i - col) / cols;
       const order = C.scroll.gridFade * (row / Math.max(1, rows - 1) * .8 + col / Math.max(1, cols - 1) * .2);
-      const fadeIn = smooth(order, order + .4, enter);
-      const leave = .65 * exitOrder(col, row, cols, rows);
-      const fadeOut = 1 - smooth(leave, leave + .35, gridExit);
-      let alpha = C.baseline.opacity * fadeIn * fadeOut;
+      const ahead = this.x[i] - scan;
+      if (ahead < -cell) continue;
+      // Marks just ahead of the scan line are observed: they brighten before it takes them.
+      const observed = scanning ? 1 - clamp(ahead / (C.outro.observe * cell)) : 0;
+      let alpha = C.baseline.opacity * smooth(order, order + .4, enter) * (1 + lift * observed * observed);
       const wobble = baselineRotation(col, row, t, 0, motion);
 
       if (l.anomaly[i]) {
-        // The cell turns to a red "×" while its dust is landed, and back to "+" when the dust leaves for Journey.
-        const present = !motion || (build >= l.arrival[i] && exit < l.emit[i]);
+        // The cell turns to a red "×" while its dust is landed, and resolves back to "+" as the scan line nears.
+        const present = !motion || (build >= l.arrival[i] && ahead > C.outro.resolve * cell);
         const k = motion ? clamp(this.turn[i] + (present ? step : -step)) : Number(present);
         this.turn[i] = k;
         if (k > 0) {

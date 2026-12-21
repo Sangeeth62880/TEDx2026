@@ -49,27 +49,29 @@ export const ANOMALY_X = {
    * The brief asked for every 3-5 s; AGENTS.md's shared anomaly scheduler needs a 6 s minimum gap, which wins.
    */
   glitch: { minDelay: 6000, maxDelay: 8000, rows: [1, 3], shift: [1, 2], holdMs: [80, 140] },
-  /** Dust hand-off: particles per anomaly cell, caps, the share of travel spent in normal dust motion, path bend px. */
-  particles: { perCell: 3, capDesktop: 2500, capMobile: 900, buildLead: .30, exitLead: .35, bend: 140,
-    /**
-     * Timeline-bar exit, as fractions of its window: cells leave in [0, leave] while the X is still on screen and land
-     * in [land, 1] once Journey has pinned the bar at the bottom of the viewport.
-     */
-    exitBar: { leave: .3, land: .75 } },
+  /** Dust from the hero into the X: particles per anomaly cell, caps, the share of travel spent in normal dust motion, path bend px. */
+  particles: { perCell: 3, capDesktop: 2500, capMobile: 900, buildLead: .30, bend: 140 },
   /**
    * Scroll windows as viewport fractions. Build: About top from 60% to 20% (the hero's bottom is About's top).
-   * Exit: Journey top (About's bottom) from 70%. Where Journey pins, the X lands in its timeline bar, which only
-   * enters the viewport as Journey reaches the top, so that window runs 20vh into the pin (exitEndBar −0.2);
-   * on mobile it lands on the first year at 30%. The headline lifts out over 70% → 30% either way.
+   * Outro: Journey top (About's bottom) from `outro.start` to `outro.end`; a red scan line crosses the screen left to
+   * right over it, About stays to its right and Journey shows to its left. It ends as Journey reaches its pin.
    */
   /**
    * Hero exit, as fractions of the hero's scroll-out: ANOMALY dissolves in place and is gone before `word`; the figure
    * starts to erode (and feed the X) at `figure`, so the two never share the frame's lower half.
    */
   heroExit: { word: .4, figure: .32 },
-  scroll: { buildStart: .6, buildEnd: .2, exitStart: .7, exitEnd: .3, exitEndBar: -.2, gridFade: .6, headlineStagger: .06 },
-  /** Arrival pulse on the timeline playhead (or the first year on mobile). */
-  pulse: { scale: 1.15, ms: 220 },
+  scroll: { buildStart: .6, buildEnd: .2, gridFade: .6 },
+  /**
+   * The scan line: marks within `observe` cells ahead of it brighten to `bright` (the observer resolves them), and X
+   * cells within `resolve` cells turn back to "+" before it reaches them.
+   */
+  outro: { start: .95, end: .05, observe: 3, bright: .78, resolve: 4 },
+  /**
+   * Journey's timeline bar forms on its own clock once it is fully in view (CSS keyed to `data-formed`): hairline and
+   * ticks left to right, then the playhead drops in and its flag pulses (`scale`, `ms`) at `pulseAt` ms.
+   */
+  pulse: { scale: 1.15, ms: 220, pulseAt: 1250 },
   /** Recompute grid, mask, targets and photo luminance after resizes settle. */
   resizeDebounceMs: 150,
   /**
@@ -116,8 +118,6 @@ export type XLayout = {
   perCell: number;
   /** Build-progress value at which each cell's dust lands (indexed by grid cell). Written by the dust director. */
   arrival: Float32Array;
-  /** Exit-progress value at which each cell emits its dust. */
-  emit: Float32Array;
 };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -203,46 +203,27 @@ export function computeLayout(width: number, height: number, viewportWidth: numb
   const cap = tier === "mobile" ? ANOMALY_X.particles.capMobile : ANOMALY_X.particles.capDesktop;
   const perCell = Math.max(1, Math.min(ANOMALY_X.particles.perCell, Math.floor(cap / Math.max(1, list.length))));
   const cells = Uint16Array.from(list);
-  const arrival = new Float32Array(cols * rows), emit = new Float32Array(cols * rows);
-  fallbackTiming({ cols, rows, cells, arrival, emit });
-  return { version: ++version, tier, cols, rows, cell, padX, padY, anomaly, clear, textWidth, textTop, cells, perCell, arrival, emit };
+  const arrival = new Float32Array(cols * rows);
+  fallbackTiming({ cols, cells, arrival });
+  return { version: ++version, tier, cols, rows, cell, padX, padY, anomaly, clear, textWidth, textTop, cells, perCell, arrival };
 }
 
-/** Timing used without WebGL dust: cells land left to right and unravel from the bottom-right arm. */
-export function fallbackTiming({ cols, rows, cells, arrival, emit }: Pick<XLayout, "cols" | "rows" | "cells" | "arrival" | "emit">) {
-  for (const index of cells) {
-    const col = index % cols, row = Math.floor(index / cols);
-    arrival[index] = .62 + .38 * col / Math.max(1, cols - 1);
-    emit[index] = exitDelay(exitOrder(col, row, cols, rows), anomalyX.measured?.toBar ?? false);
-  }
+/** Timing used without WebGL dust: cells land left to right. */
+export function fallbackTiming({ cols, cells, arrival }: Pick<XLayout, "cols" | "cells" | "arrival">) {
+  for (const index of cells) arrival[index] = .62 + .38 * (index % cols) / Math.max(1, cols - 1);
 }
 
-/** When a cell's dust leaves, as a fraction of the exit window (order 0 leaves first). */
-export const exitDelay = (order: number, toBar: boolean) => toBar ? ANOMALY_X.particles.exitBar.leave * order : .5 * order;
-/** When that dust lands. */
-export const exitLand = (order: number, toBar: boolean) => {
-  const { land } = ANOMALY_X.particles.exitBar;
-  return toBar ? land + (1 - land) * order : .5 * order + .5;
-};
-
-/** 0 for the bottom-right corner, 1 for the top-left: the X unravels diagonally from its bottom-right arm. */
-export const exitOrder = (col: number, row: number, cols: number, rows: number) =>
-  1 - (col + row) / Math.max(1, cols + rows - 2);
+/** The scan line's x in viewport px at outro progress `exit` (just off screen at 0 and 1). */
+export const scanX = (exit: number, width: number) => exit * (width + 4) - 2;
 
 type Measured = {
   sectionTop: number; sectionHeight: number; holdHeight: number;
   panelLeft: number; panelOffset: number; panelWidth: number; panelHeight: number;
-  heroTop: number; heroHeight: number; journeyTop: number; nodeLeft: number; nodeOffset: number; nodeWidth: number; nodeHeight: number;
-  viewport: number; toBar: boolean; exitEnd: number;
+  heroTop: number; heroHeight: number; journeyTop: number; viewport: number; width: number;
 };
 
-/** Journey pins (and shows its timeline bar at the bottom) under this query; matches Journey's own desktop condition. */
-export const JOURNEY_BAR_MEDIA = "(min-width: 48rem) and (prefers-reduced-motion: no-preference)";
-/** The exit window's end for the current viewport. Read on refresh only. */
-export const exitEndFor = () => matchMedia(JOURNEY_BAR_MEDIA).matches ? ANOMALY_X.scroll.exitEndBar : ANOMALY_X.scroll.exitEnd;
-
 type Box = { left: number; top: number; width: number; height: number };
-const boxes = { panel: {} as Box, grid: {} as Box, node: {} as Box };
+const boxes = { panel: {} as Box, grid: {} as Box };
 function assign(box: Box, left: number, top: number, width: number, height: number) {
   box.left = left; box.top = top; box.width = width; box.height = height;
   return box;
@@ -252,7 +233,7 @@ function assign(box: Box, left: number, top: number, width: number, height: numb
 export const anomalyX = {
   layout: undefined as XLayout | undefined,
   measured: undefined as Measured | undefined,
-  elements: undefined as { section: HTMLElement; hold: HTMLElement; panel: HTMLElement; hero: HTMLElement; journey: HTMLElement; node: HTMLElement; bar: HTMLElement } | undefined,
+  elements: undefined as { section: HTMLElement; hold: HTMLElement; panel: HTMLElement; hero: HTMLElement; journey: HTMLElement } | undefined,
 
   /** Bumped on every measure so cached dust timing is rebuilt against fresh geometry. */
   revision: 0,
@@ -265,15 +246,12 @@ export const anomalyX = {
     const section = e.section.getBoundingClientRect(), hold = e.hold.getBoundingClientRect(), panel = e.panel.getBoundingClientRect();
     // Journey pins at "top top"; its pin spacer stays in flow, so measure that while pinned.
     const spacer = e.journey.parentElement?.classList.contains("pin-spacer") ? e.journey.parentElement : e.journey;
-    // The exit target: the timeline bar where Journey pins, else the first year.
-    const toBar = matchMedia(JOURNEY_BAR_MEDIA).matches;
-    const journey = e.journey.getBoundingClientRect(), node = (toBar ? e.bar : e.node).getBoundingClientRect(), hero = e.hero.getBoundingClientRect();
+    const hero = e.hero.getBoundingClientRect();
     this.measured = {
       sectionTop: section.top + y, sectionHeight: section.height, holdHeight: hold.height,
       panelLeft: panel.left, panelOffset: panel.top - hold.top, panelWidth: panel.width, panelHeight: panel.height,
       heroTop: hero.top + y, heroHeight: hero.height, journeyTop: spacer.getBoundingClientRect().top + y,
-      nodeLeft: node.left, nodeOffset: node.top - journey.top, nodeWidth: node.width, nodeHeight: node.height,
-      viewport: innerHeight, toBar, exitEnd: exitEndFor(),
+      viewport: innerHeight, width: document.documentElement.clientWidth,
     };
   },
 
@@ -284,7 +262,7 @@ export const anomalyX = {
     return Math.min(Math.max(top, 0), top + m.sectionHeight - m.holdHeight);
   },
 
-  /** The panel, the grid inside it and the Journey node, in viewport px. The returned boxes are reused. */
+  /** The panel and the grid inside it, in viewport px. The returned boxes are reused. */
   panelBox(y = scrollY) {
     const m = this.measured;
     if (!m) return undefined;
@@ -295,13 +273,6 @@ export const anomalyX = {
     if (!panel || !l) return undefined;
     return assign(boxes.grid, panel.left + l.padX, panel.top + l.padY, l.cols * l.cell, l.rows * l.cell);
   },
-  nodeBox(y = scrollY) {
-    const m = this.measured;
-    if (!m) return undefined;
-    // The bar holds still while Journey is pinned (the window ends 20vh into the pin).
-    const top = m.toBar ? Math.max(m.journeyTop - y, 0) : m.journeyTop - y;
-    return assign(boxes.node, m.nodeLeft, top + m.nodeOffset, m.nodeWidth, m.nodeHeight);
-  },
 
   /** Reused by progress() so frame code never allocates. */
   state: { build: 0, enter: 0, exit: 0 },
@@ -309,16 +280,16 @@ export const anomalyX = {
   /**
    * build: 0 at the top of the page, 1 when About's top reaches 20% (the dust clock).
    * enter: the headline window, About top 60% → 20%.
-   * exit: Journey top 70% → −20% (timeline bar, into the pin) or → 30% (first year, mobile).
+   * exit: the outro, Journey top `outro.start` → `outro.end` (the scan line's crossing).
    */
   progress(y = scrollY) {
     const m = this.measured, state = this.state;
     if (!m) { state.build = state.enter = state.exit = 0; return state; }
-    const { buildStart, buildEnd, exitStart } = ANOMALY_X.scroll, exitEnd = m.exitEnd;
+    const { buildStart, buildEnd } = ANOMALY_X.scroll, { start, end } = ANOMALY_X.outro;
     const vh = m.viewport, top = m.sectionTop - y;
     state.build = clamp(y / this.buildEnd());
     state.enter = clamp((buildStart - top / vh) / (buildStart - buildEnd));
-    state.exit = clamp((exitStart - (m.journeyTop - y) / vh) / (exitStart - exitEnd));
+    state.exit = clamp((start - (m.journeyTop - y) / vh) / (start - end));
     return state;
   },
   buildEnd() {

@@ -27,9 +27,8 @@ test("about anomaly X captures @shots", async ({ page }, info) => {
   const about = await offset("#about");
   const aboutHeight = await page.locator("#about").evaluate(node => node.getBoundingClientRect().height);
   const journey = await offset("#journey");
-  // Exit window: Journey top 70% → −20% where it pins (timeline bar), → 30% on mobile (first year).
-  const exitEnd = page.viewportSize()!.width >= 768 ? -.2 : .3;
-  const leave = (t: number) => journey - height * (.7 + (exitEnd - .7) * t);
+  // Outro window: Journey top 95% → 5% (the scan line crosses the screen), then the timeline bar forms in view.
+  const leave = (t: number) => journey - height * (.95 - .9 * t);
   const stops: [string, number][] = [
     ["01-hero-exit-40", about - height * .6],
     ["02-hero-exit-70", about - height * .35],
@@ -39,13 +38,21 @@ test("about anomaly X captures @shots", async ({ page }, info) => {
     ["06-about-leave-30", leave(.3)],
     ["07-about-leave-70", leave(.7)],
     ["08-journey-arrive", leave(1)],
+    ["09-journey-pinned", journey],
   ];
   for (const [name, y] of stops) {
     await settle(page, Math.max(0, y));
     await page.screenshot({ path: join(dir, `${name}.png`) });
   }
   // Reverse back up through both transitions.
-  for (const [name, y] of [...stops].reverse().slice(1, 5)) {
+  // The bar forms on its own clock once in view: go back above it (it unforms), then catch it mid-formation and settled.
+  await settle(page, leave(.3));
+  await page.evaluate(y => window.scrollTo(0, y), journey);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: join(dir, "10-bar-forming.png") });
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: join(dir, "11-bar-formed.png") });
+  for (const [name, y] of [...stops].reverse().slice(1, 6)) {
     await settle(page, Math.max(0, y));
     await page.screenshot({ path: join(dir, `reverse-${name}.png`) });
   }

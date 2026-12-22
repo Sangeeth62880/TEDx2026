@@ -49,6 +49,9 @@ function prefetchRoute(router: ReturnType<typeof useRouter>, href: ComponentProp
   }
 }
 
+/** The cover never waits longer than this for a page's photos. A late one arrives in place, on a page that is already open. */
+const photoWaitMs = 1200;
+
 const scrollKey = "tedxScroll";
 const savedScroll = (state: unknown) => {
   const value = (state as Record<string, unknown> | null)?.[scrollKey];
@@ -60,11 +63,13 @@ type Trip = {
   duration: number;
   reduced: boolean;
   covered: boolean;
+  /** Follows Back or Forward instead of adding an entry. */
+  traversal: boolean;
   revealing?: boolean;
   /** Back and Forward return to where the visitor left the page. */
   restore?: number;
   opener?: HTMLElement;
-  snapshotReady?: () => void;
+  snapshotReady?: (arrived: boolean) => void;
   unlock: () => void;
   release?: () => void;
   timeout?: ReturnType<typeof setTimeout>;
@@ -81,7 +86,8 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
   const trip = useRef<Trip | null>(null);
   const mountedPath = useRef(path);
   const dispatchingHistory = useRef(false);
-  const pendingHistory = useRef<PopStateEvent | null>(null);
+  /** Back or Forward was pressed during a trip. The browser is already at its new entry; the page has yet to follow. */
+  const pendingHistory = useRef<{ href: string; state: unknown } | null>(null);
 
   useLayoutEffect(() => {
     const dust = new RouteDustDirector(layer.current!);
@@ -91,7 +97,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       const current = trip.current;
       trip.current = null;
       clearTimeout(current?.timeout);
-      current?.snapshotReady?.();
+      current?.snapshotReady?.(false);
       current?.unlock();
       current?.release?.();
       director.current = null;
@@ -107,7 +113,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     if (!historyTravel) saveScroll.current?.();
     const current: Trip = {
       path: pathname, reduced, duration: reduced ? 100 : historyTravel ? 150 : 600,
-      covered: false, restore: historyTravel ? savedScroll(history.state) : undefined, unlock: lockScroll(), release: claimAnomaly(motionPriority.route, () => {}),
+      covered: false, traversal: historyTravel, restore: historyTravel ? savedScroll(history.state) : undefined, unlock: lockScroll(), release: claimAnomaly(motionPriority.route, () => {}),
     };
     trip.current = current;
     document.documentElement.dataset.routeChanging = "";
@@ -119,16 +125,27 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
 
     function commitCovered() {
       if (trip.current !== current) return;
+      let go = commit;
+      if (pendingHistory.current) {
+        // The browser has moved on while the cover closed, so go where it is now. The first destination would never arrive.
+        pendingHistory.current = null;
+        current.traversal = true;
+        current.path = location.pathname;
+        current.restore = savedScroll(history.state);
+        go = syncHistory;
+      }
       current.covered = true;
       current.timeout = setTimeout(() => reveal(current, false), 8000);
-      try { commit(); }
-      catch { finishTrip(current, false); }
+      try { go(); }
+      catch { finishTrip(current, false); return; }
+      // Back and Forward led to the page that is already here.
+      if (current.path === mountedPath.current) reveal(current, false);
     }
 
     if (reduced && document.startViewTransition) {
       let arrived = false;
       const transition = document.startViewTransition(() => new Promise<void>(resolve => {
-        current.snapshotReady = () => { arrived = mountedPath.current === pathname; resolve(); };
+        current.snapshotReady = value => { arrived = value; resolve(); };
         commitCovered();
       }));
       const finish = () => finishTrip(current, arrived);
@@ -154,14 +171,14 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     } else window.dispatchEvent(new Event("route:cancelled"));
     const pending = pendingHistory.current;
     pendingHistory.current = null;
-    if (pending) travel(pending);
+    if (pending) travel();
   }
 
   function reveal(current: Trip, arrived: boolean) {
     if (trip.current !== current || current.revealing) return;
     current.revealing = true;
     clearTimeout(current.timeout);
-    if (current.snapshotReady) { current.snapshotReady(); return; }
+    if (current.snapshotReady) { current.snapshotReady(arrived); return; }
     const duration = current.duration === 600 ? 700 : current.duration;
     void director.current?.play("reveal", { x: innerWidth / 2, y: innerHeight / 2 }, duration, current.reduced)
       .then(() => finishTrip(current, arrived));
@@ -183,14 +200,16 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     return true;
   };
 
-  function travel(event: PopStateEvent) {
-    const forward = () => {
-      dispatchingHistory.current = true;
-      window.dispatchEvent(new PopStateEvent("popstate", { state: event.state }));
-      dispatchingHistory.current = false;
-    };
-    if (mountedPath.current === location.pathname) forward();
-    else begin(location.pathname, innerWidth / 2, innerHeight / 2, true, forward);
+  /** Lets the router follow the browser to its current entry. Read now: an older entry's state would not match the address. */
+  function syncHistory() {
+    dispatchingHistory.current = true;
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    dispatchingHistory.current = false;
+  }
+
+  function travel() {
+    if (mountedPath.current === location.pathname) syncHistory();
+    else begin(location.pathname, innerWidth / 2, innerHeight / 2, true, syncHistory);
   }
 
   useEffect(() => {
@@ -211,8 +230,8 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
       clearTimeout(rest);
       if (dispatchingHistory.current || (mountedPath.current === location.pathname && !trip.current)) return;
       event.stopImmediatePropagation();
-      if (trip.current) pendingHistory.current = event;
-      else travel(event);
+      if (trip.current) pendingHistory.current = { href: location.href, state: history.state };
+      else travel();
     }
     window.addEventListener("popstate", pop, true);
     return () => {
@@ -229,7 +248,10 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
   useLayoutEffect(() => {
     mountedPath.current = path;
     director.current?.idle((path === "/merch" || isTickets(path) || path === "/ambassador") && !reduced, isTickets(path));
-    const current = trip.current;
+    const current = trip.current, pending = pendingHistory.current;
+    // The router writes the arriving page's address over the current entry. If Back or Forward has moved on meanwhile,
+    // that is another page's entry, so give it its own address back.
+    if (pending && current?.traversal && location.href !== pending.href) history.replaceState(pending.state, "", pending.href);
     if (!current?.covered || path !== current.path) return;
     clearTimeout(current.timeout);
     resetRouteScroll();
@@ -245,13 +267,21 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
           getComputedStyle(image).visibility !== "hidden";
       });
     let stale = false;
-    void Promise.allSettled([document.fonts.ready, ...images.map(image => {
+    let limit: ReturnType<typeof setTimeout> | undefined;
+    const photos = Promise.allSettled([document.fonts.ready, ...images.map(image => {
       image.loading = "eager";
       return image.decode();
-    }),
-    // Journey's pin adds its length in an effect after this commit, which decoding alone may outrun.
-    new Promise<void>(resolve => { nextFrame(() => { nextFrame(() => resolve()); }); }),
+    })]);
+    void Promise.all([
+      Promise.race([photos, new Promise<void>(resolve => { limit = setTimeout(resolve, photoWaitMs); })]),
+      // Journey's pin adds its length in an effect after this commit, which decoding alone may outrun.
+      // A view transition draws no frames until its page is ready, so there a frame would never come.
+      new Promise<void>(resolve => {
+        if (current.snapshotReady) setTimeout(resolve, 34);
+        else nextFrame(() => { nextFrame(() => resolve()); });
+      }),
     ]).then(() => {
+      clearTimeout(limit);
       if (!stale) {
         // Pinned sections have their final length by now, so land again before anything shows.
         refreshRouteScroll();
@@ -259,7 +289,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
         reveal(current, true);
       }
     });
-    return () => { stale = true; };
+    return () => { stale = true; clearTimeout(limit); };
     // A destination is ready when its pathname commits to the root layout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, reduced]);

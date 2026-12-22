@@ -615,3 +615,10 @@ The owner found the dust outro disconnected and saw the timeline bar drawn befor
 The dust exit is gone: `journeyNode`, the exit timing and the `uExit`/`uExitMode` branch in `dust.vert`. The hero → X build is unchanged. The statement's line-by-line exit is gone too, because the clip takes the text.
 Journey's timeline bar forms only once it is 90% in view (`data-formed`, an IntersectionObserver): its hairlines draw left to right, each tick and year steps in as the line passes, the playhead drops in four steps, and the flag pulses at 1.25 s. It unforms only when it falls back below the window. It forms where Journey pins on desktop, and at the end of the list on phones.
 Evidence: `docs/critiques/about-outro/{before,after}/{1440,390}` (`scripts/about-x.spec.ts`; `10-bar-forming` and `11-bar-formed`), `scripts/about.spec.ts`, full suite 116/116 at 1440 and 390 on the production build.
+
+## The route cover can no longer stay black
+The owner saw a blank black screen now and then when opening and leaving Team. It was the shared dust cover in `RouteStage.tsx`, so every page had it. The look and the timings (600 ms in, 700 ms out, 150 ms each on Back and Forward) are unchanged.
+Photos: the cover waited without limit for every visible photo, so one slow file kept the screen black (a 12 s photo gave 14 s of black). It now waits 1.2 s at most (`photoWaitMs`); a late photo fades in on the open page.
+Back and Forward: pressing them again while the cover closed left it waiting 8 s for a page that would never arrive. The trip now goes to wherever the browser is when the cover has closed, and opens at once if that is the page already here. A press in the instant the pages swap no longer loses its history entry.
+Reduced motion: every page change froze for 4 s, because it waited for frames that a view transition does not draw. That path uses a timer.
+Evidence: `scripts/route-cover.spec.ts` (fails on the previous build, 40/40 repeated at 1440 and 390), full suite 124/124 on the production build.

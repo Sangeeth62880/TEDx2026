@@ -19,7 +19,7 @@ uniform float uBorder, uBudget;
 uniform vec2 uSize;
 uniform vec4 uFromRect, uToRect;
 uniform float uT, uTime, uAmp, uDpr, uOpacity, uLogo, uBurst, uAmbient, uThin, uDeparture;
-uniform float uBaseline, uExit, uExitMode, uBend, uGravity, uMarks, uArchiveExit;
+uniform float uBaseline, uBend, uGravity, uMarks, uArchiveExit;
 out vec4 vColor;
 out vec2 vCross;
 out vec2 vFigureUV;
@@ -62,11 +62,10 @@ void main(){
   vec3 special = vec3(.88,.176,.176);
   vec3 color = mix(vec3(.93,.925,.905),special,mix(aTint,aLogoRed,uLogo));
   if(uBaseline > .5 && uBurst < 0.) {
-    // About X. Build: hero dust → X cells. Exit (uExitMode): X cells → first Journey node.
-    // Every particle keeps the hero's dust look (round point, size, colour, alpha); only its path changes.
+    // About X: hero dust → X cells. Every particle keeps the hero's dust look (round point, size, colour, alpha);
+    // only its path changes.
     bool mark = float(gl_VertexID) < uMarks;
-    bool leaving = uExitMode > .5;
-    float p = leaving ? uExit : min(1., uT / 1.51);
+    float p = min(1., uT / 1.51);
     float tt = clamp((p - aDelay) / max(.04, aEnd - aDelay), 0., 1.);
     e = easeInOutCubic(tt);
     vec3 drift = mix(start, end, e);
@@ -81,14 +80,13 @@ void main(){
       vec2 c2 = mix(start.xy, end.xy, .67) + curlNoise(vec3(end.xy*.004, aSeed*1.7)).xy * uBend;
       float v = 1. - e;
       vec2 curve = v*v*v*start.xy + 3.*v*v*e*c1 + 3.*v*e*e*c2 + e*e*e*end.xy;
-      float lead = leaving ? .35 : .30;
+      float lead = .30;
       pos.xy = mix(drift.xy, curve, smoothstep(lead, lead + .3, tt));
       pos.z = mix(drift.z, end.z, smoothstep(lead, 1., tt));
-      color = leaving ? mix(special, dust, smoothstep(0., .35, tt)) : mix(dust, special, smoothstep(.8, 1., tt));
-      alpha = leaving ? smoothstep(0., .02, p - aDelay) * (1. - smoothstep(.96, 1., tt))
-        : smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.975, 1., tt));
+      color = mix(dust, special, smoothstep(.8, 1., tt));
+      alpha = smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.975, 1., tt));
     } else {
-      alpha = leaving ? 0. : smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.42, .94, e));
+      alpha = smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.42, .94, e));
     }
   }
   if(uBurst >= 0.) {

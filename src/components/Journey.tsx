@@ -7,7 +7,7 @@ import { content, siteCopy, TODO, type Edition } from "@/content/content";
 import { getQuality } from "@/lib/performance";
 import { documentBox } from "@/lib/documentBox";
 import { clampUnit } from "@/lib/baseline";
-import { ANOMALY_X, JOURNEY_BAR_MEDIA } from "@/lib/anomalyX";
+import { ANOMALY_X } from "@/lib/anomalyX";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
 import { getScrollSnapshot, nextFrame } from "@/lib/scroll";
 import { createTimecode } from "@/lib/timecode";
@@ -33,6 +33,7 @@ export function Journey() {
   const strip = useRef<HTMLDivElement>(null);
   const output = useRef<HTMLOutputElement>(null);
   const head = useRef<HTMLDivElement>(null);
+  const transport = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
   const focused = useRef<HTMLButtonElement | null>(null);
@@ -196,25 +197,37 @@ export function Journey() {
         trigger.current = null;
       };
     });
-    // The About X's dust settles into the timeline bar (the first year on mobile): one pulse with a brief red glow.
-    const node = root.querySelector<HTMLElement>("[data-journey-node]");
+    // The timeline bar forms on its own clock once it is fully in view (CSS keyed to data-formed): hairline and ticks
+    // left to right, then the playhead drops in and its flag pulses once. It unforms only when the bar falls back
+    // below the window, so it is never seen drawn before it arrives.
+    const bar = transport.current!, flag = output.current!;
     let pulse: gsap.core.Timeline | undefined;
+    let pulseAt: ReturnType<typeof setTimeout> | undefined;
     const arrive = () => {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const { scale, ms } = ANOMALY_X.pulse, half = ms / 2000;
-      const bar = matchMedia(JOURNEY_BAR_MEDIA).matches;
       // The playhead's own transform belongs to the scrub, so the bar pulses the playhead's label.
-      const target = bar ? output.current : node;
-      if (!target) return;
-      const glow = bar ? "boxShadow" : "textShadow";
       pulse?.kill();
-      pulse = gsap.timeline({ onComplete: () => { gsap.set(target, { clearProps: `transform,${glow}` }); } })
-        .to(target, { scale, [glow]: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
-        .to(target, { scale: 1, [glow]: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
+      pulse = gsap.timeline({ onComplete: () => { gsap.set(flag, { clearProps: "transform,boxShadow" }); } })
+        .to(flag, { scale, boxShadow: "0 0 28px rgba(224, 45, 45, .35)", duration: half, ease: "power2.out", transformOrigin: "0% 100%" })
+        .to(flag, { scale: 1, boxShadow: "0 0 0px rgba(224, 45, 45, 0)", duration: half, ease: "power2.in" });
     };
-    window.addEventListener("journey:node-pulse", arrive);
+    const forming = new IntersectionObserver(([entry]) => {
+      const formed = bar.hasAttribute("data-formed");
+      if (!formed && entry.intersectionRatio >= .9) {
+        bar.toggleAttribute("data-formed", true);
+        if (!still.matches) pulseAt = setTimeout(arrive, ANOMALY_X.pulse.pulseAt);
+      } else if (formed && !entry.isIntersecting && entry.boundingClientRect.top > 0) {
+        clearTimeout(pulseAt);
+        pulse?.kill();
+        gsap.set(flag, { clearProps: "transform,boxShadow" });
+        bar.removeAttribute("data-formed");
+      }
+    }, { threshold: [0, .9] });
+    forming.observe(bar);
     return () => {
-      window.removeEventListener("journey:node-pulse", arrive);
+      forming.disconnect();
+      clearTimeout(pulseAt);
+      bar.removeAttribute("data-formed");
       pulse?.kill();
       disposed = true;
       if (pending !== undefined) {
@@ -239,7 +252,7 @@ export function Journey() {
       {editions.map((edition,i) => {
         const { year } = edition, name = nameOf(edition);
         return <article key={year} className={styles.frame} data-frame={year}>
-          <div className={styles.year}>{i === 0 ? <span className={styles.node} data-journey-node>{year}</span> : year}</div>
+          <div className={styles.year}>{year}</div>
           <div className={styles.images}>
             <ArchivePhoto photo={edition.photos[0]} date={edition.date} />
           </div>
@@ -260,9 +273,9 @@ export function Journey() {
         </article>;
       })}
     </div></div>
-    <div className={styles.transport} data-journey-transport>
+    <div ref={transport} className={styles.transport} data-journey-transport>
       <div id="ruler-dock" className={styles.dock}>
-        {editions.map(({ year },i) => <div key={year} className={styles.tick} style={{left:i/span*100+"%", "--tick-width": 100/span+"%"} as CSSProperties}>
+        {editions.map(({ year },i) => <div key={year} className={styles.tick} style={{left:i/span*100+"%", "--tick-width": 100/span+"%", "--at": i/span} as CSSProperties}>
           <span>{year}</span>{i<last && <i />}</div>)}
         <div className={styles.head} ref={head} data-journey-head><output ref={output}>{timecode(0)}</output></div>
       </div>

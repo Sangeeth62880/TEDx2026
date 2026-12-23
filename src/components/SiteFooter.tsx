@@ -22,10 +22,10 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
   return <a className={styles.external} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${children} (${copy.newTab})`}>{children} <span aria-hidden="true">↗</span></a>;
 }
 
-export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; index?: string }) {
+export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, coupons = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; coupons?: boolean; index?: string }) {
   const footer = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const top = home ? "hero" : tickets ? "tickets-page" : team ? "team" : ambassador ? "ambassador" : "merch";
+  const top = home ? "hero" : tickets ? "tickets-page" : team ? "team" : ambassador ? "ambassador" : coupons ? "coupons" : "merch";
 
   useEffect(() => {
     const root = footer.current!;

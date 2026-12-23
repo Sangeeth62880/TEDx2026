@@ -628,3 +628,10 @@ The owner asked for Campus and First Year to be separate. `/campus-ambassador` a
 Sign-in returns to the portal it started from (`tedx_amb_track`, one hour). "Already registered" passes `from`, not `type`, so it never creates an account in the wrong track. An account opened in the other track's portal gets a link to its own, and no dashboard.
 The leaderboard counts verified referrals only: top 10 active ambassadors of that track, ties share a rank, and your own place shows below if it is lower. Only signed-in ambassadors see it, with names and counts only. The backend sends it as JSON inside the dashboard page (`TedxPayment`, branch `feature/ambassador-leaderboard`); until that is deployed the panel says it is unavailable. It has no animation.
 Evidence: `docs/critiques/ambassador-split/{before,after}/{1440,390}`, `scripts/ambassador.spec.ts`. Full suite at 1440 and 390 on the production build: one loader timing test failed while both suites ran together and passed 2/2 on its own.
+
+## Coupons: a public leaderboard of its own
+The owner wanted a leaderboard for coupon sales, separate from both ambassador ones. `/coupons` shows only that: rank, name, books and coupons sold. No sign-in, no prize copy (nothing was supplied), no animation of its own.
+Staff type the totals in the backend's new "Coupon sales" page (`TedxPayment`, branch `feature/ambassador-leaderboard`), and `/api/coupons` passes on those four fields only. It ranks by coupons sold, then by books; equal on both share a rank, and nobody appears before their first sale. A book is about 50 coupons, so the two numbers are entered separately and neither is worked out from the other.
+It reuses `ambassador.module.css`, so the three leaderboards match. Nothing in the menu or footer links to it yet.
+Evidence: `docs/critiques/coupons/after/{1440,390}`, `scripts/coupons.spec.ts`. New page, so there is no "before".
+Full suite at 1440 and 390 on the production build: the About banner loop test failed once while other work was running, and passed 2/2 on its own.

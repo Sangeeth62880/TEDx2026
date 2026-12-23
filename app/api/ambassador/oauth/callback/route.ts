@@ -5,7 +5,7 @@ import {
   getAmbassadorBackendUrl,
   getPublicOrigin,
 } from "@/lib/ambassadorBackend";
-import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar } from "../../shared";
+import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar, readPortalPath } from "../../shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,6 +15,7 @@ export async function GET(request: Request) {
   const publicOrigin = getPublicOrigin(request);
   const isSecure = publicOrigin.startsWith("https://");
   const backendUrl = getAmbassadorBackendUrl();
+  const portalPath = await readPortalPath();
   const incomingJar = await readIncomingCookieJar();
   const cookieHeader = buildBackendCookieHeader(incomingJar);
 
@@ -29,10 +30,10 @@ export async function GET(request: Request) {
     });
 
     const updatedCookies = extractAmbassadorCookies(upstream.headers);
-    const response = NextResponse.redirect(new URL("/ambassador", publicOrigin), { status: 302 });
+    const response = NextResponse.redirect(new URL(portalPath, publicOrigin), { status: 302 });
     applyCookieJar(response, updatedCookies, isSecure);
     return response;
   } catch {
-    return NextResponse.redirect(new URL("/ambassador?oauth_error=callback", publicOrigin), { status: 302 });
+    return NextResponse.redirect(new URL(`${portalPath}?oauth_error=callback`, publicOrigin), { status: 302 });
   }
 }

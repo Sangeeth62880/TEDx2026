@@ -5,7 +5,8 @@ import {
   getAmbassadorBackendUrl,
   getPublicOrigin,
 } from "@/lib/ambassadorBackend";
-import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar } from "../../shared";
+import { ambassadorTracks, isAmbassadorTrack } from "@/lib/ambassadorTracks";
+import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar, rememberTrack } from "../../shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,7 +14,11 @@ export const maxDuration = 60;
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const trackParam = url.searchParams.get("type")?.trim().toLowerCase();
-  const track = trackParam === "ca" || trackParam === "fy" ? trackParam : "";
+  const track = isAmbassadorTrack(trackParam) ? trackParam : "";
+  // "from" only says which portal to return to. "type" also creates the account on a first sign-in.
+  const fromParam = url.searchParams.get("from");
+  const portal = track || (isAmbassadorTrack(fromParam) ? fromParam : "");
+  const portalPath = portal ? ambassadorTracks[portal].path : "/ambassador";
   const query = track ? `?type=${track}` : "";
   const publicOrigin = getPublicOrigin(request);
   const isSecure = publicOrigin.startsWith("https://");
@@ -46,19 +51,20 @@ export async function GET(request: Request) {
           }
         }
         const response = NextResponse.redirect(location, { status: 302 });
+        if (portal) rememberTrack(response, portal, isSecure);
         applyCookieJar(response, updatedCookies, isSecure);
         return response;
       }
 
-      const response = NextResponse.redirect(new URL("/ambassador", publicOrigin), { status: 302 });
+      const response = NextResponse.redirect(new URL(portalPath, publicOrigin), { status: 302 });
       applyCookieJar(response, updatedCookies, isSecure);
       return response;
     }
 
-    const response = NextResponse.redirect(new URL("/ambassador?oauth_error=unavailable", publicOrigin), { status: 302 });
+    const response = NextResponse.redirect(new URL(`${portalPath}?oauth_error=unavailable`, publicOrigin), { status: 302 });
     applyCookieJar(response, updatedCookies, isSecure);
     return response;
   } catch {
-    return NextResponse.redirect(new URL("/ambassador?oauth_error=network", publicOrigin), { status: 302 });
+    return NextResponse.redirect(new URL(`${portalPath}?oauth_error=network`, publicOrigin), { status: 302 });
   }
 }

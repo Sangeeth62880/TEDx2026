@@ -255,56 +255,9 @@
   font-size: .9rem;
 }
 
-/* Onboarding radio cards */
 .onboardingForm {
   display: grid;
   gap: 1.5rem;
-}
-
-.fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-
-.radioCard {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: .85rem;
-  padding: clamp(1.25rem, 2.6vw, 2rem);
-  background: var(--bg);
-  border: 1px solid var(--hair);
-  cursor: pointer;
-  transition: border-color 120ms steps(2, end), background-color 120ms steps(2, end);
-}
-
-.radioCard:hover {
-  border-color: rgb(237 236 231 / .34);
-}
-
-.radioCard:has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.radioCard[data-selected="true"] {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red-deep) 24%, var(--bg));
-}
-
-.radioIndicator {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--muted);
-  background: transparent;
-  flex-shrink: 0;
-}
-
-.radioCard[data-selected="true"] .radioIndicator {
-  border-color: var(--red);
-  background: var(--red);
 }
 
 /* Dashboard */
@@ -499,6 +452,58 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.75rem;
+}
+
+/* Leaderboard */
+.leaderboard {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leaderboard td {
+  padding: .85rem 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.leaderboard tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.leaderboard td:first-child {
+  width: 3.5rem;
+  color: var(--muted);
+  font-size: .72rem;
+}
+
+.leaderboard td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.leaderboard td:last-child {
+  width: 4.5rem;
+  text-align: right;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard [data-you] td:first-child {
+  color: var(--red);
+}
+
+/* The viewer's own place below the top ten. */
+.leaderboard [data-apart] td {
+  border-top: 2px solid var(--muted);
+}
+
+.you {
+  margin-inline-start: .65rem;
+  padding: .15rem .4rem;
+  border: 1px solid var(--red);
+  color: var(--red);
+  font-size: .62rem;
 }
 
 /* Credential card (mirrors TicketPass aesthetic) */
@@ -707,7 +712,6 @@
   }
 
   .trackCard,
-  .radioCard,
   .outlineButton {
     transition: none;
   }

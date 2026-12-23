@@ -10,9 +10,23 @@ import {
   mergeCookieJars,
   parseAmbassadorHtml,
   type AmbassadorCookieJar,
+  type AmbassadorTrack,
 } from "@/lib/ambassadorBackend";
+import { ambassadorTracks, isAmbassadorTrack } from "@/lib/ambassadorTracks";
 
 export const REQUEST_TIMEOUT_MS = 55_000;
+
+/** Remembers which portal started the sign-in, so Google sends the visitor back to it. */
+const TRACK_COOKIE = "tedx_amb_track";
+
+export function rememberTrack(response: NextResponse, track: AmbassadorTrack, secure: boolean) {
+  response.cookies.set(TRACK_COOKIE, track, { httpOnly: true, sameSite: "lax", secure, path: "/api/ambassador", maxAge: 60 * 60 });
+}
+
+export async function readPortalPath(): Promise<string> {
+  const track = (await cookies()).get(TRACK_COOKIE)?.value;
+  return isAmbassadorTrack(track) ? ambassadorTracks[track].path : "/ambassador";
+}
 
 export async function readIncomingCookieJar(): Promise<AmbassadorCookieJar> {
   const store = await cookies();

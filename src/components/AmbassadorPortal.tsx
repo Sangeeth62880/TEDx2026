@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { artwork, content, siteCopy } from "@/content/content";
-import type { AmbassadorSnapshot, AmbassadorTrack } from "@/lib/ambassadorBackend";
+import type { AmbassadorLeaderboard, AmbassadorSnapshot, AmbassadorTrack } from "@/lib/ambassadorBackend";
+import { ambassadorTracks, otherTrack } from "@/lib/ambassadorTracks";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { TextLink } from "./global/Links";
@@ -79,7 +80,39 @@ function CopyControl({
   );
 }
 
-export function AmbassadorPortal() {
+function Leaderboard({ board, name }: { board: AmbassadorLeaderboard | null; name: string }) {
+  const rows = board ? [...board.entries, ...(board.own ? [board.own] : [])] : [];
+  return (
+    <section className={styles.panel} aria-labelledby="leaderboard-heading">
+      <div className={styles.panelHeading}>
+        <h2 id="leaderboard-heading" className="label">{name.toUpperCase()} LEADERBOARD</h2>
+        <span className="label">VERIFIED REFERRALS</span>
+      </div>
+      {rows.length > 0 ? (
+        <table className={styles.leaderboard}>
+          <thead className={styles.srOnly}>
+            <tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Verified referrals</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index} data-you={row.you || undefined} data-apart={row === board?.own || undefined}>
+                <td className="label">{String(row.rank).padStart(2, "0")}</td>
+                <td>{row.name}{row.you && <span className={`label ${styles.you}`}>YOU</span>}</td>
+                <td className="display">{row.verified}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className={styles.panelSub}>{board ? "No verified referrals yet." : "The leaderboard is unavailable right now."}</p>
+      )}
+    </section>
+  );
+}
+
+export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
+  const portal = ambassadorTracks[track];
+  const other = ambassadorTracks[otherTrack(track)];
   const [phase, setPhase] = useState<LoadPhase>("loading");
   const [slowWakeup, setSlowWakeup] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -87,7 +120,6 @@ export function AmbassadorPortal() {
   const [urlError, setUrlError] = useState<string | null>(null);
   const [siteOrigin, setSiteOrigin] = useState("");
 
-  const [selectedTrack, setSelectedTrack] = useState<AmbassadorTrack>("ca");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -141,7 +173,7 @@ export function AmbassadorPortal() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ambassador_type: selectedTrack,
+          ambassador_type: track,
           csrfmiddlewaretoken: snapshot.csrfToken,
         }),
       });
@@ -209,10 +241,10 @@ export function AmbassadorPortal() {
           : badgeState === "inactive"
             ? "INACTIVE"
             : badgeState === "onboarding"
-              ? "TRACK PENDING"
+              ? "ACCOUNT PENDING"
               : badgeState === "unconfigured"
                 ? "OAUTH NOT CONFIGURED"
-                : "SELECT TRACK";
+                : "SIGN IN";
 
   const referralPath = ambassador ? `/tickets?ref=${encodeURIComponent(ambassador.referralCode)}` : "/tickets";
   const displayReferralLink = ambassador
@@ -236,7 +268,7 @@ export function AmbassadorPortal() {
             <span className={styles.statusBadge} data-status={badgeState}>{badgeText}</span>
           </div>
 
-          <SliceReveal as="h1" text="AMBASSADOR" id="ambassador-title" className={styles.title} />
+          <SliceReveal as="h1" text={portal.title} id="ambassador-title" className={styles.title} />
 
           <dl className={`label ${styles.metadata}`}>
             <div>
@@ -244,8 +276,8 @@ export function AmbassadorPortal() {
               <dd>{eventName} outreach</dd>
             </div>
             <div>
-              <dt>TRACKS</dt>
-              <dd>Campus (CA) · First Year (FY)</dd>
+              <dt>TRACK</dt>
+              <dd>{portal.name} ({track.toUpperCase()})</dd>
             </div>
             <div>
               <dt>STATUS</dt>
@@ -276,7 +308,7 @@ export function AmbassadorPortal() {
                   <span className="label" data-tba>SYNCING</span>
                 </div>
                 <p className={styles.panelSub}>
-                  Checking authentication status, ambassador track configuration, and referral statistics.
+                  Checking authentication status, ambassador account, and referral statistics.
                 </p>
                 {slowWakeup && (
                   <p className={`label ${styles.shareHelp}`}>
@@ -302,11 +334,11 @@ export function AmbassadorPortal() {
             {phase === "ready" && snapshot?.state === "unauthenticated" && (
               <section className={styles.panel} aria-labelledby="tracks-heading">
                 <div className={styles.panelHeading}>
-                  <h2 id="tracks-heading" className="label">01 / SELECT YOUR AMBASSADOR ROLE</h2>
+                  <h2 id="tracks-heading" className="label">01 / {portal.name.toUpperCase()}</h2>
                   <span className="label">GOOGLE SIGN-IN</span>
                 </div>
                 <p className={styles.panelSub}>
-                  Join the {eventName} Ambassador Program, get your personal referral code and ticket link, and track every registration you bring in.
+                  {portal.description} Your personal referral code starts with <code>{track}</code>.
                 </p>
 
                 {!snapshot.oauthConfigured && (
@@ -319,51 +351,16 @@ export function AmbassadorPortal() {
                   </div>
                 )}
 
-                <div className={styles.trackGrid}>
-                  <article className={styles.trackCard}>
-                    <div className={`label ${styles.trackMeta}`}>
-                      <span>01 / TRACK</span>
-                      <span className={styles.trackPrefix}>PREFIX: CA</span>
-                    </div>
-                    <h3 className={`display ${styles.trackTitle}`}>Campus Ambassador</h3>
-                    <p className={styles.trackDesc}>
-                      Promote {eventName} across departments and colleges. Your personal referral code starts with{" "}
-                      <code>ca</code>.
-                    </p>
-                    <div className={styles.trackAction}>
-                      <PrimaryButton
-                        href="/api/ambassador/oauth/login?type=ca"
-                        disabled={!snapshot.oauthConfigured}
-                      >
-                        Continue with Google (Campus)
-                      </PrimaryButton>
-                    </div>
-                  </article>
-
-                  <article className={styles.trackCard}>
-                    <div className={`label ${styles.trackMeta}`}>
-                      <span>02 / TRACK</span>
-                      <span className={styles.trackPrefix}>PREFIX: FY</span>
-                    </div>
-                    <h3 className={`display ${styles.trackTitle}`}>First Year Ambassador</h3>
-                    <p className={styles.trackDesc}>
-                      Connect with first-year students and introduce them to {eventName}. Your personal referral code starts with{" "}
-                      <code>fy</code>.
-                    </p>
-                    <div className={styles.trackAction}>
-                      <PrimaryButton
-                        href="/api/ambassador/oauth/login?type=fy"
-                        disabled={!snapshot.oauthConfigured}
-                      >
-                        Continue with Google (First Year)
-                      </PrimaryButton>
-                    </div>
-                  </article>
+                <div className={styles.actionsRow}>
+                  <PrimaryButton href={`/api/ambassador/oauth/login?type=${track}`} disabled={!snapshot.oauthConfigured}>
+                    Continue with Google
+                  </PrimaryButton>
+                  <TextLink clientRoute href={other.path}>{other.short} portal</TextLink>
                 </div>
 
                 <div className={styles.existingRow}>
                   <span>Already registered as an ambassador?</span>
-                  <TextLink href={snapshot.oauthConfigured ? "/api/ambassador/oauth/login" : "#tracks-heading"}>
+                  <TextLink href={snapshot.oauthConfigured ? `/api/ambassador/oauth/login?from=${track}` : "#tracks-heading"}>
                     Sign in with Google
                   </TextLink>
                 </div>
@@ -373,7 +370,7 @@ export function AmbassadorPortal() {
             {phase === "ready" && snapshot?.state === "onboarding" && (
               <section className={styles.panel} aria-labelledby="onboarding-heading">
                 <div className={styles.panelHeading}>
-                  <h2 id="onboarding-heading" className="label">01 / CHOOSE YOUR AMBASSADOR TRACK</h2>
+                  <h2 id="onboarding-heading" className="label">01 / CREATE YOUR ACCOUNT</h2>
                   <button
                     type="button"
                     className={`label ${styles.outlineButton}`}
@@ -384,7 +381,7 @@ export function AmbassadorPortal() {
                   </button>
                 </div>
                 <p className={styles.panelSub}>
-                  Signed in as <code>{snapshot.onboarding?.signedInAs || "your Google account"}</code>. Select a track to generate your referral code.
+                  Signed in as <code>{snapshot.onboarding?.signedInAs || "your Google account"}</code>. Create your {portal.name} account to get your referral code.
                 </p>
 
                 {(formError || snapshot.onboarding?.nonFieldError || snapshot.onboarding?.fieldError) && (
@@ -395,59 +392,44 @@ export function AmbassadorPortal() {
                 )}
 
                 <form className={styles.onboardingForm} onSubmit={handleOnboardingSubmit}>
-                  <fieldset className={styles.fieldset}>
-                    <legend className={styles.srOnly}>Ambassador track</legend>
-                    <div className={styles.trackGrid}>
-                      <label className={styles.radioCard} data-selected={selectedTrack === "ca"}>
-                        <input
-                          type="radio"
-                          name="ambassador_type"
-                          value="ca"
-                          className={styles.srOnly}
-                          checked={selectedTrack === "ca"}
-                          onChange={() => setSelectedTrack("ca")}
-                        />
-                        <div className={`label ${styles.trackMeta}`}>
-                          <span className={styles.radioIndicator} aria-hidden="true" />
-                          <span className={styles.trackPrefix}>PREFIX: CA</span>
-                        </div>
-                        <span className={`display ${styles.trackTitle}`}>Campus Ambassador</span>
-                        <span className={styles.trackDesc}>
-                          Represent {eventName} across campus. Your referral code starts with <code>ca</code>.
-                        </span>
-                      </label>
-
-                      <label className={styles.radioCard} data-selected={selectedTrack === "fy"}>
-                        <input
-                          type="radio"
-                          name="ambassador_type"
-                          value="fy"
-                          className={styles.srOnly}
-                          checked={selectedTrack === "fy"}
-                          onChange={() => setSelectedTrack("fy")}
-                        />
-                        <div className={`label ${styles.trackMeta}`}>
-                          <span className={styles.radioIndicator} aria-hidden="true" />
-                          <span className={styles.trackPrefix}>PREFIX: FY</span>
-                        </div>
-                        <span className={`display ${styles.trackTitle}`}>First Year Ambassador</span>
-                        <span className={styles.trackDesc}>
-                          Lead outreach among first-year students. Your referral code starts with <code>fy</code>.
-                        </span>
-                      </label>
-                    </div>
-                  </fieldset>
-
                   <div className={styles.actionsRow}>
                     <PrimaryButton submit disabled={submitting}>
-                      {submitting ? "Creating account" : "Create ambassador account"}
+                      {submitting ? "Creating account" : `Create ${portal.short} account`}
                     </PrimaryButton>
+                    <TextLink clientRoute href={other.path}>{other.short} portal</TextLink>
                   </div>
                 </form>
               </section>
             )}
 
-            {phase === "ready" && snapshot?.state === "dashboard" && ambassador && (
+            {phase === "ready" && snapshot?.state === "dashboard" && ambassador && ambassador.type !== track && (
+              <section className={styles.panel} aria-labelledby="other-heading">
+                <div className={styles.panelHeading}>
+                  <h2 id="other-heading" className="label">01 / {other.name.toUpperCase()} ACCOUNT</h2>
+                  <button
+                    type="button"
+                    className={`label ${styles.outlineButton}`}
+                    disabled={loggingOut}
+                    onClick={() => void handleLogout()}
+                  >
+                    {loggingOut ? "Signing out…" : "Sign out"}
+                  </button>
+                </div>
+                <p className={styles.panelSub}>
+                  <code>{ambassador.email || ambassador.fullName}</code> is registered as a {other.name}. Your dashboard and leaderboard are in that portal.
+                </p>
+                {formError && (
+                  <div className={styles.notice} data-kind="error" role="alert">
+                    <p>{formError}</p>
+                  </div>
+                )}
+                <div className={styles.actionsRow}>
+                  <PrimaryButton href={other.path} clientRoute>{`Open ${other.short} portal`}</PrimaryButton>
+                </div>
+              </section>
+            )}
+
+            {phase === "ready" && snapshot?.state === "dashboard" && ambassador && ambassador.type === track && (
               <div className={styles.dashboardLayout}>
                 <div className={styles.mainColumn}>
                   <section className={styles.panel} aria-labelledby="dashboard-heading">
@@ -541,6 +523,7 @@ export function AmbassadorPortal() {
                       </div>
                     </div>
                   </section>
+                  <Leaderboard board={ambassador.leaderboard} name={portal.short} />
                 </div>
 
                 <aside className={styles.cardColumn} aria-label="Ambassador credential preview">

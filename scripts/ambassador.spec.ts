@@ -56,6 +56,7 @@ const MOCK_DASHBOARD = {
     referralCode: "ca-1a2b3c4d",
     referralLink: "https://tedxcusat-registration.onrender.com/?ref=ca-1a2b3c4d",
     isActive: true,
+    awaitingApproval: false,
     stats: {
       total: 12,
       verified: 8,
@@ -132,6 +133,10 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
     entries: [{ rank: 1, name: "A <b>", verified: 6, you: false }],
     own: { rank: 12, name: "Arjun Das", verified: 5, you: true },
   });
+  expect(dashboard.ambassador?.awaitingApproval).toBe(false);
+  const awaiting = parseAmbassadorHtml(`<p class="ambassador-meta"><span class="badge badge-pending"> Inactive </span><span class="badge">First Year Ambassador</span></p>
+    <h2 id="dashboard-title">Arjun Das</h2><div class="notice notice-pending" role="status" data-awaiting-approval>Waiting</div>`);
+  expect(awaiting.ambassador).toMatchObject({ type: "fy", isActive: false, awaitingApproval: true, leaderboard: null });
   const older = parseAmbassadorHtml('<h2 id="dashboard-title">Arjun Das</h2>');
   expect(older.ambassador?.leaderboard).toBeNull();
 
@@ -208,6 +213,14 @@ for (const { track, path, title, other, otherLink } of portals) {
     await page.reload();
     await expect(board).toContainText("unavailable");
 
+    snapshot = { ...MOCK_DASHBOARD, messages: [], ambassador: { ...ambassador, isActive: false, awaitingApproval: true, stats: { total: 0, verified: 0, pending: 0 }, leaderboard: null } };
+    await page.reload();
+    await expect(page.getByText(/Waiting for approval/)).toBeVisible();
+    await expect(board).toHaveCount(0);
+    await expect(page.getByText(ambassador.referralCode)).toHaveCount(0);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(dir, `${track}-awaiting.jpg`) });
+
     snapshot = { ...MOCK_DASHBOARD, ambassador: { ...ambassador, type: track === "ca" ? "fy" : "ca" } };
     await page.reload();
     await expect(page.getByRole("link", { name: `Open ${otherLink}` })).toHaveAttribute("href", other);
@@ -215,6 +228,22 @@ for (const { track, path, title, other, otherLink } of portals) {
     await expect(page.locator("[data-referral-total]")).toHaveCount(0);
   });
 }
+
+test("Other sites cannot post to the ambassador API, and pages cannot be framed", async ({ request }, info) => {
+  test.skip(info.project.name !== "1440", "Server check runs once.");
+  for (const path of ["/api/ambassador", "/api/ambassador/logout"]) {
+    for (const headers of [{ Origin: "https://evil.example" }, {} as Record<string, string>]) {
+      expect((await request.post(path, { headers, data: {} })).status()).toBe(403);
+    }
+  }
+  const away = await request.get("/api/ambassador/oauth/callback?state=x", {
+    headers: { "X-Forwarded-Host": "evil.example", Cookie: "tedx_amb_track=ca" }, maxRedirects: 0,
+  });
+  expect(away.headers().location).toMatch(/^\/campus-ambassador/);
+  if (process.env.TEDX_PLAYWRIGHT_SERVER === "production") {
+    expect((await request.get("/coupons")).headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  }
+});
 
 test("Ambassador onboarding transitions to dashboard, copies links, and signs out", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover ambassador dashboard.");

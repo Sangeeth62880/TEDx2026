@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import type { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import {
   AMB_CSRF_COOKIE,
   AMB_MESSAGES_COOKIE,
@@ -7,6 +7,7 @@ import {
   buildBackendCookieHeader,
   extractAmbassadorCookies,
   getAmbassadorBackendUrl,
+  getPublicOrigin,
   mergeCookieJars,
   parseAmbassadorHtml,
   type AmbassadorCookieJar,
@@ -15,6 +16,17 @@ import {
 import { ambassadorTracks, isAmbassadorTrack } from "@/lib/ambassadorTracks";
 
 export const REQUEST_TIMEOUT_MS = 55_000;
+
+/** A redirect within this site. The path alone, so a forged host header cannot change where it leads. */
+export function redirectWithin(path: string) {
+  return new NextResponse(null, { status: 302, headers: { Location: path } });
+}
+
+/** Refuses form posts from other sites. Browsers always send Origin with a POST. */
+export function refuseOtherSites(request: Request): NextResponse | null {
+  if (request.headers.get("origin") === getPublicOrigin(request)) return null;
+  return NextResponse.json({ ok: false, error: "Open this page on the TEDxCUSAT site and try again." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+}
 
 /** Remembers which portal started the sign-in, so Google sends the visitor back to it. */
 const TRACK_COOKIE = "tedx_amb_track";

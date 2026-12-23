@@ -6,7 +6,7 @@ import {
   getPublicOrigin,
 } from "@/lib/ambassadorBackend";
 import { ambassadorTracks, isAmbassadorTrack } from "@/lib/ambassadorTracks";
-import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar, rememberTrack } from "../../shared";
+import { REQUEST_TIMEOUT_MS, applyCookieJar, readIncomingCookieJar, redirectWithin, rememberTrack } from "../../shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -56,15 +56,15 @@ export async function GET(request: Request) {
         return response;
       }
 
-      const response = NextResponse.redirect(new URL(portalPath, publicOrigin), { status: 302 });
+      const response = redirectWithin(portalPath);
       applyCookieJar(response, updatedCookies, isSecure);
       return response;
     }
 
-    const response = NextResponse.redirect(new URL(`${portalPath}?oauth_error=unavailable`, publicOrigin), { status: 302 });
+    const response = redirectWithin(`${portalPath}?oauth_error=unavailable`);
     applyCookieJar(response, updatedCookies, isSecure);
     return response;
   } catch {
-    return NextResponse.redirect(new URL(`${portalPath}?oauth_error=network`, publicOrigin), { status: 302 });
+    return redirectWithin(`${portalPath}?oauth_error=network`);
   }
 }

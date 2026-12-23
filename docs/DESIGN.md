@@ -635,3 +635,10 @@ Staff type the totals in the backend's new "Coupon sales" page (`TedxPayment`, b
 It reuses `ambassador.module.css`, so the three leaderboards match. Nothing in the menu or footer links to it yet.
 Evidence: `docs/critiques/coupons/after/{1440,390}`, `scripts/coupons.spec.ts`. New page, so there is no "before".
 Full suite at 1440 and 390 on the production build: the About banner loop test failed once while other work was running, and passed 2/2 on its own.
+
+## Ambassadors and coupons: security fixes
+A review of the new pages found that anyone with a Google account could sign up and read ambassadors' names. Sign-ups now wait for an organizer's approval. Until then the portal shows "Awaiting approval", with no referral code and no leaderboard; inactive accounts get the same. Deploy the backend (`TedxPayment`, branch `feature/portals-secured`, which replaces `feature/ambassador-leaderboard`) before the site.
+The ambassador API refuses posts from other sites, and its redirects are paths only, so a forged host cannot change them. `/api/coupons` asks the backend at most once every 30 s, so a new total can take that long to show.
+Every page now sends `frame-ancestors 'none'`, `base-uri`, `object-src`, `form-action`, `nosniff` and a referrer policy. Scripts are not restricted, because the pages use inline ones. No visual change.
+Evidence: `scripts/ambassador.spec.ts`, `docs/critiques/ambassador-split/after/{1440,390}/*-awaiting.jpg`.
+Full suite at 1440 and 390 on the production build: 134 passed, none failed.

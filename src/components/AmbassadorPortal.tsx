@@ -224,7 +224,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
       : phase === "error"
         ? "error"
         : snapshot?.state === "dashboard"
-          ? ambassador?.isActive ? "active" : "inactive"
+          ? ambassador?.isActive ? "active" : ambassador?.awaitingApproval ? "awaiting" : "inactive"
           : snapshot?.state === "onboarding"
             ? "onboarding"
             : snapshot?.oauthConfigured === false
@@ -238,6 +238,8 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
         ? "SERVER UNREACHABLE"
         : badgeState === "active"
           ? "ACTIVE"
+          : badgeState === "awaiting"
+            ? "AWAITING APPROVAL"
           : badgeState === "inactive"
             ? "INACTIVE"
             : badgeState === "onboarding"
@@ -338,7 +340,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                   <span className="label">GOOGLE SIGN-IN</span>
                 </div>
                 <p className={styles.panelSub}>
-                  {portal.description} Your personal referral code starts with <code>{track}</code>.
+                  {portal.description} Sign in to apply. You get a personal referral code once an organizer approves you.
                 </p>
 
                 {!snapshot.oauthConfigured && (
@@ -381,7 +383,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                   </button>
                 </div>
                 <p className={styles.panelSub}>
-                  Signed in as <code>{snapshot.onboarding?.signedInAs || "your Google account"}</code>. Create your {portal.name} account to get your referral code.
+                  Signed in as <code>{snapshot.onboarding?.signedInAs || "your Google account"}</code>. Create your {portal.name} account. An organizer approves it before you get your referral code.
                 </p>
 
                 {(formError || snapshot.onboarding?.nonFieldError || snapshot.onboarding?.fieldError) && (
@@ -437,7 +439,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                       <div className={styles.profileIdentity}>
                         <div className={`label ${styles.badgeRow}`}>
                           <span className={styles.statusBadge} data-status={ambassador.isActive ? "active" : "inactive"}>
-                            {ambassador.isActive ? "ACTIVE" : "INACTIVE"}
+                            {badgeText}
                           </span>
                           <span className={styles.trackPrefix}>{ambassador.typeLabel.toUpperCase()}</span>
                         </div>
@@ -492,7 +494,15 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                       </div>
                     </div>
 
-                    <div className={styles.shareGrid}>
+                    {!ambassador.isActive && (
+                      <div className={styles.notice} data-kind="pending" role="status">
+                        <p>{ambassador.awaitingApproval
+                          ? "Waiting for approval. You get your referral code and the leaderboard once an organizer approves your account."
+                          : "This account is inactive, so its referral code does not work. Contact the organizers if this is a mistake."}</p>
+                      </div>
+                    )}
+
+                    {ambassador.isActive && <div className={styles.shareGrid}>
                       <div className={styles.shareBox}>
                         <span className={`label ${styles.shareLabel}`}>YOUR REFERRAL CODE</span>
                         <div className={styles.codeRow}>
@@ -521,9 +531,9 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                           </button>
                         </div>
                       </div>
-                    </div>
+                    </div>}
                   </section>
-                  <Leaderboard board={ambassador.leaderboard} name={portal.short} />
+                  {ambassador.isActive && <Leaderboard board={ambassador.leaderboard} name={portal.short} />}
                 </div>
 
                 <aside className={styles.cardColumn} aria-label="Ambassador credential preview">
@@ -539,7 +549,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                         {ambassador.type.toUpperCase()}
                       </span>
                       <span className={`label ${styles.credentialStatus}`} data-status={ambassador.isActive ? "active" : "inactive"}>
-                        {ambassador.isActive ? "ACTIVE" : "INACTIVE"}
+                        {badgeText}
                       </span>
                     </div>
 
@@ -560,7 +570,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
                       </div>
                       <div>
                         <dt>REFERRAL CODE</dt>
-                        <dd>{ambassador.referralCode}</dd>
+                        <dd>{ambassador.isActive ? ambassador.referralCode : "—"}</dd>
                       </div>
                     </dl>
 

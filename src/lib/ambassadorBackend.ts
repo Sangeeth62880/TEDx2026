@@ -25,6 +25,8 @@ export type AmbassadorProfile = {
   referralCode: string;
   referralLink: string | null;
   isActive: boolean;
+  /** Signed up, but no organizer has approved the account yet. It is inactive until then. */
+  awaitingApproval: boolean;
   stats: {
     total: number;
     verified: number;
@@ -201,6 +203,7 @@ export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
         referralCode,
         referralLink,
         isActive,
+        awaitingApproval: /\sdata-awaiting-approval[\s>]/i.test(html),
         stats: { total, verified, pending },
         leaderboard: parseLeaderboard(html),
       },

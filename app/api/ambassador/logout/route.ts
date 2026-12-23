@@ -11,12 +11,15 @@ import {
   applyCookieJar,
   fetchAmbassadorPortal,
   readIncomingCookieJar,
+  refuseOtherSites,
 } from "../shared";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  const refused = refuseOtherSites(request);
+  if (refused) return refused;
   let csrfToken = "";
   try {
     const body = await request.json();

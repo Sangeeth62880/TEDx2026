@@ -12,6 +12,7 @@ import {
   applyCookieJar,
   fetchAmbassadorPortal,
   readIncomingCookieJar,
+  refuseOtherSites,
 } from "./shared";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const refused = refuseOtherSites(request);
+  if (refused) return refused;
   let ambassadorType = "";
   let csrfToken = "";
   const contentType = request.headers.get("content-type") ?? "";

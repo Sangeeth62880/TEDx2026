@@ -622,3 +622,28 @@ Photos: the cover waited without limit for every visible photo, so one slow file
 Back and Forward: pressing them again while the cover closed left it waiting 8 s for a page that would never arrive. The trip now goes to wherever the browser is when the cover has closed, and opens at once if that is the page already here. A press in the instant the pages swap no longer loses its history entry.
 Reduced motion: every page change froze for 4 s, because it waited for frames that a view transition does not draw. That path uses a timer.
 Evidence: `scripts/route-cover.spec.ts` (fails on the previous build, 40/40 repeated at 1440 and 390), full suite 124/124 on the production build.
+
+## Ambassadors: two portals, each with its own leaderboard
+The owner asked for Campus and First Year to be separate. `/campus-ambassador` and `/first-year-ambassador` render the same `AmbassadorPortal` with a `track`, so they cannot drift apart; the names, paths and copy are in `src/lib/ambassadorTracks.ts`. `/ambassador` only links to the two, so older links still work. This supersedes the shared track selection in "Ambassador route and backend proxy".
+Sign-in returns to the portal it started from (`tedx_amb_track`, one hour). "Already registered" passes `from`, not `type`, so it never creates an account in the wrong track. An account opened in the other track's portal gets a link to its own, and no dashboard.
+The leaderboard counts verified referrals only: top 10 active ambassadors of that track, ties share a rank, and your own place shows below if it is lower. Only signed-in ambassadors see it, with names and counts only. The backend sends it as JSON inside the dashboard page (`TedxPayment`, branch `feature/ambassador-leaderboard`); until that is deployed the panel says it is unavailable. It has no animation.
+Evidence: `docs/critiques/ambassador-split/{before,after}/{1440,390}`, `scripts/ambassador.spec.ts`. Full suite at 1440 and 390 on the production build: one loader timing test failed while both suites ran together and passed 2/2 on its own.
+
+## Coupons: a public leaderboard of its own
+The owner wanted a leaderboard for coupon sales, separate from both ambassador ones. `/coupons` shows only that: rank, name, books and coupons sold. No sign-in, no prize copy (nothing was supplied), no animation of its own.
+Staff type the totals in the backend's new "Coupon sales" page (`TedxPayment`, branch `feature/ambassador-leaderboard`), and `/api/coupons` passes on those four fields only. It ranks by coupons sold, then by books; equal on both share a rank, and nobody appears before their first sale. A book is about 50 coupons, so the two numbers are entered separately and neither is worked out from the other.
+It reuses `ambassador.module.css`, so the three leaderboards match. Nothing in the menu or footer links to it yet.
+Evidence: `docs/critiques/coupons/after/{1440,390}`, `scripts/coupons.spec.ts`. New page, so there is no "before".
+Full suite at 1440 and 390 on the production build: the About banner loop test failed once while other work was running, and passed 2/2 on its own.
+
+## Ambassadors and coupons: security fixes
+A review of the new pages found that anyone with a Google account could sign up and read ambassadors' names. Sign-ups now wait for an organizer's approval. Until then the portal shows "Awaiting approval", with no referral code and no leaderboard; inactive accounts get the same. Deploy the backend (`TedxPayment`, branch `feature/portals-secured`, which replaces `feature/ambassador-leaderboard`) before the site.
+The ambassador API refuses posts from other sites, and its redirects are paths only, so a forged host cannot change them. `/api/coupons` asks the backend at most once every 30 s, so a new total can take that long to show.
+Every page now sends `frame-ancestors 'none'`, `base-uri`, `object-src`, `form-action`, `nosniff` and a referrer policy. Scripts are not restricted, because the pages use inline ones. No visual change.
+Evidence: `scripts/ambassador.spec.ts`, `docs/critiques/ambassador-split/after/{1440,390}/*-awaiting.jpg`.
+Full suite at 1440 and 390 on the production build: 134 passed, none failed.
+
+## Waiting for the sleeping backend
+Render's free plan puts the backend to sleep, and waking it takes about half a minute. During that time it can answer with an error at once, and the ambassador page then said it could not reach the server. `readBackend` in `src/lib/ticketsBackend.ts` now asks again every 4 s for up to 55 s. The ticket, ambassador and coupon pages use it for reading only; a submitted form is never sent twice.
+The ambassador page also recognizes the backend's new wording for "Google sign-in is off". No visual change.
+Evidence: `scripts/ambassador.spec.ts`. Full suite at 1440 and 390: 133 passed; two timing tests (`journey`, `loader-r2`) failed while the Mac was busy, and each passed twice on its own.

@@ -8,7 +8,8 @@ import { RouteDustDirector } from "@/gl/RouteDustDirector";
 
 /** The ticket cards and each type's own page share one transition and one calm dust. */
 const isTickets = (path: string) => path === "/tickets" || path.startsWith("/tickets/");
-const routes = ["/", "/merch", "/tickets", "/team", "/ambassador"];
+const isAmbassador = (path: string) => path === "/ambassador" || path === "/campus-ambassador" || path === "/first-year-ambassador";
+const routes = ["/", "/merch", "/tickets", "/team", "/ambassador", "/campus-ambassador", "/first-year-ambassador", "/coupons"];
 /** Pages that share the dust transition. Any other link is an ordinary navigation. */
 const hasTransition = (path: string) => routes.includes(isTickets(path) ? "/tickets" : path);
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
@@ -247,7 +248,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
 
   useLayoutEffect(() => {
     mountedPath.current = path;
-    director.current?.idle((path === "/merch" || isTickets(path) || path === "/ambassador") && !reduced, isTickets(path));
+    director.current?.idle((path === "/merch" || isTickets(path) || isAmbassador(path) || path === "/coupons") && !reduced, isTickets(path));
     const current = trip.current, pending = pendingHistory.current;
     // The router writes the arriving page's address over the current entry. If Back or Forward has moved on meanwhile,
     // that is another page's entry, so give it its own address back.

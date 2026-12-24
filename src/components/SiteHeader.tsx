@@ -11,8 +11,8 @@ import { RouteLink } from "./RouteStage";
 import { MobileMenu } from "./MobileMenu";
 import styles from "./site-header.module.css";
 
-export function SiteHeader({ merch = false, tickets = false, team = false, ambassador = false }: { merch?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean }) {
-  const route = tickets ? "tickets" : merch ? "merch" : team ? "team" : ambassador ? "ambassador" : undefined;
+export function SiteHeader({ merch = false, tickets = false, team = false, ambassador = false, coupons = false }: { merch?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; coupons?: boolean }) {
+  const route = tickets ? "tickets" : merch ? "merch" : team ? "team" : ambassador ? "ambassador" : coupons ? "coupons" : undefined;
   const hrefFor = (id: string) => id === "merch" || id === "tickets" || id === "team" ? `/${id}` : `${route ? "/" : ""}#${id}`;
   const header = useRef<HTMLElement>(null);
   const rail = useRef<HTMLElement>(null);

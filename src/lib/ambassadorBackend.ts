@@ -9,6 +9,14 @@ export type AmbassadorNotice = {
   text: string;
 };
 
+export type LeaderboardEntry = { rank: number; name: string; verified: number; you: boolean };
+
+export type AmbassadorLeaderboard = {
+  entries: LeaderboardEntry[];
+  /** The signed-in ambassador's own place, when it is below the listed ones. */
+  own: LeaderboardEntry | null;
+};
+
 export type AmbassadorProfile = {
   fullName: string;
   email: string;
@@ -17,11 +25,15 @@ export type AmbassadorProfile = {
   referralCode: string;
   referralLink: string | null;
   isActive: boolean;
+  /** Signed up, but no organizer has approved the account yet. It is inactive until then. */
+  awaitingApproval: boolean;
   stats: {
     total: number;
     verified: number;
     pending: number;
   };
+  /** Null while the backend does not send one. */
+  leaderboard: AmbassadorLeaderboard | null;
 };
 
 export type AmbassadorSnapshot = {
@@ -125,6 +137,23 @@ export function buildBackendCookieHeader(jar: AmbassadorCookieJar): string {
   return parts.join("; ");
 }
 
+function parseLeaderboard(html: string): AmbassadorLeaderboard | null {
+  const json = html.match(/<script id="ambassador-leaderboard" type="application\/json">([\s\S]*?)<\/script>/i)?.[1];
+  if (!json) return null;
+  const isEntry = (row: unknown): row is LeaderboardEntry => {
+    const entry = row as LeaderboardEntry | null;
+    return typeof entry?.rank === "number" && typeof entry.name === "string"
+      && typeof entry.verified === "number" && typeof entry.you === "boolean";
+  };
+  try {
+    const board = JSON.parse(json);
+    if (!Array.isArray(board?.entries) || !board.entries.every(isEntry)) return null;
+    return { entries: board.entries, own: isEntry(board.own) ? board.own : null };
+  } catch {
+    return null;
+  }
+}
+
 export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
   const eventName =
     matchSingle(html, /<footer[\s\S]*?<p>([\s\S]*?)<\/p>/i)
@@ -132,7 +161,7 @@ export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
     || "TEDxCUSAT";
   const contactEmail = matchSingle(html, /href="mailto:([^"?]+)"/i);
   const csrfToken = matchSingle(html, /<input[^>]*name="csrfmiddlewaretoken"[^>]*value="([^"]+)"/i);
-  const oauthConfigured = !/Google OAuth is not configured yet\./i.test(html);
+  const oauthConfigured = !/Google (?:OAuth is not configured yet|sign-in is not available right now)\./i.test(html);
 
   const messages: AmbassadorNotice[] = [];
   for (const match of html.matchAll(/<div class="notice (notice-(?:error|status))"[^>]*>([\s\S]*?)<\/div>/gi)) {
@@ -174,7 +203,9 @@ export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
         referralCode,
         referralLink,
         isActive,
+        awaitingApproval: /\sdata-awaiting-approval[\s>]/i.test(html),
         stats: { total, verified, pending },
+        leaderboard: parseLeaderboard(html),
       },
       onboarding: null,
     };

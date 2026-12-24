@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
-import { AmbassadorPortal } from "@/components/AmbassadorPortal";
+import { AmbassadorChooser } from "@/components/AmbassadorChooser";
 
 export const metadata: Metadata = {
   title: "Ambassador Program",
-  description: "Join the TEDxCUSAT Ambassador Program, get your personal referral code and ticket link, and track your referrals.",
+  description: "Open the TEDxCUSAT Campus Ambassador or First Year Ambassador portal.",
 };
 
 export default function AmbassadorPage() {
-  return (
-    <>
-      <AmbassadorPortal />
-    </>
-  );
+  return <AmbassadorChooser />;
 }

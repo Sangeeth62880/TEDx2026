@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { ticketTypes } from "../src/config/tickets";
 import { getTicketStatus } from "../src/lib/ticketTypes";
@@ -7,6 +9,7 @@ import {
   extractAmbassadorCookies,
   parseAmbassadorHtml,
 } from "../src/lib/ambassadorBackend";
+import { readBackend } from "../src/lib/ticketsBackend";
 
 const output = process.env.TEDX_AMBASSADOR_DIR ?? "test-results/ambassador";
 
@@ -56,10 +59,19 @@ const MOCK_DASHBOARD = {
     referralCode: "ca-1a2b3c4d",
     referralLink: "https://tedxcusat-registration.onrender.com/?ref=ca-1a2b3c4d",
     isActive: true,
+    awaitingApproval: false,
     stats: {
       total: 12,
       verified: 8,
       pending: 4,
+    },
+    leaderboard: {
+      entries: [
+        { rank: 1, name: "Test Ambassador One", verified: 11, you: false },
+        { rank: 2, name: "Meera Nair", verified: 8, you: true },
+        { rank: 2, name: "Test Ambassador Three", verified: 8, you: false },
+      ],
+      own: null as null | { rank: number; name: string; verified: number; you: boolean },
     },
   },
   onboarding: null,
@@ -76,6 +88,7 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
   `);
   expect(unauth.state).toBe("unauthenticated");
   expect(unauth.oauthConfigured).toBe(false);
+  expect(parseAmbassadorHtml("<p>Google sign-in is not available right now. Please check back later.</p>").oauthConfigured).toBe(false);
   expect(unauth.contactEmail).toBe("outreach@tedxcusat.in");
 
   const onboarding = parseAmbassadorHtml(`
@@ -110,6 +123,7 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
       </div>
       <code id="ambassador-code">fy-9988aabb</code>
       <code id="ambassador-link" class="share-link-code">https://tedxcusat-registration.onrender.com/?ref=fy-9988aabb</code>
+      <script id="ambassador-leaderboard" type="application/json">{"entries": [{"rank": 1, "name": "A \\u003Cb\\u003E", "verified": 6, "you": false}], "own": {"rank": 12, "name": "Arjun Das", "verified": 5, "you": true}}</script>
     </section>
   `);
   expect(dashboard.state).toBe("dashboard");
@@ -118,6 +132,17 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
   expect(dashboard.ambassador?.isActive).toBe(true);
   expect(dashboard.ambassador?.referralCode).toBe("fy-9988aabb");
   expect(dashboard.ambassador?.stats).toEqual({ total: 7, verified: 5, pending: 2 });
+
+  expect(dashboard.ambassador?.leaderboard).toEqual({
+    entries: [{ rank: 1, name: "A <b>", verified: 6, you: false }],
+    own: { rank: 12, name: "Arjun Das", verified: 5, you: true },
+  });
+  expect(dashboard.ambassador?.awaitingApproval).toBe(false);
+  const awaiting = parseAmbassadorHtml(`<p class="ambassador-meta"><span class="badge badge-pending"> Inactive </span><span class="badge">First Year Ambassador</span></p>
+    <h2 id="dashboard-title">Arjun Das</h2><div class="notice notice-pending" role="status" data-awaiting-approval>Waiting</div>`);
+  expect(awaiting.ambassador).toMatchObject({ type: "fy", isActive: false, awaitingApproval: true, leaderboard: null });
+  const older = parseAmbassadorHtml('<h2 id="dashboard-title">Arjun Das</h2>');
+  expect(older.ambassador?.leaderboard).toBeNull();
 
   const headers = new Headers();
   headers.append("set-cookie", "sessionid=abc123; HttpOnly; Path=/; SameSite=Lax");
@@ -130,50 +155,113 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
   });
 });
 
-test("Ambassador unauthenticated view renders both tracks and OAuth warning", async ({ page }, info) => {
-  test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover ambassador layout.");
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+const portals = [
+  { track: "ca", path: "/campus-ambassador", title: "CAMPUS", other: "/first-year-ambassador", otherLink: "First Year portal" },
+  { track: "fy", path: "/first-year-ambassador", title: "FIRST YEAR", other: "/campus-ambassador", otherLink: "Campus portal" },
+];
 
-  await page.route("**/api/ambassador", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, snapshot: MOCK_UNAUTH }),
-    });
+for (const { track, path, title, other, otherLink } of portals) {
+  test(`${path} signs in to its own track only`, async ({ page }, info) => {
+    test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover ambassador layout.");
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    let snapshot: object = MOCK_UNAUTH;
+    await page.route("**/api/ambassador", (route) => route.fulfill({ json: { ok: true, snapshot } }));
+
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", `/api/ambassador/oauth/login?type=${track}`);
+    await expect(page.getByRole("link", { name: "Sign in with Google" })).toHaveAttribute("href", `/api/ambassador/oauth/login?from=${track}`);
+    await expect(page.getByRole("link", { name: otherLink })).toHaveAttribute("href", other);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.waitForTimeout(700);
+    const dir = join(output, info.project.name);
+    await mkdir(dir, { recursive: true });
+    await page.screenshot({ path: join(dir, `${track}-sign-in.jpg`), fullPage: true });
+
+    snapshot = MOCK_UNAUTH_NO_OAUTH;
+    await page.reload();
+    await expect(page.getByText(/Google OAuth is not configured yet/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+    expect(errors).toEqual([]);
   });
 
-  await page.goto("/ambassador");
-  await expect(page.getByRole("heading", { name: "AMBASSADOR", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Campus Ambassador" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "First Year Ambassador" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Continue with Google \(Campus\)/i })).toHaveAttribute(
-    "href",
-    "/api/ambassador/oauth/login?type=ca",
-  );
-  await expect(page.getByRole("link", { name: /Continue with Google \(First Year\)/i })).toHaveAttribute(
-    "href",
-    "/api/ambassador/oauth/login?type=fy",
-  );
+  test(`${path} shows its dashboard and leaderboard, and sends the other track away`, async ({ page }, info) => {
+    test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover ambassador layout.");
+    const ambassador = {
+      ...MOCK_DASHBOARD.ambassador,
+      type: track,
+      typeLabel: track === "ca" ? "Campus Ambassador" : "First Year Ambassador",
+      referralCode: `${track}-1a2b3c4d`,
+    };
+    let snapshot: object = { ...MOCK_DASHBOARD, messages: [], ambassador: { ...ambassador, leaderboard: { ...ambassador.leaderboard, own: { rank: 14, name: "Below Ten", verified: 1, you: true } } } };
+    await page.route("**/api/ambassador", (route) => route.fulfill({ json: { ok: true, snapshot } }));
 
-  await page.waitForTimeout(700);
-  const dir = join(output, info.project.name);
-  await mkdir(dir, { recursive: true });
-  await page.screenshot({ path: join(dir, "ambassador-tracks.jpg"), fullPage: true });
+    await page.goto(path);
+    const board = page.getByRole("region", { name: `${title} LEADERBOARD` });
+    await expect(board.getByRole("row")).toHaveCount(5);
+    await expect(board.getByRole("row").nth(1)).toContainText("Test Ambassador One");
+    await expect(board.getByRole("row").last()).toContainText("14");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.waitForTimeout(700);
+    const dir = join(output, info.project.name);
+    await mkdir(dir, { recursive: true });
+    await page.screenshot({ path: join(dir, `${track}-dashboard.jpg`), fullPage: true });
 
-  // OAuth unconfigured state
-  await page.route("**/api/ambassador", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ok: true, snapshot: MOCK_UNAUTH_NO_OAUTH }),
-    });
+    snapshot = { ...MOCK_DASHBOARD, ambassador: { ...ambassador, leaderboard: { entries: [], own: null } } };
+    await page.reload();
+    await expect(board).toContainText("No verified referrals yet.");
+
+    snapshot = { ...MOCK_DASHBOARD, ambassador: { ...ambassador, leaderboard: null } };
+    await page.reload();
+    await expect(board).toContainText("unavailable");
+
+    snapshot = { ...MOCK_DASHBOARD, messages: [], ambassador: { ...ambassador, isActive: false, awaitingApproval: true, stats: { total: 0, verified: 0, pending: 0 }, leaderboard: null } };
+    await page.reload();
+    await expect(page.getByText(/Waiting for approval/)).toBeVisible();
+    await expect(board).toHaveCount(0);
+    await expect(page.getByText(ambassador.referralCode)).toHaveCount(0);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(dir, `${track}-awaiting.jpg`) });
+
+    snapshot = { ...MOCK_DASHBOARD, ambassador: { ...ambassador, type: track === "ca" ? "fy" : "ca" } };
+    await page.reload();
+    await expect(page.getByRole("link", { name: `Open ${otherLink}` })).toHaveAttribute("href", other);
+    await expect(board).toHaveCount(0);
+    await expect(page.locator("[data-referral-total]")).toHaveCount(0);
   });
-  await page.reload();
-  await expect(page.getByText(/Google OAuth is not configured yet/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Continue with Google \(Campus\)/i })).toBeDisabled();
+}
 
-  expect(errors).toEqual([]);
+test("Reads wait for a sleeping backend to wake up", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Runs once.");
+  const answers = [502, 429, 200, 502, 404];
+  const server = createServer((_, response) => { response.statusCode = answers.shift() ?? 502; response.end("x"); });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  try {
+    expect((await readBackend(url, {}, 5_000, 20)).status).toBe(200);
+    expect((await readBackend(url, {}, 5_000, 20)).status).toBe(404);
+    expect((await readBackend(url, {}, 200, 20)).status).toBe(502);
+  } finally {
+    server.close();
+  }
+});
+
+test("Other sites cannot post to the ambassador API, and pages cannot be framed", async ({ request }, info) => {
+  test.skip(info.project.name !== "1440", "Server check runs once.");
+  for (const path of ["/api/ambassador", "/api/ambassador/logout"]) {
+    for (const headers of [{ Origin: "https://evil.example" }, {} as Record<string, string>]) {
+      expect((await request.post(path, { headers, data: {} })).status()).toBe(403);
+    }
+  }
+  const away = await request.get("/api/ambassador/oauth/callback?state=x", {
+    headers: { "X-Forwarded-Host": "evil.example", Cookie: "tedx_amb_track=ca" }, maxRedirects: 0,
+  });
+  expect(away.headers().location).toMatch(/^\/campus-ambassador/);
+  if (process.env.TEDX_PLAYWRIGHT_SERVER === "production") {
+    expect((await request.get("/coupons")).headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  }
 });
 
 test("Ambassador onboarding transitions to dashboard, copies links, and signs out", async ({ page }, info) => {
@@ -207,11 +295,11 @@ test("Ambassador onboarding transitions to dashboard, copies links, and signs ou
     });
   });
 
-  await page.goto("/ambassador");
-  await expect(page.getByRole("heading", { name: /CHOOSE YOUR AMBASSADOR TRACK/i })).toBeVisible();
+  await page.goto("/campus-ambassador");
+  await expect(page.getByRole("heading", { name: /CREATE YOUR ACCOUNT/i })).toBeVisible();
   await expect(page.getByText("meera@example.com")).toBeVisible();
 
-  await page.getByRole("button", { name: /Create ambassador account/i }).click();
+  await page.getByRole("button", { name: "Create Campus account" }).click();
   await expect(page.getByRole("heading", { name: "Meera Nair" })).toBeVisible();
   await expect(page.getByText("ca-1a2b3c4d").first()).toBeVisible();
   await expect(page.locator("[data-referral-total]")).toHaveText("12");
@@ -228,10 +316,10 @@ test("Ambassador onboarding transitions to dashboard, copies links, and signs ou
   await page.waitForTimeout(700);
   const dir = join(output, info.project.name);
   await mkdir(dir, { recursive: true });
-  await page.screenshot({ path: join(dir, "ambassador-dashboard.jpg"), fullPage: true });
+  await page.screenshot({ path: join(dir, "onboarded-dashboard.jpg"), fullPage: true });
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: /SELECT YOUR AMBASSADOR ROLE/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /01 \/ CAMPUS AMBASSADOR/i })).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -288,4 +376,7 @@ test("The footer leaves Ambassadors out, and /ambassador still opens by its addr
   await expect(links).toHaveText(["About", "Journey", "Speakers", "Team", "Merch"]);
   await page.goto("/ambassador");
   await expect(page.getByRole("heading", { name: "AMBASSADOR", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open First Year portal" })).toHaveAttribute("href", "/first-year-ambassador");
+  await page.getByRole("link", { name: "Open Campus portal" }).click();
+  await expect(page.getByRole("heading", { name: "CAMPUS", level: 1 })).toBeVisible();
 });

@@ -14,6 +14,7 @@ import {
   type AmbassadorTrack,
 } from "@/lib/ambassadorBackend";
 import { ambassadorTracks, isAmbassadorTrack } from "@/lib/ambassadorTracks";
+import { readBackend } from "@/lib/ticketsBackend";
 
 export const REQUEST_TIMEOUT_MS = 55_000;
 
@@ -79,14 +80,12 @@ export function applyCookieJar(
 export async function fetchAmbassadorPortal(jar: AmbassadorCookieJar) {
   const backendUrl = getAmbassadorBackendUrl();
   const cookieHeader = buildBackendCookieHeader(jar);
-  const upstream = await fetch(`${backendUrl}/ambassador/`, {
-    method: "GET",
+  const upstream = await readBackend(`${backendUrl}/ambassador/`, {
     cache: "no-store",
     headers: {
       Accept: "text/html",
       ...(cookieHeader ? { Cookie: cookieHeader } : {}),
     },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!upstream.ok) {
     throw new Error(`Ambassador backend returned ${upstream.status}`);

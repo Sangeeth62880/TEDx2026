@@ -5,6 +5,7 @@ import {
   getTicketsBackendUrl,
   parseRegistrationErrors,
   parseRegistrationHtml,
+  readBackend,
   type TicketFormField,
 } from "@/lib/ticketsBackend";
 
@@ -28,11 +29,9 @@ function setCsrfCookie(response: NextResponse, value: string | null) {
 
 async function fetchBackendForm() {
   const backendUrl = getTicketsBackendUrl();
-  const upstream = await fetch(`${backendUrl}/`, {
-    method: "GET",
+  const upstream = await readBackend(`${backendUrl}/`, {
     cache: "no-store",
     headers: { Accept: "text/html" },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!upstream.ok) {
     throw new Error(`Registration backend returned ${upstream.status}`);

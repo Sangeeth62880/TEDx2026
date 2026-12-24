@@ -40,6 +40,21 @@ const FIELD_NAMES: TicketFormField[] = [
   "payment_screenshot",
 ];
 
+/** What Render answers while the sleeping backend starts, which takes about half a minute. */
+const WAKING = [429, 502, 503, 504];
+
+/** Reads from the backend, asking again every few seconds while it wakes up. For GET requests only. */
+export async function readBackend(url: string, init: RequestInit = {}, waitMs = 55_000, pauseMs = 4_000): Promise<Response> {
+  const deadline = Date.now() + waitMs;
+  const signal = AbortSignal.timeout(waitMs);
+  while (true) {
+    const response = await fetch(url, { ...init, signal });
+    if (!WAKING.includes(response.status) || Date.now() + pauseMs >= deadline) return response;
+    await response.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
+  }
+}
+
 export function getTicketsBackendUrl(): string {
   const configured = process.env.TICKETS_BACKEND_URL?.trim();
   return (configured || DEFAULT_BACKEND_URL).replace(/\/+$/, "");

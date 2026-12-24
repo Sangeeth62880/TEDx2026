@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { ticketTypes } from "../src/config/tickets";
 import { getTicketStatus } from "../src/lib/ticketTypes";
@@ -7,6 +9,7 @@ import {
   extractAmbassadorCookies,
   parseAmbassadorHtml,
 } from "../src/lib/ambassadorBackend";
+import { readBackend } from "../src/lib/ticketsBackend";
 
 const output = process.env.TEDX_AMBASSADOR_DIR ?? "test-results/ambassador";
 
@@ -85,6 +88,7 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
   `);
   expect(unauth.state).toBe("unauthenticated");
   expect(unauth.oauthConfigured).toBe(false);
+  expect(parseAmbassadorHtml("<p>Google sign-in is not available right now. Please check back later.</p>").oauthConfigured).toBe(false);
   expect(unauth.contactEmail).toBe("outreach@tedxcusat.in");
 
   const onboarding = parseAmbassadorHtml(`
@@ -228,6 +232,21 @@ for (const { track, path, title, other, otherLink } of portals) {
     await expect(page.locator("[data-referral-total]")).toHaveCount(0);
   });
 }
+
+test("Reads wait for a sleeping backend to wake up", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Runs once.");
+  const answers = [502, 429, 200, 502, 404];
+  const server = createServer((_, response) => { response.statusCode = answers.shift() ?? 502; response.end("x"); });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  try {
+    expect((await readBackend(url, {}, 5_000, 20)).status).toBe(200);
+    expect((await readBackend(url, {}, 5_000, 20)).status).toBe(404);
+    expect((await readBackend(url, {}, 200, 20)).status).toBe(502);
+  } finally {
+    server.close();
+  }
+});
 
 test("Other sites cannot post to the ambassador API, and pages cannot be framed", async ({ request }, info) => {
   test.skip(info.project.name !== "1440", "Server check runs once.");

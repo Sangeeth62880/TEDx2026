@@ -161,7 +161,7 @@ export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
     || "TEDxCUSAT";
   const contactEmail = matchSingle(html, /href="mailto:([^"?]+)"/i);
   const csrfToken = matchSingle(html, /<input[^>]*name="csrfmiddlewaretoken"[^>]*value="([^"]+)"/i);
-  const oauthConfigured = !/Google OAuth is not configured yet\./i.test(html);
+  const oauthConfigured = !/Google (?:OAuth is not configured yet|sign-in is not available right now)\./i.test(html);
 
   const messages: AmbassadorNotice[] = [];
   for (const match of html.matchAll(/<div class="notice (notice-(?:error|status))"[^>]*>([\s\S]*?)<\/div>/gi)) {

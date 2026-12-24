@@ -642,3 +642,8 @@ The ambassador API refuses posts from other sites, and its redirects are paths o
 Every page now sends `frame-ancestors 'none'`, `base-uri`, `object-src`, `form-action`, `nosniff` and a referrer policy. Scripts are not restricted, because the pages use inline ones. No visual change.
 Evidence: `scripts/ambassador.spec.ts`, `docs/critiques/ambassador-split/after/{1440,390}/*-awaiting.jpg`.
 Full suite at 1440 and 390 on the production build: 134 passed, none failed.
+
+## Waiting for the sleeping backend
+Render's free plan puts the backend to sleep, and waking it takes about half a minute. During that time it can answer with an error at once, and the ambassador page then said it could not reach the server. `readBackend` in `src/lib/ticketsBackend.ts` now asks again every 4 s for up to 55 s. The ticket, ambassador and coupon pages use it for reading only; a submitted form is never sent twice.
+The ambassador page also recognizes the backend's new wording for "Google sign-in is off". No visual change.
+Evidence: `scripts/ambassador.spec.ts`. Full suite at 1440 and 390: 133 passed; two timing tests (`journey`, `loader-r2`) failed while the Mac was busy, and each passed twice on its own.

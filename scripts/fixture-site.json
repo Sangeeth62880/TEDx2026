@@ -1,0 +1,23 @@
+{
+  "event": {
+    "name": "TEDxCUSAT",
+    "start": "2027-01-10T09:00:00+05:30",
+    "end": "2027-01-10T18:00:00+05:30",
+    "contactEmail": "outreach@tedxcusat.in",
+    "venue": {
+      "name": "Test Hall", "address": "Test Road, Kochi", "note": "Test venue note",
+      "mapUrl": "https://maps.example/test", "mapEmbedUrl": ""
+    },
+    "organizers": [
+      { "name": "Test Organizer One", "phone": "+91 90000 00001" },
+      { "name": "Test Organizer Two", "phone": "" }
+    ]
+  },
+  "ticketTypes": [
+    { "slug": "early-bird", "name": "Early Bird", "description": "Test description", "perks": [], "price": 199, "status": "sold_out", "saleStart": null, "saleEnd": null, "requiresStudentId": false },
+    { "slug": "student", "name": "Student", "description": "", "perks": ["Test perk"], "price": 249, "status": "open", "saleStart": null, "saleEnd": null, "requiresStudentId": true },
+    { "slug": "general", "name": "General", "description": "", "perks": [], "price": 1499, "status": "open", "saleStart": "2026-01-01T00:00:00+05:30", "saleEnd": null, "requiresStudentId": false },
+    { "slug": "late", "name": "Late", "description": "", "perks": [], "price": 1999, "status": "coming_soon", "saleStart": null, "saleEnd": null, "requiresStudentId": false },
+    { "slug": "past", "name": "Past", "description": "", "perks": [], "price": 99, "status": "closed", "saleStart": null, "saleEnd": null, "requiresStudentId": false }
+  ]
+}

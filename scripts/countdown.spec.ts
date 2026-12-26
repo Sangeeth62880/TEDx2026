@@ -2,18 +2,19 @@ import { expect, test } from "@playwright/test";
 import { readClock, spokenTime, type Reading } from "../src/components/countdown/clock";
 import { countdownSection as config } from "../src/data/countdown";
 import { digitLayout } from "../src/lib/grid/digits";
+import fixture from "./fixture-site.json" with { type: "json" };
 
-const start = Date.parse(config.eventStart), end = Date.parse(config.eventEnd);
+const start = Date.parse(fixture.event.start), end = Date.parse(fixture.event.end), span = { start, end };
 const blank = (): Reading => ({ phase: "before", days: 0, hours: 0, minutes: 0, seconds: 0 });
 
 test("the clock and the digit grid follow the absolute dates", ({}, info) => {
   test.skip(info.project.name !== "1440", "Pure functions.");
   const left = ((21 * 24 + 4) * 60 + 12) * 60_000;
-  expect(readClock(start - left, blank())).toEqual({ phase: "before", days: 21, hours: 4, minutes: 12, seconds: 0 });
-  expect(spokenTime(readClock(start - left, blank()))).toBe("21 days, 4 hours, 12 minutes");
-  expect(readClock(start - 1, blank()).seconds).toBe(1);
-  expect(readClock(start, blank()).phase).toBe("live");
-  expect(readClock(end, blank()).phase).toBe("after");
+  expect(readClock(start - left, span, blank())).toEqual({ phase: "before", days: 21, hours: 4, minutes: 12, seconds: 0 });
+  expect(spokenTime(readClock(start - left, span, blank()))).toBe("21 days, 4 hours, 12 minutes");
+  expect(readClock(start - 1, span, blank()).seconds).toBe(1);
+  expect(readClock(start, span, blank()).phase).toBe("live");
+  expect(readClock(end, span, blank()).phase).toBe("after");
   expect(digitLayout(2, false)).toMatchObject({ cols: 61, rows: 15 });
   expect(digitLayout(3, false).cols).toBe(67);
   expect(digitLayout(2, true)).toMatchObject({ cols: 29, rows: 22 });

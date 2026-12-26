@@ -22,6 +22,7 @@
 .phone:is(:hover, :focus-visible), .external:is(:hover, :focus-visible) { color: var(--red); }
 .external { text-transform: uppercase; white-space: nowrap; }
 .date { margin-block: var(--heading-gap) 1rem; }
+.time { white-space: nowrap; }
 .parking { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.5rem; }
 /* Beside the venue's text and level with it, under the heading. */
 .map { margin-block-start: calc(var(--heading-size) * var(--leading-display) + var(--heading-gap)); aspect-ratio: 16 / 10; border: 1px solid var(--hair); }

@@ -27,9 +27,14 @@ function setCsrfCookie(response: NextResponse, value: string | null) {
   });
 }
 
-async function fetchBackendForm() {
-  const backendUrl = getTicketsBackendUrl();
-  const upstream = await readBackend(`${backendUrl}/`, {
+/** The backend's page for the ticket named in this request's address, where its form is also posted. */
+function formUrl(request: Request) {
+  const ticket = new URL(request.url).searchParams.get("ticket") ?? "";
+  return `${getTicketsBackendUrl()}/?${new URLSearchParams({ ticket })}`;
+}
+
+async function fetchBackendForm(url: string) {
+  const upstream = await readBackend(url, {
     cache: "no-store",
     headers: { Accept: "text/html" },
   });
@@ -43,9 +48,9 @@ async function fetchBackendForm() {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const { snapshot, csrfCookie } = await fetchBackendForm();
+    const { snapshot, csrfCookie } = await fetchBackendForm(formUrl(request));
     const response = NextResponse.json({ ok: true, snapshot }, {
       headers: { "Cache-Control": "no-store" },
     });
@@ -83,7 +88,7 @@ export async function POST(request: Request) {
 
   if (!csrfToken || !paymentQuote || !csrfCookie) {
     try {
-      const fresh = await fetchBackendForm();
+      const fresh = await fetchBackendForm(formUrl(request));
       const response = NextResponse.json(
         {
           ok: false,
@@ -145,7 +150,7 @@ export async function POST(request: Request) {
   const origin = new URL(backendUrl).origin;
 
   try {
-    const upstream = await fetch(`${backendUrl}/`, {
+    const upstream = await fetch(formUrl(request), {
       method: "POST",
       body: outbound,
       redirect: "manual",
@@ -175,7 +180,7 @@ export async function POST(request: Request) {
     }
 
     if (upstream.status === 403) {
-      const fresh = await fetchBackendForm();
+      const fresh = await fetchBackendForm(formUrl(request));
       const response = NextResponse.json(
         {
           ok: false,
@@ -197,7 +202,7 @@ export async function POST(request: Request) {
       const response = NextResponse.json(
         {
           ok: false,
-          nonFieldError: snapshot.statusMessage || "Registration is currently unavailable.",
+          nonFieldError: [snapshot.statusMessage || "Registration is currently unavailable.", snapshot.statusDetail].filter(Boolean).join(" "),
           errors: {},
           snapshot,
         },

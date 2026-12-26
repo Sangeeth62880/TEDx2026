@@ -1,11 +1,12 @@
 import { countdownSection as config } from "@/data/countdown";
 
-const start = Date.parse(config.eventStart), end = Date.parse(config.eventEnd);
 export type Phase = "before" | "live" | "after";
+/** Absolute instants in milliseconds, so every visitor counts to the same moment. */
+export type Span = { start: number; end: number };
 export type Reading = { phase: Phase; days: number; hours: number; minutes: number; seconds: number };
 
 /** Always derived from the absolute dates, so nothing accumulates drift. `out` is reused. */
-export function readClock(now: number, out: Reading) {
+export function readClock(now: number, { start, end }: Span, out: Reading) {
   out.phase = now < start ? "before" : now < end ? "live" : "after";
   const left = Math.max(0, Math.ceil((start - now) / 1000));
   out.days = Math.floor(left / 86400);

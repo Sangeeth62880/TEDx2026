@@ -647,3 +647,11 @@ Full suite at 1440 and 390 on the production build: 134 passed, none failed.
 Render's free plan puts the backend to sleep, and waking it takes about half a minute. During that time it can answer with an error at once, and the ambassador page then said it could not reach the server. `readBackend` in `src/lib/ticketsBackend.ts` now asks again every 4 s for up to 55 s. The ticket, ambassador and coupon pages use it for reading only; a submitted form is never sent twice.
 The ambassador page also recognizes the backend's new wording for "Google sign-in is off". No visual change.
 Evidence: `scripts/ambassador.spec.ts`. Full suite at 1440 and 390: 133 passed; two timing tests (`journey`, `loader-r2`) failed while the Mac was busy, and each passed twice on its own.
+
+## Event details and ticket types come from the dashboard
+The owner changed the price in the dashboard and the ticket page did not follow: prices, ticket types, date and venue were written in the code. Staff now set them all in the backend (`TedxPayment`, branch `feature/ticket-types`; deploy it first), and `useSite()` gives them to the hero, countdown, tickets, team page and footer. This supersedes "event details come from content.ts".
+Pages render from the last known answer (`getSite`, refreshed after a minute), so the sleeping backend never holds one up. Each visit then asks `/api/site` once for anything newer. The date in `content.ts` is used only if a build cannot reach the backend. Without a date the countdown section is left out.
+The form asks for the price the backend signed for that ticket, so what is paid and what is recorded cannot differ. Closed types now show dimmed; staff hide one with the "Hidden" status. The footer shows times, and its placeholder names, phones and "Free parking available" are gone until staff enter real ones.
+Tests read `scripts/fixture-backend.mjs`, never the live event. No new motion or effects.
+Evidence: `docs/critiques/live-event-details/{before,after}/{1440,390}-{tickets,footer}.jpg` (the "after" shows test data), `scripts/tickets.spec.ts`.
+Full suite at 1440 and 390 on the production build: 142 passed; the footer's Back to top test failed once while both halves ran together, and passed 5/5 on its own.

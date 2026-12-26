@@ -2,16 +2,8 @@ import { content } from "@/content/content";
 
 const social = (label: string) => content.contact.socials.find(link => link.label === label)?.url ?? "";
 
-/** Everything the shared footer says, and every tunable. Text in CAPITALS and "X" digits are placeholders. */
+/** What the shared footer says besides the event details, which staff set in the dashboard, and every tunable. */
 export const siteFooter = {
-  event: { dateLabel: "Sunday, January 10, 2027", timeLabel: "" },
-  /** Open in Maps shows once it has a URL; until the map has one, a placeholder holds its place. `mapEmbedUrl` is the src of Google Maps' "Embed a map" code. */
-  venue: { name: "VENUE NAME", address: "FULL ADDRESS", note: "Free parking available", mapsUrl: "", mapEmbedUrl: "" },
-  contacts: [
-    { name: "ORGANIZER NAME", role: "Organizer · TEDxCUSAT'27", phone: "+91 XXXXX XXXXX" },
-    { name: "ORGANIZER NAME", role: "Organizer · TEDxCUSAT'27", phone: "+91 XXXXX XXXXX" },
-  ],
-  email: content.contact.email,
   /** A social link shows once it has a URL. */
   socials: {
     instagram: social("Instagram"),
@@ -22,6 +14,7 @@ export const siteFooter = {
   },
   copy: {
     contactHeading: "Got a question?",
+    organizerRole: "Organizer · TEDxCUSAT'27",
     venueHeading: "See you there.",
     write: "Write to us",
     maps: "Open in Maps",

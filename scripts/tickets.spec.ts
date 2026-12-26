@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { SHOW_CLOSED_TICKETS, ticketTypes, type TicketType } from "../src/config/tickets";
-import { content, siteCopy } from "../src/content/content";
-import { formatPrice, getTicketStatus, getTicketTypes, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
+import type { TicketType } from "../src/config/tickets";
+import { siteCopy } from "../src/content/content";
+import { formatPrice, getTicketStatus, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
+import { defaultSite, eventDate, eventDateLine, eventEnd, parseSite } from "../src/lib/site";
+import fixture from "./fixture-site.json" with { type: "json" };
 
 const output = process.env.TEDX_TICKETS_DIR ?? "test-results/tickets";
 
@@ -13,8 +15,8 @@ const MOCK_OPEN_SNAPSHOT = {
   dateTime: "25 Dec 2026, 9:00 AM IST",
   dateTimeIso: "2026-12-25T09:00:00+05:30",
   venue: "Open Air Auditorium",
-  admissionText: "₹1.00 per attendee",
-  ticketPrice: "1.00",
+  admissionText: "General, ₹1499.00",
+  ticketPrice: "1499.00",
   upiId: "sreerajvr10@okicici",
   qrDataUrl:
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
@@ -25,11 +27,10 @@ const MOCK_OPEN_SNAPSHOT = {
   paymentQuote: "mock-payment-quote",
 };
 
-// The page tests read the config, so they hold for whatever types and statuses it lists.
+const site = parseSite(fixture)!, { event, ticketTypes } = site;
 const statusOf = (type: TicketType) => getTicketStatus(type, Date.now());
-const shown = ticketTypes.filter(type => SHOW_CLOSED_TICKETS || statusOf(type) !== "closed");
-const onSale = ticketTypes.filter(type => statusOf(type) === "open");
-const ticket = onSale[onSale.length - 1];
+const shown = ticketTypes;
+const ticket = ticketTypes.find(type => type.slug === "general")!;
 const ticketPath = `/tickets/${ticket?.slug}`;
 
 /** Every field the registration form has ever sent. The backend accepts no others. */
@@ -52,7 +53,57 @@ test("Ticket status follows the sale window unless it is set by hand", async ({}
   expect(formatPrice(1250)).toBe("₹1,250");
   // The link the backend's own QR carries today.
   expect(upiLink("name@bank", "TEDxCUSAT", 1)).toBe("upi://pay?pa=name%40bank&pn=TEDxCUSAT&am=1.00&cu=INR");
-  expect((await getTicketTypes()).map(({ sortOrder }) => sortOrder)).toEqual(ticketTypes.map(({ sortOrder }) => sortOrder).sort((a, b) => a - b));
+});
+
+test("Event details from the backend are checked and shown in Indian time", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Logic only.");
+  expect(parseSite(null)).toBeNull();
+  expect(parseSite({ error: "no" })).toBeNull();
+  const [type] = fixture.ticketTypes, details = fixture.event;
+  const odd = parseSite({
+    event: { ...details, start: "soon", secret: "x", venue: { name: "Hall", mapUrl: "javascript:alert(1)", mapEmbedUrl: "https://evil.example/" }, organizers: [{ phone: "1" }, null] },
+    ticketTypes: [{ ...type, secret: "x" }, { ...type, price: 0 }, { ...type, price: "5" }, { ...type, status: "hidden" }, null],
+  })!;
+  expect(odd.event).toEqual({ ...defaultSite.event, start: null, end: details.end, venue: { ...defaultSite.event.venue, name: "Hall" } });
+  expect(odd.ticketTypes.map(({ slug }) => slug)).toEqual([type.slug]);
+  expect(JSON.stringify(odd)).not.toContain("secret");
+
+  expect(eventDateLine(event)).toBe("Sunday, January 10, 2027 · 9:00 AM – 6:00 PM");
+  expect(eventDateLine({ ...event, end: null })).toBe("Sunday, January 10, 2027 · 9:00 AM");
+  expect(eventDate({ ...event, start: "2027-01-10T19:00:00Z" })).toBe("January 11, 2027");
+  expect(eventDate({ ...event, start: null })).toBe("");
+  expect(eventEnd({ ...event, end: null })).toBe(Date.parse("2027-01-11T00:00:00+05:30"));
+});
+
+test("A change in the dashboard reaches an open page without a new build", async ({ page }, info) => {
+  test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the pages.");
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let latest: typeof site = {
+    event: { ...event, start: "2027-01-16T10:00:00+05:30", end: null, venue: { ...event.venue, name: "New Hall" } },
+    ticketTypes: [{ ...ticketTypes[1], price: 100 }],
+  };
+  await page.route("**/api/site", route => route.fulfill({ json: { site: latest } }));
+  await page.goto("/tickets");
+  await expect(page.locator("[data-ticket-type]")).toHaveCount(1);
+  await expect(page.locator("[data-ticket-type]")).toContainText("₹100");
+  await expect(page.locator("#tickets-page")).toContainText("January 16, 2027");
+  await expect(page.locator("#footer")).toContainText("Saturday, January 16, 2027 · 10:00 AM");
+  await expect(page.locator("#footer")).toContainText("New Hall");
+  await page.goto("/");
+  await expect(page.locator("#hero")).toContainText("January 16, 2027");
+  await expect(page.locator("#countdown")).toContainText("January 16, 2027");
+
+  latest = defaultSite;
+  latest = { event: { ...latest.event, start: null }, ticketTypes: [] };
+  await page.goto("/");
+  await expect(page.locator("#hero")).toContainText("DATE TBA");
+  await expect(page.locator("#countdown")).toHaveCount(0);
+  await page.goto("/tickets");
+  await expect(page.locator("[data-ticket-type]")).toHaveCount(0);
+  await expect(page.locator("#tickets-page")).toContainText("Coming soon");
+  expect(errors).toEqual([]);
 });
 
 test("Ticket cards show each type's state, and only types on sale can be bought", async ({ page }, info) => {
@@ -106,7 +157,7 @@ test("Buy opens the chosen type and Change returns to the cards", async ({ page 
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
-  await page.route("**/api/tickets", route => route.fulfill({ json: { ok: true, snapshot: MOCK_OPEN_SNAPSHOT } }));
+  await page.route("**/api/tickets?*", route => route.fulfill({ json: { ok: true, snapshot: MOCK_OPEN_SNAPSHOT } }));
   await page.goto("/tickets?ref=AMB-1");
   const settled = () => expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "", { timeout: 5000 });
 
@@ -140,7 +191,7 @@ test("Buy opens the chosen type and Change returns to the cards", async ({ page 
 test("Home #tickets routes to /tickets and preserves header/footer", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover #tickets routing.");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/api/tickets", async (route) => {
+  await page.route("**/api/tickets?*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -165,7 +216,7 @@ test("Home #tickets routes to /tickets and preserves header/footer", async ({ pa
 
 test("Lock-on transition routes from #tickets to /tickets and back with motion enabled", async ({ page }, info) => {
   test.skip(info.project.name !== "1440", "Lock-on transition verified on desktop.");
-  await page.route("**/api/tickets", async (route) => {
+  await page.route("**/api/tickets?*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -194,7 +245,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
 
   let postCount = 0;
   const sent: string[][] = [];
-  await page.route("**/api/tickets", async (route) => {
+  await page.route("**/api/tickets?*", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({
         status: 200,
@@ -236,8 +287,9 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
   await page.goto(ticketPath);
   await expect(page.getByRole("heading", { name: "TICKETS", level: 1 })).toBeVisible();
   await expect(page.getByText("sreerajvr10@okicici")).toBeVisible();
-  // The date and venue are content.ts's, not the backend's.
-  await expect(page.locator("#tickets-page").getByText(content.event.date)).toHaveCount(2);
+  // The date and venue are the site's, the same as on every other page.
+  await expect(page.locator("#tickets-page").getByText(eventDate(event))).toHaveCount(2);
+  await expect(page.locator("#tickets-page").getByText(event.venue.name)).toHaveCount(2);
   await expect(page.getByText("Open Air Auditorium")).toHaveCount(0);
   await expect(page.getByText("25 Dec 2026")).toHaveCount(0);
   await expect(page.getByRole("img", { name: "UPI payment QR code" })).toBeVisible();
@@ -309,7 +361,7 @@ test("Tickets page renders pass, UPI details, validation, and submission flow", 
 test("Tickets page handles coming soon and closed backend states", async ({ page }, info) => {
   test.skip(!ticket, "No type is on sale, so there is no form to open.");
   test.skip(info.project.name !== "1440", "State matrix verified on desktop.");
-  await page.route("**/api/tickets", async (route) => {
+  await page.route("**/api/tickets?*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",

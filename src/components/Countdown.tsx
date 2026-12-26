@@ -8,13 +8,14 @@ import { countdownSection as config } from "@/data/countdown";
 import { clampUnit } from "@/lib/baseline";
 import { digitLayout } from "@/lib/grid/digits";
 import { useReducedMotion } from "@/lib/motion";
+import { eventDate, eventEnd } from "@/lib/site";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { CountdownField, leaving } from "./countdown/CountdownField";
-import { createNow, readClock, spokenTime, type Phase, type Reading } from "./countdown/clock";
+import { createNow, readClock, spokenTime, type Phase, type Reading, type Span } from "./countdown/clock";
+import { useSite } from "./SiteProvider";
 import styles from "./countdown.module.css";
 
 const { copy, labels, intro, outro } = config;
-const [date, ...place] = copy.line.split(" · ");
 const units = [labels.days, labels.hours, labels.minutes, labels.seconds];
 /** 0 to 1 as a distance shrinks from one end of its window to the other. */
 const through = (distance: number, from: number, to: number) => clampUnit((from - distance) / (from - to));
@@ -26,7 +27,21 @@ const lowerEdge = (part: HTMLElement, root: HTMLElement) => {
 };
 const percent = (cells: number, of: number) => `${cells / of * 100}%`;
 
+/** Counts to the start that staff set. Without one there is nothing to count to, so the section stays away. */
 export function Countdown() {
+  const { event } = useSite();
+  const shown = event.start !== null, first = useRef(shown);
+  useEffect(() => {
+    // It came or went after the page was measured, which moves every section below it.
+    if (first.current !== shown) ScrollTrigger.refresh();
+    first.current = shown;
+  }, [shown]);
+  if (!shown) return null;
+  const start = Date.parse(event.start!), end = eventEnd(event);
+  return <CountdownTo key={`${start}-${end}`} start={start} end={end} date={eventDate(event)} />;
+}
+
+function CountdownTo({ start, end, date }: Span & { date: string }) {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const timer = useRef<HTMLParagraphElement>(null);
@@ -36,7 +51,7 @@ export function Countdown() {
 
   useEffect(() => {
     const root = section.current!, surface = canvas.current!;
-    const now = createNow();
+    const now = createNow(), span = { start, end };
     const reading: Reading = { phase: "before", days: 0, hours: 0, minutes: 0, seconds: 0 };
     const frame = { top: 0, viewport: innerHeight };
     /** Every text and hairline, with its entrance and then its outro on one timeline. */
@@ -88,7 +103,7 @@ export function Countdown() {
     }, root);
 
     const sync = (animate: boolean) => {
-      readClock(now(), reading);
+      readClock(now(), span, reading);
       field.show(reading, animate);
       if (reading.phase !== shownPhase) setPhase(shownPhase = reading.phase);
       const digits = Math.max(2, String(reading.days).length);
@@ -139,7 +154,7 @@ export function Countdown() {
       field.destroy();
       context.revert();
     };
-  }, [reduced]);
+  }, [reduced, start, end]);
 
   const wide = digitLayout(dayDigits, false), stacked = digitLayout(dayDigits, true);
   return <section id="countdown" ref={section} tabIndex={-1} className={styles.section} aria-labelledby="countdown-heading"
@@ -161,7 +176,7 @@ export function Countdown() {
       <p ref={timer} role="timer" aria-live="off" className={styles.sr} />
       <div className={styles.foot}>
         <i className={styles.hair} data-hair aria-hidden="true" />
-        <p className={`label ${styles.line}`} data-line>{date}{place.length > 0 && <span> · {place.join(" · ")}</span>}</p>
+        <p className={`label ${styles.line}`} data-line>{date}<span> · {copy.place}</span></p>
         {phase !== "after" && <div data-action><PrimaryButton href="/tickets" clientRoute>{siteCopy.navigation.tickets}</PrimaryButton></div>}
       </div>
     </div>

@@ -3,12 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { content, siteCopy, tba } from "@/content/content";
+import { siteCopy, tba } from "@/content/content";
 import { members, teamGroups, teamPage, type TeamMember } from "@/data/team";
 import { documentBox } from "@/lib/documentBox";
 import { useReducedMotion } from "@/lib/motion";
+import { eventDate } from "@/lib/site";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { PrimaryButton } from "./global/PrimaryButton";
+import { useSite } from "./SiteProvider";
 import styles from "./team.module.css";
 
 const { columns, header, hover, nav, tiles } = teamPage;
@@ -155,7 +157,7 @@ function DepartmentIndex() {
 export function TeamPage() {
   const count = useRef<HTMLParagraphElement>(null);
   const reduced = useReducedMotion();
-  const date = tba(content.event.date);
+  const date = tba(eventDate(useSite().event));
 
   useEffect(() => {
     const node = count.current!;

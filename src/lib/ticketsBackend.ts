@@ -28,7 +28,7 @@ export type TicketPublicSnapshot = {
   paymentQuote: string | null;
 };
 
-const DEFAULT_BACKEND_URL = "https://tedxcusat-registration.onrender.com";
+const DEFAULT_BACKEND_URL = "https://tedxcusat-registration-i9bn.onrender.com";
 
 const FIELD_NAMES: TicketFormField[] = [
   "full_name",

@@ -33,6 +33,8 @@ type EventDetails = Sourced & {
   year: number | Pending;
   date: string;
   calendarDate?: string;
+  /** Used until the backend has answered once. Staff set the real one in the dashboard. */
+  start: string;
   time: string;
   venue: string;
   status: EventStatus | Pending;
@@ -144,6 +146,7 @@ export const content: SiteContent = {
     year: TODO,
     date: "January 10, 2027",
     calendarDate: "2027-01-10",
+    start: "2027-01-10T09:00:00+05:30",
     time: TODO,
     venue: TODO,
     status: TODO,

@@ -1,8 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
-import { ticketTypes } from "../src/config/tickets";
-import { getTicketStatus } from "../src/lib/ticketTypes";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -57,7 +55,7 @@ const MOCK_DASHBOARD = {
     type: "ca",
     typeLabel: "Campus Ambassador",
     referralCode: "ca-1a2b3c4d",
-    referralLink: "https://tedxcusat-registration.onrender.com/?ref=ca-1a2b3c4d",
+    referralLink: "https://tedxcusat-registration-i9bn.onrender.com/?ref=ca-1a2b3c4d",
     isActive: true,
     awaitingApproval: false,
     stats: {
@@ -122,7 +120,7 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
         <div class="panel stat-card"><span class="stat-label">Pending review</span><strong>2</strong></div>
       </div>
       <code id="ambassador-code">fy-9988aabb</code>
-      <code id="ambassador-link" class="share-link-code">https://tedxcusat-registration.onrender.com/?ref=fy-9988aabb</code>
+      <code id="ambassador-link" class="share-link-code">https://tedxcusat-registration-i9bn.onrender.com/?ref=fy-9988aabb</code>
       <script id="ambassador-leaderboard" type="application/json">{"entries": [{"rank": 1, "name": "A \\u003Cb\\u003E", "verified": 6, "you": false}], "own": {"rank": 12, "name": "Arjun Das", "verified": 5, "you": true}}</script>
     </section>
   `);
@@ -326,8 +324,7 @@ test("Ambassador onboarding transitions to dashboard, copies links, and signs ou
 
 test("Tickets page prefills ?ref= query parameter from ambassador link", async ({ page }, info) => {
   test.skip(info.project.name !== "1440", "Prefill check runs on desktop.");
-  test.skip(!ticketTypes.some(type => getTicketStatus(type, Date.now()) === "open"), "No type is on sale, so there is no form to open.");
-  await page.route("**/api/tickets", async (route) => {
+  await page.route("**/api/tickets?*", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",

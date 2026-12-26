@@ -1,12 +1,7 @@
 import { encode } from "uqr";
-import { ticketTypes, type TicketStatus, type TicketType } from "@/config/tickets";
+import { type TicketStatus, type TicketType } from "@/config/tickets";
 
-/** The one way to read ticket types. Async, so the config can be swapped for an API call here alone. */
-export async function getTicketTypes(): Promise<TicketType[]> {
-  return [...ticketTypes].sort((a, b) => a.sortOrder - b.sortOrder);
-}
-
-/** A status set by hand wins. "open" follows the sale window, whose end is exclusive. */
+/** Any other status wins. "open" follows the sale window, whose end is exclusive. */
 export function getTicketStatus({ status, saleStart, saleEnd }: TicketType, now: number): TicketStatus {
   if (status !== "open") return status;
   if (saleEnd && now >= Date.parse(saleEnd)) return "closed";

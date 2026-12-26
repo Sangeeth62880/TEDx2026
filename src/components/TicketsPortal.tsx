@@ -4,10 +4,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { ENABLE_EXTENDED_FIELDS, type TicketType } from "@/config/tickets";
 import { content, siteCopy, tba } from "@/content/content";
 import type { TicketFieldErrors, TicketFormField, TicketPublicSnapshot } from "@/lib/ticketsBackend";
+import { eventDate } from "@/lib/site";
 import { formatPrice, qrPath, upiLink } from "@/lib/ticketTypes";
 import { useReferralQuery } from "@/lib/useReferralQuery";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { useSite } from "./SiteProvider";
 import { TextLink } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { SliceReveal } from "./global/TextEffects";
@@ -55,19 +57,23 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
 
   const upiElementId = useId();
   const referralQuery = useReferralQuery();
+  const { event: details } = useSite();
   const upiId = snapshot?.upiId?.trim();
+  // The backend's own price for this ticket, the one its payment quote is signed for. The card's shows until that arrives.
+  const price = Number(snapshot?.ticketPrice ?? ticket.price);
   const qr = useMemo(
-    () => upiId ? qrPath(upiLink(upiId, snapshot?.eventName ?? content.event.title, ticket.price)) : undefined,
-    [upiId, snapshot?.eventName, ticket.price],
+    () => upiId ? qrPath(upiLink(upiId, snapshot?.eventName ?? content.event.title, price)) : undefined,
+    [upiId, snapshot?.eventName, price],
   );
 
+  const endpoint = `/api/tickets?ticket=${encodeURIComponent(ticket.slug)}`;
   const loadSnapshot = useCallback(async () => {
     setPhase("loading");
     setLoadError(null);
     setSlowWakeup(false);
     const slowTimer = setTimeout(() => setSlowWakeup(true), 5000);
     try {
-      const response = await fetch("/api/tickets", { cache: "no-store" });
+      const response = await fetch(endpoint, { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok || !payload.ok) {
         setLoadError(payload.error || "Unable to load registration details.");
@@ -82,7 +88,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
     } finally {
       clearTimeout(slowTimer);
     }
-  }, []);
+  }, [endpoint]);
 
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get("ref")?.trim();
@@ -293,7 +299,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
     if (proofFile) payload.set("payment_screenshot", proofFile);
 
     try {
-      const response = await fetch("/api/tickets", {
+      const response = await fetch(endpoint, {
         method: "POST",
         body: payload,
       });
@@ -365,11 +371,10 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
               : "REGISTRATION CLOSED";
 
   const eventName = snapshot?.eventName ?? content.event.title;
-  const contactEmail = snapshot?.contactEmail || content.contact.email;
-  // Event details come from content.ts, like the rest of the site. The price is the ticket type's, from src/config/tickets.ts.
-  const displayDate = tba(content.event.date);
-  const displayVenue = tba(content.event.venue);
-  const displayPrice = formatPrice(ticket.price);
+  const contactEmail = snapshot?.contactEmail || details.contactEmail;
+  const displayDate = tba(eventDate(details));
+  const displayVenue = tba(details.venue.name);
+  const displayPrice = formatPrice(price);
 
   return (
     <>
@@ -389,7 +394,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
             <div>
               <dt>{siteCopy.date}</dt>
               <dd data-tba={displayDate === "TBA" || undefined}>
-                {displayDate === "TBA" ? displayDate : <time dateTime={content.event.calendarDate}>{displayDate}</time>}
+                {displayDate === "TBA" ? displayDate : <time dateTime={details.start!}>{displayDate}</time>}
               </dd>
             </div>
             <div>
@@ -663,7 +668,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
                         {qr && (
                           <figure className={styles.qrFigure}>
                             <div className={styles.qrFrame}>
-                              {/* Drawn here, not taken from the backend, whose QR always carries its own single price. */}
+                              {/* Drawn here, so it matches the site. It carries the same link as the backend's own. */}
                               <svg viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges" role="img" aria-label="UPI payment QR code">
                                 <path d={qr.path} />
                               </svg>

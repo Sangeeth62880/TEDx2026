@@ -8,10 +8,11 @@ import { Speakers } from "@/components/Speakers";
 import { Countdown } from "@/components/Countdown";
 import { About } from "@/components/About";
 import { HeroCanvas } from "@/components/HeroCanvas";
+import { HeroEyebrow } from "@/components/HeroEyebrow";
 import { HeroHeadline } from "@/components/HeroHeadline";
 import { TextLink } from "@/components/global/Links";
 import { heroColor } from "@/config/heroColor";
-import { artwork, content, siteCopy, TODO, tba } from "@/content/content";
+import { artwork, content, siteCopy, tba } from "@/content/content";
 import { pastEditions } from "@/data/pastSpeakers";
 import styles from "./foundation.module.css";
 
@@ -40,10 +41,7 @@ export default async function Home({
     <main>
       <div className={styles.page} style={{ "--hero-grain": heroColor.grainOpacity } as CSSProperties}>
         <section data-route-entry id="hero" tabIndex={-1} className={styles.subject} aria-labelledby="theme" aria-describedby="hero-artwork" data-hud-index="01" data-hud-name={siteCopy.subject}>
-          <p className={`label ${styles.eyebrow}`}>
-            <span>{siteCopy.date.toUpperCase()} {tba(event.date)}</span>
-            {event.venue !== TODO && <span>{tba(event.venue)}</span>}
-          </p>
+          <HeroEyebrow className={`label ${styles.eyebrow}`} />
           <div className={styles.frameInstruments} aria-hidden="true">
             <i className={styles.frameCross} /><i className={styles.frameCross} />
             <i className={styles.frameCross} /><i className={styles.frameCross} />

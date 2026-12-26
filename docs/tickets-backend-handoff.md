@@ -1,5 +1,7 @@
 # Tickets: what the backend needs
 
+> **Mostly done.** Ticket types, prices, limits, sale dates and the signed quote are in the backend and read from its `/site/` page. Still open: extra attendees on one ticket and the student ID upload (section c). The rest of this file is the original plan, and its paths and field names were not all used.
+
 The site now has ticket types, but only in the frontend (`src/config/tickets.ts`). The registration backend still knows one price and one kind of ticket. This lists what it needs so that ticket types work end to end.
 
 ## What happens today

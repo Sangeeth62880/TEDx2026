@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SHOW_CLOSED_TICKETS, type TicketStatus, type TicketType } from "@/config/tickets";
-import { content, siteCopy, tba } from "@/content/content";
+import type { TicketStatus, TicketType } from "@/config/tickets";
+import { siteCopy, tba } from "@/content/content";
+import { eventDate } from "@/lib/site";
 import { formatPrice, getTicketStatus, nextStatusChange } from "@/lib/ticketTypes";
 import { useReferralQuery } from "@/lib/useReferralQuery";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
+import { useSite } from "./SiteProvider";
 import { Corners } from "./global/Corners";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { SliceReveal } from "./global/TextEffects";
@@ -66,14 +68,15 @@ function useSaleClock(types: TicketType[], renderedAt: number) {
   return now;
 }
 
-export function TicketTypes({ types, renderedAt }: { types: TicketType[]; renderedAt: number }) {
+export function TicketTypes({ renderedAt }: { renderedAt: number }) {
+  const { event, ticketTypes: types } = useSite();
   const now = useSaleClock(types, renderedAt);
   const query = useReferralQuery();
   const notice = useNotice();
   const statuses = types.map(type => getTicketStatus(type, now));
-  const overall = (["open", "coming_soon", "sold_out"] as const).find(status => statuses.includes(status)) ?? "closed";
-  const displayDate = tba(content.event.date);
-  const displayVenue = tba(content.event.venue);
+  const overall = (["open", "coming_soon", "sold_out"] as const).find(status => statuses.includes(status)) ?? (types.length ? "closed" : "coming_soon");
+  const displayDate = tba(eventDate(event));
+  const displayVenue = tba(event.venue.name);
 
   return (
     <>
@@ -93,7 +96,7 @@ export function TicketTypes({ types, renderedAt }: { types: TicketType[]; render
             <div>
               <dt>{siteCopy.date}</dt>
               <dd data-tba={displayDate === "TBA" || undefined}>
-                {displayDate === "TBA" ? displayDate : <time dateTime={content.event.calendarDate}>{displayDate}</time>}
+                {displayDate === "TBA" ? displayDate : <time dateTime={event.start!}>{displayDate}</time>}
               </dd>
             </div>
             <div>
@@ -107,14 +110,12 @@ export function TicketTypes({ types, renderedAt }: { types: TicketType[]; render
           <ul className={styles.cards}>
             {types.map((type, index) => {
               const status = statuses[index];
-              if (status === "closed" && !SHOW_CLOSED_TICKETS) return null;
-              const description = tba(type.description);
               return (
                 <li key={type.id} className={styles.card} data-ticket-type={type.slug} data-ticket-status={status} aria-labelledby={`ticket-${type.id}`}>
                   <span className={styles.cardCorners} aria-hidden="true"><Corners /></span>
                   <h2 id={`ticket-${type.id}`} className={`display ${styles.cardName}`}>{type.name}</h2>
                   <p className={`display ${styles.cardPrice}`}>{formatPrice(type.price)}</p>
-                  <p className={styles.cardCopy} data-tba={description === "TBA" || undefined}>{description}</p>
+                  <p className={styles.cardCopy}>{type.description}</p>
                   {!!type.perks?.length && <ul className={`label ${styles.cardPerks}`}>
                     {type.perks.map(perk => <li key={perk}>{perk}</li>)}
                   </ul>}

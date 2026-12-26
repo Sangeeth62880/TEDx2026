@@ -3,19 +3,19 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { artwork, content, siteCopy } from "@/content/content";
+import { artwork, content, siteCopy, tba } from "@/content/content";
 import { siteFooter } from "@/config/footer";
 import { useReducedMotion } from "@/lib/motion";
+import { eventDateLine } from "@/lib/site";
 import { navigationEase, scrollToSection } from "@/lib/scroll";
 import { FooterWordmark } from "./FooterWordmark";
 import { followAnchor } from "./global/Links";
 import { PrimaryButton } from "./global/PrimaryButton";
 import { RouteLink } from "./RouteStage";
+import { useSite } from "./SiteProvider";
 import styles from "./site-footer.module.css";
 
-const { contacts, copy, email, enter, event, links, wordmark } = siteFooter;
-// Widened, so an empty value still type-checks as a string.
-const venue: Record<keyof typeof siteFooter.venue, string> = siteFooter.venue;
+const { copy, enter, links, wordmark } = siteFooter;
 const socials = (Object.entries(siteFooter.socials) as [keyof typeof siteFooter.socials, string][]).filter(([, url]) => url);
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
@@ -23,6 +23,9 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 }
 
 export function SiteFooter({ home = false, tickets = false, team = false, ambassador = false, coupons = false, index }: { home?: boolean; tickets?: boolean; team?: boolean; ambassador?: boolean; coupons?: boolean; index?: string }) {
+  const { event } = useSite();
+  const { venue, organizers, contactEmail: email } = event;
+  const [day, time] = tba(eventDateLine(event)).split(" · ");
   const footer = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const top = home ? "hero" : tickets ? "tickets-page" : team ? "team" : ambassador ? "ambassador" : coupons ? "coupons" : "merch";
@@ -75,12 +78,14 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       <section className={styles.contact} aria-labelledby="footer-contact" data-footer-column>
         <h2 id="footer-contact" className={`display ${styles.heading}`}>{copy.contactHeading}</h2>
         <address>
-          <ul role="list" className={styles.people} data-many={contacts.length > 2 || undefined}>{contacts.map((person, index) => <li key={index}>
+          {organizers.length > 0 && <ul role="list" className={styles.people}>{organizers.map((person, index) => <li key={index}>
             <p className={`display ${styles.name}`}>{person.name}</p>
-            <p className={styles.muted}>{person.role}</p>
-            <i className={styles.rule} aria-hidden="true" />
-            <a className={styles.phone} href={`tel:${person.phone.replace(/\s/g, "")}`}>{person.phone}</a>
-          </li>)}</ul>
+            <p className={styles.muted}>{copy.organizerRole}</p>
+            {person.phone && <>
+              <i className={styles.rule} aria-hidden="true" />
+              <a className={styles.phone} href={`tel:${person.phone.replace(/[\s-]/g, "")}`}>{person.phone}</a>
+            </>}
+          </li>)}</ul>}
           <div>
             <p className={styles.muted}>{copy.write}</p>
             <a href={`mailto:${email}`}>{email}</a>
@@ -90,13 +95,13 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       <section className={styles.venue} aria-labelledby="footer-venue">
         <div data-footer-column>
           <h2 id="footer-venue" className={`display ${styles.heading}`}>{copy.venueHeading}</h2>
-          <p className={styles.date}>{[event.dateLabel, event.timeLabel].filter(Boolean).join(" · ")}</p>
+          <p className={styles.date}>{day}{time && <> · <span className={styles.time}>{time}</span></>}</p>
           <address>
-            <p className={`display ${styles.name}`}>{venue.name}</p>
-            <p className={styles.muted}>{venue.address}</p>
+            <p className={`display ${styles.name}`}>{tba(venue.name)}</p>
+            {venue.address && <p className={styles.muted}>{venue.address}</p>}
             <div className={styles.parking}>
-              <p className={styles.muted}>{venue.note}</p>
-              {venue.mapsUrl && <ExternalLink href={venue.mapsUrl}>{copy.maps}</ExternalLink>}
+              {venue.note && <p className={styles.muted}>{venue.note}</p>}
+              {venue.mapUrl && <ExternalLink href={venue.mapUrl}>{copy.maps}</ExternalLink>}
             </div>
           </address>
         </div>

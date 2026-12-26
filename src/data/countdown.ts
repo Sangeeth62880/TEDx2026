@@ -1,15 +1,12 @@
 /** Every tunable of the countdown section, "The Grid Counts Down". */
 export const countdownSection = {
-  /** Absolute instants with their offset, so every visitor counts to the same moment. Both times of day are placeholders. */
-  eventStart: "2027-01-10T09:00:00+05:30",
-  eventEnd: "2027-01-10T18:00:00+05:30",
   labels: { days: "DAYS", hours: "HOURS", minutes: "MINUTES", seconds: "SECONDS" },
   /** Numbered like the other section labels: "04 - UNTIL ANOMALY". */
   index: "04",
   copy: {
     eyebrow: "UNTIL ANOMALY",
-    /** The part before the first " · " is the line shown without JavaScript. */
-    line: "January 10, 2027 · Cochin University of Science and Technology",
+    /** After the date, which staff set in the dashboard with the times. */
+    place: "Cochin University of Science and Technology",
     live: "HAPPENING NOW",
     after: "SEE YOU NEXT EDITION",
   },

@@ -4,6 +4,8 @@ import { artwork, content } from "@/content/content";
 import { body, display, mono } from "@/fonts/site";
 import { RouteStage } from "@/components/RouteStage";
 import { PersistentStage } from "@/components/HeroCanvas";
+import { SiteProvider } from "@/components/SiteProvider";
+import { getSite } from "@/lib/siteData";
 import styles from "./foundation.module.css";
 import "./globals.css";
 
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   // Parse the guard before the page body. Keeping the payload opaque lets
   // React recover the layout without mounting a client-side script element.
   const guard = `<style>html{background:#0E0D0F;scrollbar-gutter:stable}
@@ -47,7 +49,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <div hidden dangerouslySetInnerHTML={{ __html: guard }} />
         <div data-boot-overlay aria-hidden="true" />
-        <RouteStage persistent={<PersistentStage className={styles.canvas} />}>{children}</RouteStage>
+        <SiteProvider initial={await getSite()}>
+          <RouteStage persistent={<PersistentStage className={styles.canvas} />}>{children}</RouteStage>
+        </SiteProvider>
       </body>
     </html>
   );

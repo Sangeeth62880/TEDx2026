@@ -6,7 +6,9 @@ import { artwork, content, tba } from "@/content/content";
 import { useReducedMotion } from "@/lib/motion";
 import { scrambleText } from "@/lib/scramble";
 import { motionPriority } from "@/lib/motion";
+import { eventDate } from "@/lib/site";
 import type { BackendRegistrationState } from "@/lib/ticketsBackend";
+import { useSite } from "./SiteProvider";
 import styles from "./tickets.module.css";
 
 type TicketPassProps = {
@@ -156,8 +158,9 @@ export function TicketPass({
               ? "OFFLINE"
               : "SYNCING";
 
-  const displayDate = tba(content.event.date);
-  const displayVenue = tba(content.event.venue);
+  const { event } = useSite();
+  const displayDate = tba(eventDate(event));
+  const displayVenue = tba(event.venue.name);
 
   return (
     <aside

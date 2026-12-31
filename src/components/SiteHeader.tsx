@@ -50,7 +50,6 @@ export function SiteHeader({ merch = false, tickets = false, team = false, ambas
       }
       // The Team page keeps its department index docked under the header, until the full-screen footer needs the room.
       if (nearTop || (footerBox && footerBox.read(y).top > mastHeight)) visible = true;
-      mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
       const section = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
       const id = route ?? (section === "past-speakers" ? "speakers" : section);

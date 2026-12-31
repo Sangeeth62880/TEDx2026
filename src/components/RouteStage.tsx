@@ -3,26 +3,30 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from "react";
-import { content } from "@/content/content";
 import { RouteDustDirector } from "@/gl/RouteDustDirector";
 
 /** The ticket cards and each type's own page share one transition and one calm dust. */
 const isTickets = (path: string) => path === "/tickets" || path.startsWith("/tickets/");
+const isMerch = (path: string) => path === "/merch" || path.startsWith("/merch/");
 const isAmbassador = (path: string) => path === "/ambassador" || path === "/campus-ambassador" || path === "/first-year-ambassador";
 const routes = ["/", "/merch", "/tickets", "/team", "/ambassador", "/campus-ambassador", "/first-year-ambassador", "/coupons"];
 /** Pages that share the dust transition. Any other link is an ordinary navigation. */
-const hasTransition = (path: string) => routes.includes(isTickets(path) ? "/tickets" : path);
+const hasTransition = (path: string) => routes.includes(isTickets(path) ? "/tickets" : isMerch(path) ? "/merch" : path);
 import { claimAnomaly, motionPriority, prefersReducedMotion, useReducedMotion } from "@/lib/motion";
 import { refreshRouteScroll, connectGlobalMotion, lockScroll, nextFrame, resetRouteScroll } from "@/lib/scroll";
 
+type MerchPhoto = { src: string } | { base: string };
 type Follow = (event: MouseEvent<HTMLAnchorElement>) => boolean;
 const Navigation = createContext<Follow>(() => false);
+/** A merch photo to load early: one file, or a base with a file per width. */
+const MerchPhotos = createContext<MerchPhoto[]>([]);
 export const useRouteNavigation = () => useContext(Navigation);
 
 export function RouteLink({ onClick, onPointerEnter, onFocus, ...props }: ComponentProps<typeof Link>) {
   const follow = useRouteNavigation();
   const router = useRouter();
-  const prefetch = () => prefetchRoute(router, props.href);
+  const photos = useContext(MerchPhotos);
+  const prefetch = () => prefetchRoute(router, props.href, photos);
   return <Link {...props} prefetch={false}
     onPointerEnter={event => { onPointerEnter?.(event); prefetch(); }}
     onFocus={event => { onFocus?.(event); prefetch(); }}
@@ -35,7 +39,7 @@ export function RouteLink({ onClick, onPointerEnter, onFocus, ...props }: Compon
 const prefetchable = ["/merch", "/tickets", "/team"];
 let photosRequested = false;
 /** A page's code loads when a visitor reaches for its link, never with the page they are on. */
-function prefetchRoute(router: ReturnType<typeof useRouter>, href: ComponentProps<typeof Link>["href"]) {
+function prefetchRoute(router: ReturnType<typeof useRouter>, href: ComponentProps<typeof Link>["href"], photos: MerchPhoto[]) {
   if (typeof href !== "string" || !prefetchable.includes(href)) return;
   router.prefetch(href);
   if (href !== "/merch" || photosRequested) return;
@@ -43,10 +47,10 @@ function prefetchRoute(router: ReturnType<typeof useRouter>, href: ComponentProp
   const width = innerWidth < 768 ? innerWidth : innerWidth / 2;
   const desired = width * devicePixelRatio;
   const size = desired <= 640 ? 640 : desired <= 1280 ? 1280 : 2000;
-  for (const item of content.merch) for (const photo of item.images) {
+  for (const photo of photos) {
     const image = new Image();
     image.fetchPriority = "low";
-    image.src = `${photo.base}-${size}.avif`;
+    image.src = "src" in photo ? photo.src : `${photo.base}-${size}.avif`;
   }
 }
 
@@ -76,7 +80,7 @@ type Trip = {
   timeout?: ReturnType<typeof setTimeout>;
 };
 
-export function RouteStage({ children, persistent }: { children: ReactNode; persistent: ReactNode }) {
+export function RouteStage({ children, persistent, merchPhotos }: { children: ReactNode; persistent: ReactNode; merchPhotos: MerchPhoto[] }) {
   const path = usePathname();
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -269,7 +273,7 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
 
   useLayoutEffect(() => {
     mountedPath.current = path;
-    director.current?.idle((path === "/merch" || isTickets(path) || isAmbassador(path) || path === "/coupons") && !reduced, isTickets(path));
+    director.current?.idle((isMerch(path) || isTickets(path) || isAmbassador(path) || path === "/coupons") && !reduced, isTickets(path));
     const current = trip.current, pending = pendingHistory.current;
     // The router writes the arriving page's address over the current entry. If Back or Forward has moved on meanwhile,
     // that is another page's entry, so give it its own address back.
@@ -316,9 +320,9 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, reduced]);
 
-  return <Navigation.Provider value={follow}>
+  return <Navigation.Provider value={follow}><MerchPhotos.Provider value={merchPhotos}>
     <div ref={page} data-route-page>{children}</div>
     {persistent}
     <canvas ref={layer} data-route-dust="idle" aria-hidden="true" />
-  </Navigation.Provider>;
+  </MerchPhotos.Provider></Navigation.Provider>;
 }

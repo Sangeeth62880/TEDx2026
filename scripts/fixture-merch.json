@@ -1,0 +1,22 @@
+{
+  "upiId": "test@localbank",
+  "csrf": "fixture-csrf-token",
+  "usedUtr": "999999999999",
+  "products": [
+    {
+      "slug": "genesis-tee", "name": "Genesis Tee", "description": "Test tee description", "price": 369, "status": "open", "maxQuantity": 5,
+      "sizes": [{ "name": "XS", "soldOut": true }, { "name": "S", "soldOut": false }, { "name": "M", "soldOut": false }, { "name": "3XL", "soldOut": false }],
+      "images": []
+    },
+    {
+      "slug": "genesis-hoodie", "name": "Genesis Hoodie", "description": "", "price": 749, "status": "open", "maxQuantity": 5,
+      "sizes": [{ "name": "M", "soldOut": false }],
+      "images": []
+    },
+    {
+      "slug": "fixture-cap", "name": "Fixture Cap", "description": "", "price": 199, "status": "sold_out", "maxQuantity": 1,
+      "sizes": [{ "name": "One size", "soldOut": true }],
+      "images": [{ "id": "0b7e8f0e-1111-4111-8111-111111111111", "width": 640, "height": 960 }]
+    }
+  ]
+}

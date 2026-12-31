@@ -68,18 +68,6 @@ export type Speaker = Sourced & {
   photo?: LocalPhoto;
 };
 
-export type MerchItem = Sourced & {
-  name: string;
-  description: string;
-  price: `₹${number}`;
-  images: LocalPhoto[];
-  sizes: ("XS" | "S" | "M" | "L" | "XL" | "2XL" | "3XL")[];
-  availability: string;
-  url?: `https://${string}` | typeof TODO;
-  purchaseSteps: string[];
-  checkout: "on-site";
-};
-
 type Link = Sourced & { label: string; url: `https://${string}` };
 type HistoricVenue = Sourced & { name: string; address: string; mapUrl: `https://${string}`; mapEmbed: `https://${string}`; parking: string };
 
@@ -87,8 +75,8 @@ export type SiteContent = {
   event: EventDetails;
   about: Sourced & { statement: string };
   editions: Edition[];
-  merch: MerchItem[];
-  merchUrl?: `https://${string}`;
+  /** By product address. Shown until staff upload photos in the dashboard, where names, prices and sizes also live. */
+  merchPhotos: Record<string, LocalPhoto[]>;
   contact: Sourced & {
     email: string;
     people: (Sourced & { name: string; role: string; phone: string; href: `tel:${string}` })[];
@@ -383,67 +371,10 @@ export const content: SiteContent = {
       photos["archive/unassigned/gallery-7"]
     ]
   },
-  merch: [
-    {
-      name: "Genesis Tee",
-      description: "A clean streetwear-style tee with a small front logo and the large-scale, intricate 'Genesis' phoenix illustration centered across the shoulders and back.",
-      price: "₹369",
-      sizes: [
-        "XS",
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL",
-        "3XL"
-      ],
-      availability: TODO,
-      url: "https://tedxcusat.in/merch",
-      purchaseSteps: [
-        "View Details",
-        "Select Size",
-        "Buy Now",
-        "Payment Details",
-        "Submit Order"
-      ],
-      source: "https://tedxcusat.in/merch",
-      images: [
-        photos["merch/genesis-tee-1"],
-        photos["merch/genesis-tee-2"]
-      ],
-      checkout: "on-site"
-    },
-    {
-      name: "Genesis Hoodie",
-      description: "This hoodie features a minimalist TEDxCUSAT chest logo on the front and a bold, detailed white phoenix graphic on the back titled 'Genesis' with red accents and '2026' branding.",
-      price: "₹749",
-      sizes: [
-        "XS",
-        "S",
-        "M",
-        "L",
-        "XL",
-        "2XL",
-        "3XL"
-      ],
-      availability: TODO,
-      url: "https://tedxcusat.in/merch",
-      purchaseSteps: [
-        "View Details",
-        "Select Size",
-        "Buy Now",
-        "Payment Details",
-        "Submit Order"
-      ],
-      source: "https://tedxcusat.in/merch",
-      images: [
-        photos["merch/genesis-hoodie-1"],
-        photos["merch/genesis-hoodie-2"]
-      ],
-      checkout: "on-site"
-    }
-  ],
-  merchUrl: "https://tedxcusat.in/merch",
+  merchPhotos: {
+    "genesis-tee": [photos["merch/genesis-tee-1"], photos["merch/genesis-tee-2"]],
+    "genesis-hoodie": [photos["merch/genesis-hoodie-1"], photos["merch/genesis-hoodie-2"]],
+  },
   contact: {
     email: "outreach@tedxcusat.in",
     source: "https://linktr.ee/tedxcusat",
@@ -613,10 +544,12 @@ export const siteCopy = {
   merchTitle: "MERCH",
   merchInfo: "TEDxCUSAT · Genesis",
   merchSizes: "Sizes",
-  merchAvailability: "Availability",
-  merchUnavailable: "Unavailable",
   merchBuy: "Buy",
-  merchEnquire: "Enquire",
+  merchSoon: "Soon",
+  merchClosed: "Closed",
+  merchPickup: "Pickup",
+  merchEmpty: "Nothing is on sale right now.",
+  merchFailed: "The merch could not be loaded. Refresh the page, or write to",
   reserve: "Reserve your seat",
   booking: {
     title: "TICKETS",

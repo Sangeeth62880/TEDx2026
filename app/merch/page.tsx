@@ -4,11 +4,13 @@ import { SliceReveal } from "@/components/global/TextEffects";
 import { MerchCatalog } from "@/components/MerchCatalog";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getCatalogue } from "@/lib/merchData";
 import styles from "@/components/merch.module.css";
 
 export const metadata: Metadata = { title: siteCopy.navigation.merch };
 
-export default function MerchPage() {
+export default async function MerchPage() {
+  const products = await getCatalogue();
   const info = tba(siteCopy.merchInfo);
   return <>
     <div className={styles.ground} aria-hidden="true" />
@@ -19,7 +21,7 @@ export default function MerchPage() {
           <SliceReveal as="h1" text={siteCopy.merchTitle} id="merch-title" className={styles.title} />
           <p className={`label ${styles.introMeta}`} data-tba={info === "TBA" || undefined}>{info}</p>
         </div>
-        <MerchCatalog />
+        <MerchCatalog initial={products} />
       </section>
       <SiteFooter />
     </main>

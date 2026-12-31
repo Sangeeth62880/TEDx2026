@@ -72,6 +72,57 @@
   text-decoration-thickness: .24em;
 }
 
+.empty { padding-block: clamp(2rem, 6vh, 4rem); color: var(--muted); }
+
+/* The order page */
+.orderIntro { display: grid; justify-items: start; gap: var(--intro-gap); }
+.orderIntro > dl { width: 100%; }
+.orderContact { color: var(--ink); }
+.orderNumber { font-size: clamp(2.4rem, 6vw, 4.5rem); letter-spacing: .04em; }
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  gap: .5rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.sizes legend { padding: 0 0 .35rem; }
+.sizes > p { grid-column: 1 / -1; }
+.size { position: relative; }
+.size input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.size > span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  transition: border-color 120ms steps(2, end);
+}
+.size:hover input:enabled + span { border-color: rgb(237 236 231 / .3); }
+.size input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.size input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.size input:disabled { cursor: not-allowed; }
+.size input:disabled + span { color: var(--muted); text-decoration: line-through; opacity: .6; }
+.size input:is(:user-invalid, [data-server-invalid="true"]) + span { border-color: var(--red); }
+.sizes:has(input:user-invalid) > p { display: flex; }
+.quantity { display: grid; grid-template-columns: 48px 4.5rem 48px; }
+.quantity input { text-align: center; }
+.quantity button { min-height: 48px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink); font-size: 1.1rem; cursor: pointer; }
+.quantity button:hover:enabled { border-color: rgb(237 236 231 / .3); }
+.quantity button:disabled { color: var(--muted); cursor: not-allowed; opacity: .6; }
+.orderPhoto {
+  position: sticky;
+  top: 1.5rem;
+  aspect-ratio: 4 / 5;
+  max-height: calc(100svh - 3rem);
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  background: #151317;
+}
+
 .media, .detailImage { position: relative; overflow: hidden; background: #151317; border: 1px solid var(--hair); }
 .media {
   aspect-ratio: 4 / 5;
@@ -84,7 +135,7 @@
 .specimen:is(:hover, :focus-visible) .media { border-color: rgb(255 255 255 / .24); }
 .page .image { position: absolute; inset: 0; transition: opacity 140ms steps(2, end); }
 .media:has(.alternate[data-alternate="true"]) > .image { opacity: 0; }
-.media .image:not([data-image-loaded]) { background-color: transparent; background-image: none; }
+:is(.media, .orderPhoto) .image:not([data-image-loaded]) { background-color: transparent; background-image: none; }
 .image img { display: block; width: 100%; height: 100%; }
 .alternate { position: absolute; inset: 0; pointer-events: none; }
 
@@ -156,6 +207,10 @@
   .detailImage { max-height: 76svh; }
 }
 
+@media (max-width: 63.99rem) {
+  .orderPhoto { position: relative; top: 0; order: -1; max-height: 40svh; }
+}
+
 @media (max-width: 47.99rem) {
   .page { --title-size: clamp(3rem, 15vw, 7.5rem); }
   .specimens, .detailBody { grid-template-columns: minmax(0, 1fr); }
@@ -165,4 +220,5 @@
   .detailSpecs > div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .size > span { transition: none; }
 }

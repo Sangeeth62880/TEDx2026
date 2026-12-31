@@ -685,3 +685,10 @@ Journey: each year moves the strip by an equal share of what does not fit, so 20
 Footer: the columns stretch over the spare height instead of floating in it. The map fills its column, the organizers are ruled rows with larger names. On pages with their own ground the footer has no background of its own.
 Numbers are gone from the section labels, Tickets, Merch and the error panels. A merch card says Buy once, on its button.
 Evidence: `scripts/journey.spec.ts`, `scripts/speakers-scroll.spec.ts`; compared at 1440x900, 1920x1080, 1280x720 and 390x844.
+
+## Merch orders on the site
+Buy opens `/merch/<slug>`: size, quantity, name, email and phone, then the same UPI payment and proof as tickets. By the owner's decision orders are for pickup only, one product at a time, with stock per size. The amount and QR follow the quantity; the backend works out what is owed.
+Products, prices, sizes and photos come from the dashboard (`src/lib/merch.ts`), refreshed the way event details are. `content.ts` keeps only the photos that came with the site, shown until staff upload their own.
+The contact and payment fields moved from `TicketsPortal.tsx` to `PaidForm.tsx`, so both forms share them. The ticket form's HTML is identical before and after, at both widths, when empty, invalid and refused.
+The availability row is gone from the product view: its button says Buy, Soon, Closed or Sold out, and sold-out sizes are struck through. No new effects.
+Evidence: `scripts/merch.spec.ts`; compared at 1440x900 and 390x844; one full order run against a local backend with a faked email sender.

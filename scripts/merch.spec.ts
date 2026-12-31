@@ -1,10 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
-import { siteCopy, content } from "../src/content/content";
+import { siteCopy } from "../src/content/content";
+import { parseCatalogue, parseOffer } from "../src/lib/merch";
+import { formatPrice, upiLink, qrPath } from "../src/lib/ticketTypes";
 import { enterExperience } from "./intro";
+import fixture from "./fixture-merch.json" with { type: "json" };
 
 const output = process.env.TEDX_MERCH_DIR ?? "test-results/merch";
+const shown = parseCatalogue(fixture)!;
+const onSale = shown.filter(product => product.status === "open");
+const tee = shown[0];
 const transition = (page: Page) => page.locator("canvas[data-route-dust]");
 const waitIdle = (page: Page) => expect(page.locator("html")).not.toHaveAttribute("data-route-changing", "", { timeout: 15000 });
 const desktop = (name: string) => name !== "390";
@@ -28,9 +34,10 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   await expectNoFigure(page);
   await expect(page.locator(".calibration")).toHaveCount(0);
   await expect(page.locator("#footer")).toContainText(siteCopy.licence);
-  const products = page.locator("#merch").getByRole("button");
-  await expect(products).toHaveCount(content.merch.length);
-  await expect(products.first()).toContainText(content.merch[0].name);
+  const products = page.locator("#merch [data-product] > button");
+  await expect(products).toHaveCount(shown.length);
+  await expect(products.first()).toContainText(tee.name);
+  await expect(products.first()).toContainText(formatPrice(tee.price));
   await page.locator("#merch [data-dust-image] img").first().evaluate((image: HTMLImageElement) => image.decode());
   await page.waitForTimeout(750);
   await shot("catalog");
@@ -73,12 +80,12 @@ test("Merch loads directly and refreshes with the live catalog and product detai
     await page.mouse.move(1, 1);
     await page.waitForTimeout(700);
   }
-  // Each card orders from the same place as its detail view.
+  // Buy opens this site's own order page, and a product that cannot be bought says why on its button.
   const buy = page.locator("#merch").getByRole("link", { name: siteCopy.merchBuy, exact: true });
-  await expect(buy).toHaveCount(content.merch.length);
-  for (const [i, item] of content.merch.entries()) {
-    await expect(buy.nth(i)).toHaveAttribute("href", item.url!);
-    await expect(buy.nth(i)).toHaveAttribute("target", "_blank");
+  await expect(buy).toHaveCount(onSale.length);
+  await expect(page.locator('[data-product="fixture-cap"]').getByRole("button", { name: siteCopy.soldOut })).toBeDisabled();
+  for (const [i, item] of onSale.entries()) {
+    await expect(buy.nth(i)).toHaveAttribute("href", `/merch/${item.slug}`);
     const card = (await products.nth(i).boundingBox())!, button = (await buy.nth(i).boundingBox())!;
     expect(Math.abs(button.width - card.width)).toBeLessThan(1);
     // On desktop the products and their buttons share the first screen.
@@ -87,11 +94,10 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   await products.first().click();
   const panel = page.getByRole("dialog");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("heading", { name: content.merch[0].name })).toBeVisible();
-  await expect(panel.getByRole("link", { name: siteCopy.merchBuy })).toHaveAttribute("href", content.merch[0].url!);
-  await expect(panel).toContainText(content.merch[0].sizes.join(" · "));
-  await expect(panel).toContainText("TBA");
-  await expect(panel.locator("[data-dust-image]")).toHaveCount(content.merch[0].images.length);
+  await expect(panel.getByRole("heading", { name: tee.name })).toBeVisible();
+  await expect(panel.getByRole("link", { name: siteCopy.merchBuy })).toHaveAttribute("href", `/merch/${tee.slug}`);
+  await expect(panel).toContainText(tee.sizes.map(size => size.name).join(" · "));
+  await expect(panel.locator("[data-dust-image]")).toHaveCount(tee.photos.length);
   await expect(panel.locator("[data-detail-ready]")).toHaveCount(1);
   await page.waitForTimeout(480);
   await shot("product-detail");
@@ -102,6 +108,123 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   await expect(panel).toHaveCount(0);
   await expect(products.first()).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test("Only checked public merch fields leave the backend's answer", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Logic only.");
+  expect(parseCatalogue(null)).toBeNull();
+  expect(parseCatalogue({ error: "no" })).toBeNull();
+  const [item] = fixture.products, id = "0b7e8f0e-0000-4000-8000-000000000001";
+  const odd = parseCatalogue({ products: [
+    { ...item, secret: "x", images: [{ id, width: 10, height: 20 }, { id: "../../admin", width: 1, height: 1 }] },
+    { ...item, price: 0 }, { ...item, price: "5" }, { ...item, status: "hidden" }, { ...item, slug: "a/b" }, null,
+  ] })!;
+  expect(odd).toHaveLength(1);
+  expect(JSON.stringify(odd)).not.toContain("secret");
+  expect(odd[0].photos).toEqual([{ src: `/api/merch/photos/${id}`, width: 10, height: 20 }]);
+  // Until staff upload one, a known product keeps the photos that came with the site and a new one has none.
+  expect(parseCatalogue(fixture)!.map(product => product.photos.length)).toEqual([2, 2, 1]);
+  expect(parseCatalogue({ products: [{ ...item, slug: "constructor" }] })![0].photos).toEqual([]);
+  expect(parseOffer({ product: null })).toBeNull();
+});
+
+test("A change in the dashboard reaches an open merch page", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "The same code runs at every width.");
+  await page.route("**/api/merch", route => route.fulfill({ json: { products: [{ ...tee, price: 450, name: "Renamed Tee" }] } }));
+  await page.goto("/merch");
+  const cards = page.locator("[data-product]");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Renamed Tee");
+  await expect(cards).toContainText("₹450");
+});
+
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+
+test("Buy leads through the order form to an order number", async ({ page }, info) => {
+  test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the form.");
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/merch");
+  await page.locator(`[data-product="${tee.slug}"]`).getByRole("link", { name: siteCopy.merchBuy }).click();
+  await expect(page).toHaveURL(new RegExp(`/merch/${tee.slug}$`));
+  await waitIdle(page);
+  await expect(page.getByRole("heading", { level: 1, name: tee.name })).toBeVisible();
+  await expect(page.getByText(fixture.upiId)).toBeVisible();
+  await expect(page.locator("#merch")).toContainText("Test pickup desk");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+  // Nothing is sent until every field is right.
+  let posts = 0;
+  page.on("request", request => { if (request.method() === "POST" && request.url().includes("/api/merch/order")) posts++; });
+  const submit = page.locator("button[type=submit]");
+  await submit.click();
+  await expect(page.getByText("Choose a size.")).toBeVisible();
+  expect(posts).toBe(0);
+
+  await expect(page.getByRole("radio", { name: "XS" })).toBeDisabled();
+  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await expect(page.getByText("Choose a size.")).toBeHidden();
+  const more = page.getByRole("button", { name: "One more" });
+  for (let i = 1; i < tee.maxQuantity; i++) await more.click();
+  await expect(more).toBeDisabled();
+  const quantity = page.getByLabel("Quantity");
+  await quantity.fill("99");
+  await expect(quantity).toHaveValue(String(tee.maxQuantity));
+  await quantity.fill("2");
+
+  // The amount to pay, its QR code and the button follow the quantity.
+  const amount = tee.price * 2;
+  await expect(page.getByText(`Pay ${formatPrice(amount)}`)).toBeVisible();
+  await expect(submit).toContainText(formatPrice(amount));
+  await expect(page.getByRole("img", { name: "UPI payment QR code" }).locator("path"))
+    .toHaveAttribute("d", qrPath(upiLink(fixture.upiId, "TEDxCUSAT", amount)).path);
+
+  await page.getByLabel(/Full name/).fill("Test Buyer");
+  await page.getByLabel(/Email address/).fill("buyer@example.com");
+  await page.getByLabel(/Phone number/).fill("9876543210");
+  await page.getByLabel(/UTR/).fill(fixture.usedUtr);
+  await page.locator('input[name="payment_screenshot"]').setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: png });
+  await submit.click();
+  await expect(page.getByText("This payment reference has already been registered.")).toBeVisible();
+  await expect(page.getByLabel(/UTR/)).toBeFocused();
+  // Everything typed is still there.
+  await expect(page.getByRole("radio", { name: "M", exact: true })).toBeChecked();
+  await expect(quantity).toHaveValue("2");
+  await page.getByLabel(/UTR/).fill("012345678901");
+  await submit.click();
+  await expect(page.locator("[data-order-number]")).toHaveText("TEST42");
+  await expect(page.getByRole("heading", { name: "Order received" })).toBeFocused();
+  await expect(page.locator("#merch")).toContainText(formatPrice(amount));
+  expect(posts).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("The order endpoint passes on only known fields and renews an old session", async ({ request }, info) => {
+  test.skip(info.project.name !== "1440", "Server only.");
+  const url = `/api/merch/order?product=${tee.slug}`;
+  const fields = { size: "M", quantity: "1", full_name: "A", email: "a@example.com", phone: "9876543210", utr: "012345678901", csrfmiddlewaretoken: fixture.csrf, payment_quote: "quote" };
+  const proof = { name: "r.png", mimeType: "image/png", buffer: png };
+  // Without the cookie the form gets fresh details, and nothing is ordered.
+  const early = await request.post(url, { multipart: { ...fields, payment_screenshot: proof } });
+  expect(early.status()).toBe(409);
+  expect((await early.json()).offer.upiId).toBe(fixture.upiId);
+  // That answer brought the cookie. The fixture refuses any field it does not know.
+  const placed = await request.post(url, { multipart: { ...fields, amount: "1", unit_price: "1", payment_screenshot: proof } });
+  expect(await placed.json()).toEqual({ ok: true, number: "TEST42", amount: tee.price });
+  expect((await request.get("/api/merch/order?product=../../admin")).status()).toBe(404);
+  expect((await request.get("/api/merch/order?product=nothing")).status()).toBe(404);
+  const photo = await request.get(`/api/merch/photos/${fixture.products[2].images[0].id}`);
+  expect(photo.headers()).toMatchObject({ "content-type": "image/webp", "cache-control": expect.stringContaining("immutable") });
+  expect((await request.get("/api/merch/photos/..%2F..%2Fadmin")).status()).toBe(404);
+});
+
+test("A product that is not on sale sends the visitor back to the merch", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "Server redirect.");
+  for (const slug of ["fixture-cap", "nothing"]) {
+    await page.goto(`/merch/${slug}`);
+    await expect(page).toHaveURL(/\/merch$/);
+  }
 });
 
 test("Five round trips dispose route resources and preserve history and scrolling", async ({ page }, info) => {

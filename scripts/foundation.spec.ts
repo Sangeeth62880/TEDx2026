@@ -100,7 +100,7 @@ test("the dated archive and the upcoming event have distinct records", () => {
   expect(content.editions.at(-1)).toMatchObject({ name: "Genesis", date: "Saturday, January 31, 2026" });
   expect(content.editions[4].speakers).toHaveLength(6);
   expect(members).toHaveLength(28);
-  expect(content.merch.map(product => product.price)).toEqual(["₹369", "₹749"]);
+  expect(Object.keys(content.merchPhotos)).toEqual(["genesis-tee", "genesis-hoodie"]);
 });
 
 test("Every page carries the TEDx favicon set", async ({ page, request }, info) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { content, siteCopy, tba } from "@/content/content";
+import { siteCopy, tba } from "@/content/content";
 import { erodeCells, radialCellPath } from "@/lib/erodeCells";
 import type { Product, ProductStatus } from "@/lib/merch";
 import { claimAnomaly, motionPriority, useReducedMotion } from "@/lib/motion";
@@ -9,7 +9,6 @@ import { lockScroll, nextFrame } from "@/lib/scroll";
 import { formatPrice } from "@/lib/ticketTypes";
 import { DustImage } from "./DustImage";
 import { PrimaryButton } from "./global/PrimaryButton";
-import { TextLink } from "./global/Links";
 import styles from "./merch.module.css";
 
 /** What a product's button says while it cannot be bought. */
@@ -172,24 +171,25 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
 }
 
 /** Starts from what the server knew when it built the page, then asks once for anything newer. */
-function useCatalogue(initial: Product[] | null) {
+function useCatalogue(initial: Product[]) {
   const [products, setProducts] = useState(initial);
-  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const request = new AbortController();
     fetch("/api/merch", { signal: request.signal })
-      .then(response => response.ok ? response.json() : Promise.reject(response.status))
-      .then(({ products: latest }: { products: Product[] }) =>
+      .then(response => response.ok ? response.json() : null)
+      .then((payload: { products?: Product[] } | null) => {
+        const latest = payload?.products;
         // Unchanged products keep the same objects, so nothing on the page renders again.
-        setProducts(current => JSON.stringify(current) === JSON.stringify(latest) ? current : latest))
-      .catch(() => { if (!request.signal.aborted) setFailed(true); });
+        if (latest) setProducts(current => JSON.stringify(current) === JSON.stringify(latest) ? current : latest);
+      })
+      .catch(() => {});
     return () => request.abort();
   }, []);
-  return { products, failed };
+  return products;
 }
 
-export function MerchCatalog({ initial }: { initial: Product[] | null }) {
-  const { products, failed } = useCatalogue(initial);
+export function MerchCatalog({ initial }: { initial: Product[] }) {
+  const products = useCatalogue(initial);
   const [opening, setOpening] = useState<ProductOpening | null>(null);
   const close = useCallback(() => setOpening(null), []);
 
@@ -202,11 +202,9 @@ export function MerchCatalog({ initial }: { initial: Product[] | null }) {
   }
 
   return <>
-    {products?.length ? <ol className={styles.specimens}>
+    {products.length ? <ol className={styles.specimens}>
       {products.map(item => <Specimen key={item.slug} item={item} open={event => open(event, item)} />)}
-    </ol> : (products || failed) && <p className={styles.empty} role="status">
-      {products ? siteCopy.merchEmpty : <>{siteCopy.merchFailed} <TextLink href={`mailto:${content.contact.email}`}>{content.contact.email}</TextLink></>}
-    </p>}
+    </ol> : <p className={styles.empty}>{siteCopy.merchEmpty}</p>}
     {opening && <ProductDetail opening={opening} close={close} />}
   </>;
 }

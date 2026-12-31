@@ -549,7 +549,6 @@ export const siteCopy = {
   merchClosed: "Closed",
   merchPickup: "Pickup",
   merchEmpty: "Nothing is on sale right now.",
-  merchFailed: "The merch could not be loaded. Refresh the page, or write to",
   reserve: "Reserve your seat",
   booking: {
     title: "TICKETS",

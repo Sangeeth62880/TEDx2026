@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [site, products] = await Promise.all([getSite(), getCatalogue()]);
-  const merchPhotos = (products ?? []).flatMap(({ photos }) => photos.map(photo => "src" in photo ? { src: photo.src } : { base: photo.base }));
+  const merchPhotos = products.flatMap(({ photos }) => photos.map(photo => "src" in photo ? { src: photo.src } : { base: photo.base }));
   // Parse the guard before the page body. Keeping the payload opaque lets
   // React recover the layout without mounting a client-side script element.
   const guard = `<style>html{background:#0E0D0F;scrollbar-gutter:stable}

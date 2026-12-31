@@ -14,6 +14,20 @@ export type Product = {
   sizes: { name: string; soldOut: boolean }[];
   photos: (LocalPhoto | UploadedPhoto)[];
 };
+/** Shown only until the backend has answered once. Nothing in it can be bought: only the backend opens orders. */
+export const defaultCatalogue: Product[] = [
+  {
+    slug: "genesis-tee", name: "Genesis Tee", price: 369,
+    description: "A clean streetwear-style tee with a small front logo and the large-scale, intricate 'Genesis' phoenix illustration centered across the shoulders and back.",
+  },
+  {
+    slug: "genesis-hoodie", name: "Genesis Hoodie", price: 749,
+    description: "This hoodie features a minimalist TEDxCUSAT chest logo on the front and a bold, detailed white phoenix graphic on the back titled 'Genesis' with red accents and '2026' branding.",
+  },
+].map(product => ({
+  ...product, status: "closed", maxQuantity: 1, photos: content.merchPhotos[product.slug],
+  sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL"].map(name => ({ name, soldOut: false })),
+}));
 /** What the order form needs beyond the product. The payment details are empty unless it is on sale. */
 export type MerchOffer = {
   product: Product;

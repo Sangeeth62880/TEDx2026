@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 async function findProduct(params: Props["params"]) {
   const { slug } = await params;
-  return (await getCatalogue())?.find(product => product.slug === slug);
+  return (await getCatalogue()).find(product => product.slug === slug);
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

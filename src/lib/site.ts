@@ -1,7 +1,8 @@
+import { organizers, venue } from "@/config/event";
 import type { TicketStatus, TicketType } from "@/config/tickets";
 import { content } from "@/content/content";
 
-/** What staff manage in the dashboard and every page shows: the event, its venue, its organizers and its tickets. */
+/** What every page shows. Staff manage it in the dashboard, except the venue and organizers, which are in config/event.ts. */
 export type SiteDetails = {
   event: {
     /** ISO 8601 with an offset, or null until it is announced. */
@@ -20,8 +21,8 @@ export const defaultSite: SiteDetails = {
     start: content.event.start,
     end: null,
     contactEmail: content.contact.email,
-    venue: { name: "", address: "", note: "", mapUrl: "", mapEmbedUrl: "" },
-    organizers: [],
+    venue,
+    organizers,
   },
   ticketTypes: [],
 };
@@ -31,23 +32,18 @@ const record = (value: unknown) => (value && typeof value === "object" ? value :
 const list = (value: unknown) => Array.isArray(value) ? value : [];
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 const instant = (value: unknown) => Number.isFinite(Date.parse(text(value))) ? text(value) : null;
-const link = (value: unknown, start: string) => text(value).startsWith(start) ? text(value) : "";
 
 /** Keeps only the public fields, checked. Null if this is not the backend's answer. */
 export function parseSite(data: unknown): SiteDetails | null {
   const { event, ticketTypes } = record(data);
   if (!event || !Array.isArray(ticketTypes)) return null;
-  const details = record(event), venue = record(details.venue);
+  const details = record(event);
   return {
     event: {
+      ...defaultSite.event,
       start: instant(details.start),
       end: instant(details.end),
       contactEmail: text(details.contactEmail) || defaultSite.event.contactEmail,
-      venue: {
-        name: text(venue.name), address: text(venue.address), note: text(venue.note),
-        mapUrl: link(venue.mapUrl, "https://"), mapEmbedUrl: link(venue.mapEmbedUrl, "https://www.google.com/maps/embed?"),
-      },
-      organizers: list(details.organizers).map(record).map(({ name, phone }) => ({ name: text(name), phone: text(phone) })).filter(({ name }) => name),
     },
     ticketTypes: ticketTypes.map(record).flatMap((type, index) => {
       const status = statuses.find(status => status === type.status), price = type.price;

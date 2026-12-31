@@ -62,10 +62,10 @@ test("Event details from the backend are checked and shown in Indian time", asyn
   expect(parseSite({ error: "no" })).toBeNull();
   const [type] = fixture.ticketTypes, details = fixture.event;
   const odd = parseSite({
-    event: { ...details, start: "soon", secret: "x", venue: { name: "Hall", mapUrl: "javascript:alert(1)", mapEmbedUrl: "https://evil.example/" }, organizers: [{ phone: "1" }, null] },
+    event: { ...details, start: "soon", secret: "x", venue: { name: "Elsewhere" }, organizers: [{ name: "Somebody" }] },
     ticketTypes: [{ ...type, secret: "x" }, { ...type, price: 0 }, { ...type, price: "5" }, { ...type, status: "hidden" }, null],
   })!;
-  expect(odd.event).toEqual({ ...defaultSite.event, start: null, end: details.end, venue: { ...defaultSite.event.venue, name: "Hall" } });
+  expect(odd.event).toEqual({ ...defaultSite.event, start: null, end: details.end });
   expect(odd.ticketTypes.map(({ slug }) => slug)).toEqual([type.slug]);
   expect(JSON.stringify(odd)).not.toContain("secret");
 
@@ -91,7 +91,7 @@ test("A change in the dashboard reaches an open page without a new build", async
   page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   let latest: typeof site = {
-    event: { ...event, start: "2027-01-16T10:00:00+05:30", end: null, venue: { ...event.venue, name: "New Hall" } },
+    event: { ...event, start: "2027-01-16T10:00:00+05:30", end: null },
     ticketTypes: [{ ...ticketTypes[1], price: 100 }],
   };
   await page.route("**/api/site", route => route.fulfill({ json: { site: latest } }));
@@ -100,7 +100,7 @@ test("A change in the dashboard reaches an open page without a new build", async
   await expect(page.locator("[data-ticket-type]")).toContainText("₹100");
   await expect(page.locator("#tickets-page")).toContainText("January 16, 2027");
   await expect(page.locator("#footer")).toContainText("Saturday, January 16, 2027 · 10:00 AM");
-  await expect(page.locator("#footer")).toContainText("New Hall");
+  await expect(page.locator("#footer")).toContainText(event.venue.name);
   await page.goto("/");
   await expect(page.locator("#hero")).toContainText("January 16, 2027");
   await expect(page.locator("#countdown")).toContainText("January 16, 2027");

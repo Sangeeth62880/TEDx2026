@@ -3,15 +3,7 @@
     "name": "TEDxCUSAT",
     "start": "2027-01-10T09:00:00+05:30",
     "end": "2027-01-10T18:00:00+05:30",
-    "contactEmail": "outreach@tedxcusat.in",
-    "venue": {
-      "name": "Test Hall", "address": "Test Road, Kochi", "note": "Test venue note",
-      "mapUrl": "https://maps.example/test", "mapEmbedUrl": ""
-    },
-    "organizers": [
-      { "name": "Test Organizer One", "phone": "+91 90000 00001" },
-      { "name": "Test Organizer Two", "phone": "" }
-    ]
+    "contactEmail": "outreach@tedxcusat.in"
   },
   "ticketTypes": [
     { "slug": "early-bird", "name": "Early Bird", "description": "Test description", "perks": [], "price": 199, "status": "sold_out", "saleStart": null, "saleEnd": null, "requiresStudentId": false },

@@ -214,9 +214,9 @@ export function parseAmbassadorHtml(html: string): AmbassadorSnapshot {
   if (/id="onboarding-title"/i.test(html) || /ambassador-onboarding/i.test(html)) {
     const signedInRaw = matchSingle(html, /Signed in as\s+([^<]+?)\.\s*Select a track/i);
     const formBlock = html.match(/<form[^>]*class="ambassador-track-form"[^>]*>([\s\S]*?)<\/form>/i)?.[1] ?? "";
-    const nonFieldRaw = formBlock.match(/<ul class="errorlist nonfield">([\s\S]*?)<\/ul>/i)?.[1];
+    const nonFieldRaw = formBlock.match(/<ul class="errorlist nonfield"[^>]*>([\s\S]*?)<\/ul>/i)?.[1];
     const nonFieldError = nonFieldRaw ? stripTags(nonFieldRaw) : null;
-    const fieldRaw = formBlock.match(/<ul class="errorlist">([\s\S]*?)<\/ul>/i)?.[1];
+    const fieldRaw = formBlock.match(/<ul class="errorlist"[^>]*>([\s\S]*?)<\/ul>/i)?.[1];
     const fieldError = fieldRaw ? stripTags(fieldRaw) : null;
 
     return {

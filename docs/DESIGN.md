@@ -668,3 +668,7 @@ Fade the side and bottom edges in the live composite. The reference and offscree
 Keep a render deadline across refresh ticks, resetting after stalls. A 60 Hz simulation improved the 24 fps schedule from 20 to 24. Real GPU timing remains unverified.
 [x] Production build passed. Eight routes at two widths passed the initial walkthrough in test-results/smoke-local.log.
 [x] After pacing changes, four desktop checks and three mobile checks passed in test-results/transition-audit.log and test-results/mobile-audit.log.
+
+### Ticket form errors
+The site looked for the backend's error lists by an exact tag, but Django 5.2 also puts an id on them, so every field error was dropped and only "Review the highlighted fields" showed. The ticket and ambassador parsers now accept extra attributes.
+[x] Checked against the real backend form: unknown or inactive referral code, bad phone, bad and repeated UTR each name their field, and an active code submits. Captures in docs/critiques/ticket-field-errors/after/.

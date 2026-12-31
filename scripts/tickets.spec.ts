@@ -5,6 +5,7 @@ import type { TicketType } from "../src/config/tickets";
 import { siteCopy } from "../src/content/content";
 import { formatPrice, getTicketStatus, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
 import { defaultSite, eventDate, eventDateLine, eventEnd, parseSite } from "../src/lib/site";
+import { parseRegistrationErrors } from "../src/lib/ticketsBackend";
 import fixture from "./fixture-site.json" with { type: "json" };
 
 const output = process.env.TEDX_TICKETS_DIR ?? "test-results/tickets";
@@ -73,6 +74,15 @@ test("Event details from the backend are checked and shown in Indian time", asyn
   expect(eventDate({ ...event, start: "2027-01-10T19:00:00Z" })).toBe("January 11, 2027");
   expect(eventDate({ ...event, start: null })).toBe("");
   expect(eventEnd({ ...event, end: null })).toBe(Date.parse("2027-01-11T00:00:00+05:30"));
+});
+
+test("Field errors are read from the backend's form", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Unit parser check runs once.");
+  // Django 5.2 puts an id on each error list.
+  const field = (name: string, message = "") => `<div class="field field-wide"><input name="${name}">
+    ${message && `<ul class="errorlist" id="id_${name}_error"><li>${message}</li></ul>`}</div>`;
+  const { errors } = parseRegistrationErrors(field("email") + field("referral_code", "Enter a valid code.") + field("utr", "Already registered."));
+  expect(errors).toEqual({ referral_code: ["Enter a valid code."], utr: ["Already registered."] });
 });
 
 test("A change in the dashboard reaches an open page without a new build", async ({ page }, info) => {

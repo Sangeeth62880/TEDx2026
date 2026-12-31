@@ -95,7 +95,7 @@ test("Ambassador HTML parser handles unauthenticated, onboarding, dashboard, and
       <p>Signed in as arjun@example.com. Select a track to generate your referral code.</p>
       <form method="post" class="ambassador-track-form">
         <input type="hidden" name="csrfmiddlewaretoken" value="tok-abc">
-        <ul class="errorlist"><li>This field is required.</li></ul>
+        <ul class="errorlist" id="id_ambassador_type_error"><li>This field is required.</li></ul>
       </form>
     </section>
   `);

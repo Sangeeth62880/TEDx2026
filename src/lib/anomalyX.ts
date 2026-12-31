@@ -1,5 +1,5 @@
 /**
- * Anomaly X: the About ("02 - BASELINE") grid, its red X, and the shared numbers that tie the
+ * Anomaly X: the About ("BASELINE") grid, its red X, and the shared numbers that tie the
  * hero dust, the 2D field and the Journey hand-off together. Every tunable lives in ANOMALY_X.
  */
 export const ANOMALY_X = {

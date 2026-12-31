@@ -64,11 +64,11 @@ test("Links land on their section, even while a speaker still snaps or on a fres
   await page.goto("/#countdown");
   await enterExperience(page);
   await rest(page);
-  expect(Math.abs(await at(page) - await topOf(page, "countdown"))).toBeLessThanOrEqual(82);
+  expect(Math.abs(await at(page) - await topOf(page, "countdown"))).toBeLessThanOrEqual(1);
   await page.reload();
   await enterExperience(page);
   await rest(page);
-  expect(Math.abs(await at(page) - await topOf(page, "countdown"))).toBeLessThanOrEqual(82);
+  expect(Math.abs(await at(page) - await topOf(page, "countdown"))).toBeLessThanOrEqual(1);
   const first = await topOf(page, "speakers");
   await place(page, first + 3 * page.viewportSize()!.height / 2);
   await swipe(page, 12, 12, -1);
@@ -76,5 +76,11 @@ test("Links land on their section, even while a speaker still snaps or on a fres
   await page.locator("[data-site-header]").getByRole("link", { name: "Speakers", exact: true }).evaluate((link: HTMLElement) => link.click());
   await page.waitForTimeout(1500);
   expect(Math.abs(await rest(page) - first)).toBeLessThanOrEqual(2);
+  // From below, the header comes back on the way up and leaves the section full screen on arrival.
+  await place(page, await topOf(page, "countdown"));
+  await page.locator("[data-site-header]").getByRole("link", { name: "About", exact: true }).evaluate((link: HTMLElement) => link.click());
+  await page.waitForTimeout(1500);
+  expect(Math.abs(await rest(page) - await topOf(page, "about"))).toBeLessThanOrEqual(1);
+  await expect(page.locator("[data-site-header]")).toHaveAttribute("data-retracted", "");
   expect(errors).toEqual([]);
 });

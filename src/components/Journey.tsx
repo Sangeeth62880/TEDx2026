@@ -113,13 +113,14 @@ export function Journey() {
       const transport = { progress: 0 };
       const animation = pinned ? gsap.to(transport, { progress: 1, ease: "none" }).pause() : undefined;
       const rootBox = documentBox(root);
-      let frameWidth = frames[0].offsetWidth;
+      let step = 0;
       let height = root.clientHeight, dockWidth = dock.clientWidth, top = 0;
       let lastPosition = NaN, lastCode = -Infinity, stripLeft = 0, shownCode = output.current!.value;
       const measure = (self: ScrollTrigger) => {
         lastPosition = NaN;
         rootBox.measure();
-        frameWidth = frames[0].offsetWidth;
+        // Each year moves the strip by an equal share, so the last card stops against the right edge.
+        step = Math.max(0, track.scrollWidth - track.parentElement!.clientWidth) / span;
         height = root.clientHeight;
         dockWidth = dock.clientWidth;
         top = self.start;
@@ -163,7 +164,7 @@ export function Journey() {
         if (!effect) settle();
         const intensity = release ? speed : 0;
         if (position !== lastPosition) {
-          if (pinned) track.style.transform = `translate3d(${-position * frameWidth}px,0,0)`;
+          if (pinned) track.style.transform = `translate3d(${-position * step}px,0,0)`;
           head.current!.style.transform = `translate3d(${position / span * dockWidth}px,0,0)`;
           lastPosition = position;
         }
@@ -176,7 +177,7 @@ export function Journey() {
         const smearing = intensity >= .006 && getQuality().sections;
         for (const tile of tiles) {
           const { image, canvas } = tile;
-          const left = stripLeft + tile.left - (pinned ? position * frameWidth : 0), top = offset + tile.top;
+          const left = stripLeft + tile.left - (pinned ? position * step : 0), top = offset + tile.top;
           if (!smearing || left + tile.width < 0 || left > innerWidth || top + tile.height < 0 || top > innerHeight) {
             if (!canvas.hidden) canvas.hidden = true;
             continue;

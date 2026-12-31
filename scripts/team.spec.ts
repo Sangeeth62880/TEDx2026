@@ -120,7 +120,7 @@ for (const [name, id] of [["About", "about"], ["Journey", "journey"], ["Speakers
     await page.waitForTimeout(600);
     // Speakers holds a full screen and is reached once its reveal has finished.
     if (id === "speakers") expect(await page.locator("#speakers > div").first().evaluate(node => [node.getBoundingClientRect().top, node.style.clipPath])).toEqual([0, ""]);
-    else expect(Math.abs(await topOf(page, id) - 81)).toBeLessThanOrEqual(2);
+    else expect(Math.abs(await topOf(page, id))).toBeLessThanOrEqual(1);
     if (id !== "about") await expect(page.locator(".pin-spacer #journey")).toHaveCount(1);
     await expect(page.locator(".calibration")).toHaveCount(0);
   });

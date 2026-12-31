@@ -1,8 +1,6 @@
 /** Every tunable of the countdown section, "The Grid Counts Down". */
 export const countdownSection = {
   labels: { days: "DAYS", hours: "HOURS", minutes: "MINUTES", seconds: "SECONDS" },
-  /** Numbered like the other section labels: "04 - UNTIL ANOMALY". */
-  index: "04",
   copy: {
     eyebrow: "UNTIL ANOMALY",
     /** After the date, which staff set in the dashboard with the times. */

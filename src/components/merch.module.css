@@ -23,13 +23,7 @@
   border-bottom: 1px solid var(--hair);
 }
 
-.introMeta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  color: var(--muted);
-}
+.introMeta { color: var(--muted); }
 .title { font-size: var(--title-size); }
 
 .specimens {
@@ -53,19 +47,11 @@
   padding: 0;
   border: 0;
 }
-.specimenHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding-bottom: .55rem;
-}
-.index, .caption, .specimenMeta {
+.caption, .specimenMeta {
   font: .78rem/1.45 var(--font-mono), monospace;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
-.index { color: var(--muted); }
 .specimenFoot { display: grid; }
 .caption {
   display: grid;
@@ -76,15 +62,10 @@
   border-bottom: 1px solid var(--hair);
 }
 .specimenMeta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: .75rem 1rem;
   padding-block: .55rem .2rem;
   color: var(--muted);
   font-size: .72rem;
 }
-.unavailable { color: var(--red); }
 .caption s, .detailPrice s {
   text-decoration: line-through;
   text-decoration-color: var(--muted);
@@ -128,7 +109,7 @@
   z-index: 1;
   top: 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   min-height: 3.6rem;
   padding-inline: var(--gutter);

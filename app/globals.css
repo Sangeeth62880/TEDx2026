@@ -144,10 +144,6 @@ select {
 html:has(.calibration) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .calibration { --mark: 1; } }
 
-body:has([data-site-header]) [data-hud-name][id] {
-  scroll-margin-top: calc(var(--masthead-height) + 1px);
-}
-
 body:has([data-site-header]) #hero {
   scroll-margin-top: var(--masthead-height);
 }

@@ -1,35 +1,39 @@
-/* A whole screen: details, which take any spare height and sit in the middle of it, site row, then the word on the bottom edge. It grows past the screen when they need more room. */
+/* A whole screen: details, which take any spare height, site row, then the word on the bottom edge. It grows past the screen when they need more room. */
 .footer { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; overflow-y: clip; background: var(--bg); color: var(--ink); font: .75rem/1.6 var(--font-mono), monospace; font-variant-ligatures: none; }
+/* On pages with their own ground the footer is part of it. */
+.footer[data-on-ground] { background: none; }
 .hair { display: block; flex: none; height: 1px; background: var(--hair); transform-origin: 0 50%; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer address { font-style: normal; }
-.contact address { display: contents; }
 .footer a:not([class]) { color: inherit; text-decoration: underline transparent 1px; text-underline-offset: .35em; transition: text-decoration-color .2s linear, color .2s linear; }
 .footer a:not([class]):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .muted { color: var(--muted); }
 
-/* Equal padding, so spare height splits evenly above and below. Inside a column everything stacks from the top. */
-.details { --column-gap: clamp(1.5rem, 2.5vw, 3rem); --heading-size: clamp(2rem, 3.5vw, 3.5rem); flex: auto; align-content: center; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: var(--section-pad-top); }
-.contact { display: grid; align-content: start; row-gap: var(--heading-gap); padding-inline-end: var(--column-gap); border-inline-end: 1px solid var(--hair); }
-.venue { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; column-gap: 1.5rem; padding-inline-start: var(--column-gap); }
-.heading { font-size: var(--heading-size); white-space: nowrap; }
+/* The columns take the spare height: the organizers' rows and the map stretch, and both columns end level. */
+.details { --column-gap: clamp(1.5rem, 2.5vw, 3rem); flex: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: var(--section-pad-top); }
+.contact, .venue { display: flex; flex-direction: column; gap: var(--heading-gap); }
+.contact { padding-inline-end: var(--column-gap); border-inline-end: 1px solid var(--hair); }
+.venue { padding-inline-start: var(--column-gap); }
+.heading { font-size: clamp(2rem, 4.4vw, 5rem); white-space: nowrap; }
 .name { font-size: clamp(1.25rem, 1.8vw, 1.75rem); line-height: 1.15; letter-spacing: -.03em; }
-.footer .people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
-.footer .people[data-many] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.people .name { margin-block-end: .5rem; }
-.rule { display: block; width: 3rem; height: 1px; margin-block: 1rem; background: var(--hair); }
+.contact address { flex: auto; display: flex; flex-direction: column; }
+.footer .people { flex: auto; display: grid; grid-auto-rows: 1fr; }
+.people li, .write { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1.5rem; padding-block: 1rem; border-block-start: 1px solid var(--hair); }
+.people li { align-content: center; }
+.people .name { margin-block-end: .5rem; font-size: clamp(1.25rem, 3vw, 3.5rem); }
+.write { margin-block-start: auto; padding-block-end: 0; }
 .phone, .external { color: inherit; text-decoration: none; transition: color .2s linear; }
 .phone:is(:hover, :focus-visible), .external:is(:hover, :focus-visible) { color: var(--red); }
 .external { text-transform: uppercase; white-space: nowrap; }
-.date { margin-block: var(--heading-gap) 1rem; }
+.where { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--heading-gap) 1.5rem; }
+.where .heading { grid-column: 1 / -1; }
 .parking { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.5rem; }
-/* Beside the venue's text and level with it, under the heading. */
-.map { margin-block-start: calc(var(--heading-size) * var(--leading-display) + var(--heading-gap)); aspect-ratio: 16 / 10; border: 1px solid var(--hair); }
-.map iframe { display: block; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.9) contrast(.9); }
-/* The baseline "+" at its usual 9px size and 1.25px stroke, on a 32px grid rounded to whole cells. */
-.soon { position: relative; display: grid; place-items: center; height: 100%; color: var(--muted); text-transform: uppercase; }
-.soon::before { content: ""; position: absolute; inset: 0; opacity: .14; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M11.5 16h9M16 11.5v9' stroke='%23edece7' stroke-width='1.25'/%3E%3C/svg%3E") 0 0 / 32px 32px round; }
-.soon span { position: relative; padding: .25rem .75rem; background: var(--bg); }
+.map { position: relative; flex: auto; min-height: 9rem; border: 1px solid var(--hair); }
+.map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; filter: grayscale(1) invert(.9) contrast(.9); }
+/* The baseline "+" at its usual 9px size and 1.25px stroke, on a 32px grid rounded to whole cells, clear of the words. */
+.soon { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); text-transform: uppercase; }
+.soon::before { content: ""; position: absolute; inset: 0; opacity: .14; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M11.5 16h9M16 11.5v9' stroke='%23edece7' stroke-width='1.25'/%3E%3C/svg%3E") 0 0 / 32px 32px round; mask: linear-gradient(#000 0 0) exclude, linear-gradient(#000 0 0) center / 11rem 1.75rem no-repeat; }
+.soon span { position: relative; }
 
 .site { display: grid; flex: none; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: center; gap: 1.5rem clamp(1.5rem, 2.5vw, 3rem); padding-block: var(--hairline-gap) var(--section-pad-bottom); border-block-start: 1px solid var(--hair); }
 .brand { display: flex; align-items: center; gap: 1.25rem; }
@@ -93,9 +97,10 @@
 @media (max-width: 63.99rem) {
   .details { flex: none; grid-template-columns: minmax(0, 1fr); padding-block: 2rem; }
   .contact { padding: 0 0 2rem; border-inline-end: 0; border-block-end: 1px solid var(--hair); }
-  .footer .people, .footer .people[data-many] { grid-template-columns: minmax(0, 1fr); }
-  .venue { grid-template-columns: minmax(0, 1fr); padding: 2rem 0 0; }
-  .map { margin-block-start: 1rem; }
+  .venue { padding: 2rem 0 0; }
+  .where { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+  .where .heading { margin-block-end: 1rem; }
+  .map { flex: none; min-height: 0; aspect-ratio: 16 / 10; }
   .site { grid-template-columns: minmax(0, 1fr); row-gap: 1.75rem; padding-block: 2rem; }
   .brand { flex-direction: column; align-items: flex-start; gap: .75rem; }
   .site nav { grid-area: auto; }

@@ -678,3 +678,10 @@ Evidence: `scripts/speakers-scroll.spec.ts`, `scripts/navigation.spec.ts`.
 
 ### Hero lines after the softer portrait edge
 Feathering the portrait's edges (see "Portrait edge") dimmed the figure a little, so it no longer outshone the brightest line 5 to 1 (4.93). By the owner's decision the lines give way instead of the figure: `fieldOpacity` goes from .117 to .105, the largest value that passes. Colours round to 8 bits, so the brightest line on screen dims by only about 2%. The shader and the limit in `hero-field.spec.ts` are unchanged.
+
+## Polish: full-screen landings, a filled footer, no empty end to Journey
+By the owner's decision, section links land with the section's top on the screen's top. The header leaves on arrival, so it covers nothing (`anchor:arrive` in `SiteHeader.tsx`).
+Journey: each year moves the strip by an equal share of what does not fit, so 2026 stops against the right edge with 2024 beside it. Before, it stopped at the left with 39% of the window empty. Its photo is still to come.
+Footer: the columns stretch over the spare height instead of floating in it. The map fills its column, the organizers are ruled rows with larger names. On pages with their own ground the footer has no background of its own.
+Numbers are gone from the section labels, Tickets, Merch and the error panels. A merch card says Buy once, on its button.
+Evidence: `scripts/journey.spec.ts`, `scripts/speakers-scroll.spec.ts`; compared at 1440x900, 1920x1080, 1280x720 and 390x844.

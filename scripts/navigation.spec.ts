@@ -69,7 +69,7 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     return { section: node.getBoundingClientRect().top, view: view.getBoundingClientRect().top, clip: view.style.clipPath };
   });
   if (desktop) expect(arrival).toMatchObject({ view: 0, clip: "" });
-  else expect(arrival.section).toBeCloseTo(headerHeight + 1, 0);
+  else expect(arrival.section).toBeCloseTo(0, 0);
   if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.speakers })).toHaveAttribute("aria-current", "location");
   await page.screenshot({ path: path("06-arrival") });
   if (desktop) {

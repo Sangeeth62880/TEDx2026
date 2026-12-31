@@ -84,8 +84,8 @@ export function MobileMenu({ activeId, hrefFor }: { activeId?: string; hrefFor: 
       <canvas ref={dust} hidden={!open || reduced} aria-hidden="true" aria-label={siteCopy.menuDust} />
       <button type="button" className={`label ${styles.close}`} onClick={() => close()}>{siteCopy.close}</button>
       {open && <nav aria-label={copy.label}>
-        <ol>{links.map(([id, label], index) =>
-          <li key={id}><NavLink href={hrefFor(id)} index={String(index + 1).padStart(2,"0")} active={id === activeId} onNavigate={() => close(false)}>{label}</NavLink></li>
+        <ol>{links.map(([id, label]) =>
+          <li key={id}><NavLink href={hrefFor(id)} active={id === activeId} onNavigate={() => close(false)}>{label}</NavLink></li>
         )}</ol>
       </nav>}
     </dialog>

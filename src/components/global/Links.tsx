@@ -87,7 +87,7 @@ export function TextLink({ href, children, onClick, clientRoute = false, newTab 
   );
 }
 
-export function NavLink({ href, index, children, active = false, onNavigate }: { href: string; index: string; children: string; active?: boolean; onNavigate?: () => void }) {
+export function NavLink({ href, children, active = false, onNavigate }: { href: string; children: string; active?: boolean; onNavigate?: () => void }) {
   const label = useRef<HTMLSpanElement>(null);
   const stop = useRef<() => void>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -124,7 +124,6 @@ export function NavLink({ href, index, children, active = false, onNavigate }: {
       }}
       onPointerLeave={() => stop.current?.()}
     >
-      <span className={styles.navIndex} aria-hidden="true">{index}</span>
       <span ref={label} aria-hidden="true" data-nav-label>{text}</span>
     </RouteLink>
   );

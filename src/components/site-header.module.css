@@ -28,7 +28,7 @@
 .rail { position: relative; transition: transform 210ms steps(3,end); }
 .nav { position: relative; display: flex; align-items: center; gap: clamp(.35rem,1.15vw,1.4rem); }
 .nav > a { font-size: clamp(.69rem,.87vw,.8rem); }
-.nav > a[aria-label] { padding-inline: .78rem .25rem; gap: .55rem; }
+.nav > a[aria-label] { padding-inline: .78rem .25rem; }
 .nav > a[aria-current]::before { display: none; }
 .nav > a:last-child { --primary-padding-inline: clamp(.7rem,1.65vw,1.5rem); margin-inline-start: .55rem; }
 .marker {

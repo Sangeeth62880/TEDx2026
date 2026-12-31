@@ -365,6 +365,7 @@ export class HeroShader {
     gl.uniform1f(this.u(this.progDither, "uDissolve"), this.dissolve);
     gl.uniform1f(this.u(this.progDither, "uFade"), output ? 1 : this.fade);
     gl.uniform1f(this.u(this.progDither, "uSweep"), revealSweep);
+    gl.uniform1f(this.u(this.progDither, "uEdgeBlend"), Number(this.compositeUnderlay && !output));
     const grade = this.grade;
     gl.uniform4f(this.u(this.progDither, "uGrade"), grade?.blackPoint ?? 0, grade ? 2 * (grade.contrast - 1) : 0,
       grade ? grade.redSaturation - 1 : 0, Number(Boolean(grade)));

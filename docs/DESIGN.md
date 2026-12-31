@@ -655,3 +655,16 @@ The form asks for the price the backend signed for that ticket, so what is paid 
 Tests read `scripts/fixture-backend.mjs`, never the live event. No new motion or effects.
 Evidence: `docs/critiques/live-event-details/{before,after}/{1440,390}-{tickets,footer}.jpg` (the "after" shows test data), `scripts/tickets.spec.ts`.
 Full suite at 1440 and 390 on the production build: 142 passed; the footer's Back to top test failed once while both halves ran together, and passed 5/5 on its own.
+
+### Hero to About dust
+Only evaluate the flight path in use. Clip invisible grains before calculating the curve.
+[x] Forward and reverse X formation passed at 1440 and 390. See test-results/transition-audit.log and test-results/mobile-audit.log.
+
+### Portrait edge
+Fade the side and bottom edges in the live composite. The reference and offscreen passes leave uEdgeBlend disabled.
+[x] Compared test-results/before1440.png and after1440.png, plus before390.png and after390.png. The shoulder cutoff blends into the texture.
+
+### Motion and route audit
+Keep a render deadline across refresh ticks, resetting after stalls. A 60 Hz simulation improved the 24 fps schedule from 20 to 24. Real GPU timing remains unverified.
+[x] Production build passed. Eight routes at two widths passed the initial walkthrough in test-results/smoke-local.log.
+[x] After pacing changes, four desktop checks and three mobile checks passed in test-results/transition-audit.log and test-results/mobile-audit.log.

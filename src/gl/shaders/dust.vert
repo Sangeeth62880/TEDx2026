@@ -48,13 +48,8 @@ void main(){
   }
   vec3 start = vec3(aFrom.xy*uFromRect.zw+uFromRect.xy,aFrom.z);
   vec3 end = vec3(aTo.xy*uToRect.zw+uToRect.xy,aTo.z);
-  float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
-  float e = easeInOutCubic(t);
-  vec3 pos = mix(start,end,e) + curlNoise(vec3(start.xy*.002,uTime*.1+aSeed))*sin(3.14159*e)*uAmp;
-  pos.xy += curlNoise(vec3(start.xy*.008,uTime*.9+aSeed)).xy*uAmbient;
-  pos.y += 150. * uArchiveExit * uArchiveExit;
-  pos.xy += start.z * (1.-e) * 7. * sin(vec2(aSeed, aSeed*1.7)+uTime*.55);
-  pos.xy += uDeparture * step(.93,fract(aSeed)) * vec2(sin(aSeed)*22.,-31.);
+  float e;
+  vec3 pos;
   float alpha = 1.;
   float shape = 0.;
   float rotation = 0.;
@@ -68,6 +63,14 @@ void main(){
     float p = min(1., uT / 1.51);
     float tt = clamp((p - aDelay) / max(.04, aEnd - aDelay), 0., 1.);
     e = easeInOutCubic(tt);
+    // Fully transparent grains need neither a trajectory nor fragment shading.
+    float fade = mark ? smoothstep(.975, 1., tt) : smoothstep(.42, .94, e);
+    alpha = smoothstep(aDelay - .025, aDelay + .085, p) * (1. - fade);
+    if (alpha == 0. && uBorder <= .5) {
+      gl_Position = vec4(2., 2., 2., 1.);
+      gl_PointSize = 1.;
+      return;
+    }
     vec3 drift = mix(start, end, e);
     float arc = sin(3.14159265 * e);
     drift.xy += curlNoise(vec3(start.xy*.002, uTime*.1+aSeed)).xy * arc * uAmp;
@@ -84,10 +87,15 @@ void main(){
       pos.xy = mix(drift.xy, curve, smoothstep(lead, lead + .3, tt));
       pos.z = mix(drift.z, end.z, smoothstep(lead, 1., tt));
       color = mix(dust, special, smoothstep(.8, 1., tt));
-      alpha = smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.975, 1., tt));
-    } else {
-      alpha = smoothstep(aDelay - .025, aDelay + .085, p) * (1. - smoothstep(.42, .94, e));
     }
+  } else {
+    float t = clamp((uT-aDelay)/(1.-aDelay*.5),0.,1.);
+    e = easeInOutCubic(t);
+    pos = mix(start,end,e) + curlNoise(vec3(start.xy*.002,uTime*.1+aSeed))*sin(3.14159*e)*uAmp;
+    pos.xy += curlNoise(vec3(start.xy*.008,uTime*.9+aSeed)).xy*uAmbient;
+    pos.y += 150. * uArchiveExit * uArchiveExit;
+    pos.xy += start.z * (1.-e) * 7. * sin(vec2(aSeed, aSeed*1.7)+uTime*.55);
+    pos.xy += uDeparture * step(.93,fract(aSeed)) * vec2(sin(aSeed)*22.,-31.);
   }
   if(uBurst >= 0.) {
     float angle = aSeed*17.;

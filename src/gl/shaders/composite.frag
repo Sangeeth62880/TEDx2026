@@ -1,5 +1,6 @@
 #undef main
 
+uniform float uEdgeBlend;
 uniform float uReveal;
 uniform float uDissolve;
 uniform sampler2D uArrivalMap;
@@ -57,5 +58,10 @@ void main() {
     }
   }
   float fade = smoothstep(0.0, 1.0, clamp(uFade * (1.0 + uSweep) - (1.0 - vUV.y) * uSweep, 0.0, 1.0));
+  // Feather the cropped shoulders into the ground, leaving the crown untouched.
+  if (uEdgeBlend > 0.0) {
+    float side = min(vUV.x, 1.0 - vUV.x);
+    fade *= smoothstep(0.0, 0.11, side) * smoothstep(0.0, 0.15, vUV.y);
+  }
   fragColor = vec4(fragColor.rgb, coverage) * mask * fade;
 }

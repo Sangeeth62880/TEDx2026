@@ -256,7 +256,11 @@ test.describe("P2 hero shader", () => {
     await page.waitForFunction(() => performance.getEntriesByName("calibration:released").length > 0, null, { timeout: 20_000 });
     await expect(page.locator(".calibration")).toHaveCount(0, { timeout: 20_000 });
     await expect(canvas).toHaveAttribute("data-rendered-dissolve", "0");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(800);
+    // A stable native scrollbar gutter can reserve part of the viewport on Windows.
+    const { content, available } = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth, available: document.documentElement.clientWidth,
+    }));
+    expect(content).toBeLessThanOrEqual(available);
     await page.evaluate(() => {
       const frame = document.getElementById("hero")!;
       const rect = frame.getBoundingClientRect();

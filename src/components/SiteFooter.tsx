@@ -95,7 +95,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
       <section className={styles.venue} aria-labelledby="footer-venue">
         <div data-footer-column>
           <h2 id="footer-venue" className={`display ${styles.heading}`}>{copy.venueHeading}</h2>
-          <p className={styles.date}>{day}{time && <> · <span className={styles.time}>{time}</span></>}</p>
+          <p className={styles.date}><span className="separated"><span>{day}</span>{time && <span><i>{" · "}</i>{time}</span>}</span></p>
           <address>
             <p className={`display ${styles.name}`}>{tba(venue.name)}</p>
             {venue.address && <p className={styles.muted}>{venue.address}</p>}

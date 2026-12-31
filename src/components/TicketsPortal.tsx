@@ -384,7 +384,6 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
       <main className={styles.page}>
         <section id="tickets-page" data-route-entry tabIndex={-1} className={styles.section} aria-labelledby="tickets-title">
           <div className={`label ${styles.eyebrowRow}`}>
-            <span>06</span>
             <span className={styles.statusBadge} data-status={effectiveState}>{statusText}</span>
           </div>
 
@@ -435,7 +434,7 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
               {phase === "error" && (
                 <section className={styles.panel} role="alert">
                   <div className={styles.panelHeading}>
-                    <h2 className="label">01 / CONNECTION INTERRUPTED</h2>
+                    <h2 className="label">CONNECTION INTERRUPTED</h2>
                   </div>
                   <p className={styles.panelSub}>{loadError}</p>
                   <div className={styles.actionsRow}>

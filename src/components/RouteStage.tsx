@@ -246,6 +246,27 @@ export function RouteStage({ children, persistent }: { children: ReactNode; pers
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The browser places a reload or a link such as /#countdown before Journey's pin adds its length, which leaves it
+  // screens away. Land again once the page has its final height, behind the loader, unless the visitor has moved on.
+  useEffect(() => {
+    if (location.pathname !== "/") return;
+    const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+    const saved = entry && entry.type !== "navigate" ? savedScroll(history.state) : undefined;
+    const place = saved ?? document.getElementById(location.hash.slice(1)) ?? undefined;
+    if (place === undefined) return;
+    const listening = new AbortController();
+    const cancel = () => listening.abort();
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown", "popstate"]) window.addEventListener(type, cancel, { passive: true, signal: listening.signal });
+    const loaded = document.readyState === "complete" ? undefined : new Promise(resolve => window.addEventListener("load", resolve, { once: true }));
+    void Promise.all([document.fonts.ready, loaded]).then(() => nextFrame(() => {
+      if (listening.signal.aborted || trip.current || location.pathname !== "/") return;
+      cancel();
+      refreshRouteScroll();
+      resetRouteScroll(place, false);
+    }));
+    return cancel;
+  }, []);
+
   useLayoutEffect(() => {
     mountedPath.current = path;
     director.current?.idle((path === "/merch" || isTickets(path) || isAmbassador(path) || path === "/coupons") && !reduced, isTickets(path));

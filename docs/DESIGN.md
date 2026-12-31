@@ -669,6 +669,23 @@ Keep a render deadline across refresh ticks, resetting after stalls. A 60 Hz sim
 [x] Production build passed. Eight routes at two widths passed the initial walkthrough in test-results/smoke-local.log.
 [x] After pacing changes, four desktop checks and three mobile checks passed in test-results/transition-audit.log and test-results/mobile-audit.log.
 
+## Polish: a plain navbar, a smooth return, one speaker per gesture
+By the owner's brief, the nav labels lose their numbers, on desktop and in the menu.
+Navbar return: a trace showed the page holding 60 fps. The stutter was the bar itself: its ground and logo appeared in one frame and the links followed in three 70 ms steps. The three now slide together in 280 ms, by transform only. This is an exception to stepped motion, for the header alone.
+Speakers: `wheelSteps.ts` lets one wheel or trackpad gesture reach the next speaker and no further, momentum included; the snap still decides where the page rests. A wheel that keeps turning goes on after 0.7 s. Beyond the first and last speaker nothing is held back. A gesture from outside stops at the first speaker it meets, unless it is a fling from more than the section's length away. Page Down and Space also move one speaker. Values are in `wheel` in `src/data/speakers.ts`.
+Links: a fresh load of `/#speakers` or anything below it, and some reloads, landed about 2,300 px short, because the browser scrolled before Journey's pin added its length. A nav link pressed while a speaker was snapping went nowhere. Both land now. A " · " no longer hangs at the end of a wrapped line (`.separated`).
+Evidence: `scripts/speakers-scroll.spec.ts`, `scripts/navigation.spec.ts`.
+
+### Hero lines after the softer portrait edge
+Feathering the portrait's edges (see "Portrait edge") dimmed the figure a little, so it no longer outshone the brightest line 5 to 1 (4.93). By the owner's decision the lines give way instead of the figure: `fieldOpacity` goes from .117 to .105, the largest value that passes. Colours round to 8 bits, so the brightest line on screen dims by only about 2%. The shader and the limit in `hero-field.spec.ts` are unchanged.
+
+## Polish: full-screen landings, a filled footer, no empty end to Journey
+By the owner's decision, section links land with the section's top on the screen's top. The header leaves on arrival, so it covers nothing (`anchor:arrive` in `SiteHeader.tsx`).
+Journey: each year moves the strip by an equal share of what does not fit, so 2026 stops against the right edge with 2024 beside it. Before, it stopped at the left with 39% of the window empty. Its photo is still to come.
+Footer: the columns stretch over the spare height instead of floating in it. The map fills its column, the organizers are ruled rows with larger names. On pages with their own ground the footer has no background of its own.
+Numbers are gone from the section labels, Tickets, Merch and the error panels. A merch card says Buy once, on its button.
+Evidence: `scripts/journey.spec.ts`, `scripts/speakers-scroll.spec.ts`; compared at 1440x900, 1920x1080, 1280x720 and 390x844.
+
 ### Ticket form errors
 The site looked for the backend's error lists by an exact tag, but Django 5.2 also puts an id on them, so every field error was dropped and only "Review the highlighted fields" showed. The ticket and ambassador parsers now accept extra attributes.
 [x] Checked against the real backend form: unknown or inactive referral code, bad phone, bad and repeated UTR each name their field, and an active code submits. Captures in docs/critiques/ticket-field-errors/after/.

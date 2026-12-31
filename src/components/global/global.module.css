@@ -142,7 +142,6 @@
   height: 4px;
   background: var(--red);
 }
-.navIndex { color: var(--muted); }
 
 .slice { position: relative; }
 .slice[data-slice] .sliceText { opacity: 0; }

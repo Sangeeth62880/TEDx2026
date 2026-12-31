@@ -72,6 +72,7 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
   }
 
   return <footer id="footer" ref={footer} className={styles.footer} data-reduced={reduced || undefined}
+    data-on-ground={!home && !team || undefined}
     data-hud-index={home ? index : undefined} data-hud-name={home ? siteCopy.restored : undefined}>
     <i className={styles.hair} data-footer-hair aria-hidden="true" />
     <div className={styles.details}>
@@ -79,23 +80,22 @@ export function SiteFooter({ home = false, tickets = false, team = false, ambass
         <h2 id="footer-contact" className={`display ${styles.heading}`}>{copy.contactHeading}</h2>
         <address>
           {organizers.length > 0 && <ul role="list" className={styles.people}>{organizers.map((person, index) => <li key={index}>
-            <p className={`display ${styles.name}`}>{person.name}</p>
-            <p className={styles.muted}>{copy.organizerRole}</p>
-            {person.phone && <>
-              <i className={styles.rule} aria-hidden="true" />
-              <a className={styles.phone} href={`tel:${person.phone.replace(/[\s-]/g, "")}`}>{person.phone}</a>
-            </>}
+            <div>
+              <p className={`display ${styles.name}`}>{person.name}</p>
+              <p className={styles.muted}>{copy.organizerRole}</p>
+            </div>
+            {person.phone && <a className={styles.phone} href={`tel:${person.phone.replace(/[\s-]/g, "")}`}>{person.phone}</a>}
           </li>)}</ul>}
-          <div>
+          <div className={styles.write}>
             <p className={styles.muted}>{copy.write}</p>
             <a href={`mailto:${email}`}>{email}</a>
           </div>
         </address>
       </section>
       <section className={styles.venue} aria-labelledby="footer-venue">
-        <div data-footer-column>
+        <div className={styles.where} data-footer-column>
           <h2 id="footer-venue" className={`display ${styles.heading}`}>{copy.venueHeading}</h2>
-          <p className={styles.date}>{day}{time && <> · <span className={styles.time}>{time}</span></>}</p>
+          <p className={styles.date}><span className="separated"><span>{day}</span>{time && <span><i>{" · "}</i>{time}</span>}</span></p>
           <address>
             <p className={`display ${styles.name}`}>{tba(venue.name)}</p>
             {venue.address && <p className={styles.muted}>{venue.address}</p>}

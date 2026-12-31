@@ -22,7 +22,11 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
   const headerHeight = (await header.boundingBox())!.height;
   expect((await heroTitle.boundingBox())!.y).toBeGreaterThan(headerHeight);
   await expect(header).toHaveCSS("position", "fixed");
-  await expect(header.locator("[data-nav-rail]")).toHaveCSS("transition-timing-function", /steps\(3/);
+  // The bar, the logo and the links move together, by transform alone.
+  for (const part of await header.locator(":scope > [aria-hidden], :scope > a[aria-label], [data-nav-rail]").all()) {
+    await expect(part).toHaveCSS("transition-property", "transform");
+    await expect(part).toHaveCSS("transition-timing-function", /cubic-bezier/);
+  }
   await page.screenshot({ path: path("01-hero") });
 
   const titleY = await heroTitle.evaluate(node => Math.ceil(node.getBoundingClientRect().top + scrollY));
@@ -65,7 +69,7 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
     return { section: node.getBoundingClientRect().top, view: view.getBoundingClientRect().top, clip: view.style.clipPath };
   });
   if (desktop) expect(arrival).toMatchObject({ view: 0, clip: "" });
-  else expect(arrival.section).toBeCloseTo(headerHeight + 1, 0);
+  else expect(arrival.section).toBeCloseTo(0, 0);
   if (desktop) await expect(header.getByRole("link", { name: siteCopy.navigation.speakers })).toHaveAttribute("aria-current", "location");
   await page.screenshot({ path: path("06-arrival") });
   if (desktop) {

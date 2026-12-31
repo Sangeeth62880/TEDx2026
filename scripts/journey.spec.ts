@@ -36,6 +36,14 @@ test("Journey ruler and contact sheet", async ({page},info) => {
         head: dock.querySelector("output")!.parentElement!.getBoundingClientRect().left,
       }), index);
       expect(Math.abs(x.head - x.tick)).toBeLessThan(1);
+      // The year's card is whole inside the window, and the last one leaves no room beside it.
+      const gap = await frame.evaluate(node => {
+        const card = node.getBoundingClientRect(), view = node.closest("[data-journey-window]")!.getBoundingClientRect();
+        return { left: card.left - view.left, right: view.right - card.right };
+      });
+      expect(gap.left).toBeGreaterThan(-3);
+      expect(gap.right).toBeGreaterThan(-3);
+      if (index === last) expect(gap.right).toBeLessThan(3);
     }
     if (year===2022) {
       const view = frame.getByRole("button");
@@ -137,7 +145,8 @@ test("Journey never holds, snaps back or drops input while scrolling", async ({p
       if (progress < 1) requestAnimationFrame(step); else resolve(result);
     });
   }), [start + 4, height * last / 2 - 8]);
-  const width = await page.locator("[data-frame]").first().evaluate(el=>(el as HTMLElement).offsetWidth);
+  // Each year moves the strip by an equal share of what does not fit in the window.
+  const width = await page.locator("[data-strip]").evaluate((el, steps) => (el.scrollWidth - el.parentElement!.clientWidth) / steps, last);
   const deltas = samples.slice(1).map((sample, i) => Math.abs(sample[0] - samples[i][0]));
   const lag = Math.max(...deltas) / (height / 2) * width + 2;
   for (const [y, x] of samples.slice(2)) expect(Math.abs(-x - (y - start) / (height / 2) * width)).toBeLessThanOrEqual(lag);

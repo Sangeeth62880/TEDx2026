@@ -1,10 +1,11 @@
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { clampUnit } from "@/lib/baseline";
 import { claimAnomaly, motionPriority } from "@/lib/motion";
-import { glideTo, registerSectionRest } from "@/lib/scroll";
+import { glideTo, registerSectionRest, registerWheelGate } from "@/lib/scroll";
 import { speakersSection as config } from "@/data/speakers";
 import gsap from "gsap";
 import type { PortraitStage } from "./PortraitStage";
+import { createWheelSteps } from "./wheelSteps";
 
 const { exit, enter, outro, pin, snap } = config;
 const ease = gsap.parseEase("power2.out");
@@ -197,6 +198,19 @@ export function createPassage(parts: Parts) {
     if (pinned && (scrollY < g.start - 2 || scrollY > g.end + 2)) goTo(forced ?? target);
   }
 
+  /** A page key would travel almost two speakers, so inside the hold it moves one, like a wheel gesture. */
+  function pageKeys(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const space = event.key === " ";
+    if (!space && event.key !== "PageDown" && event.key !== "PageUp") return;
+    if (event.target instanceof Element && event.target.closest(space ? "a,button,input,textarea,select,dialog" : "input,textarea,select,dialog")) return;
+    if (scrollY < g.start - 2 || scrollY > g.end + 2) return;
+    const next = target + (event.key === "PageUp" || space && event.shiftKey ? -1 : 1);
+    if (next < 0 || next >= count) return;
+    event.preventDefault();
+    goTo(next);
+  }
+
   const trigger = pinned && count > 1 ? ScrollTrigger.create({
     id: "speakers",
     trigger: holder,
@@ -219,6 +233,9 @@ export function createPassage(parts: Parts) {
 
   const unregister = pinned ? registerSectionRest(holder, () => g.start + 1) : undefined;
 
+  const ungate = pinned && count > 1 ? registerWheelGate(createWheelSteps(count, g)) : undefined;
+  if (pinned) window.addEventListener("keydown", pageKeys);
+
   measure();
   ScrollTrigger.addEventListener("refresh", settleResize);
   if (pinned) window.addEventListener("resize", anchorResize);
@@ -239,6 +256,8 @@ export function createPassage(parts: Parts) {
       window.removeEventListener("resize", anchorResize);
       clearTimeout(anchorTimer);
       for (const type of ["wheel", "touchstart", "keydown"]) window.removeEventListener(type, release, true);
+      window.removeEventListener("keydown", pageKeys);
+      ungate?.();
       unregister?.();
       trigger?.kill();
       changeLock?.();

@@ -10,9 +10,6 @@ import { PrimaryButton } from "./global/PrimaryButton";
 import { TextLink } from "./global/Links";
 import styles from "./merch.module.css";
 
-const indexLabel = (index: number) =>
-  [index + 1, content.merch.length].map(value => String(value).padStart(2, "0")).join(" / ");
-
 function unavailable(item: MerchItem) {
   return /^(?:out[\s-]+of[\s-]+stock|sold[\s-]*out|unavailable)$/i.test(item.availability.trim());
 }
@@ -25,7 +22,7 @@ function sizeRange(sizes: string[]) {
   return sizes.length > 1 ? `${sizes[0]} — ${sizes[sizes.length - 1]}` : sizes[0];
 }
 
-function Specimen({ item, index, open }: { item: MerchItem; index: number; open: (event: MouseEvent<HTMLButtonElement>) => void }) {
+function Specimen({ item, open }: { item: MerchItem; open: (event: MouseEvent<HTMLButtonElement>) => void }) {
   const [alternate, setAlternate] = useState(false);
   const [primary, secondary] = item.images;
   const sizes = "(max-width: 47.99rem) 100vw, 50vw";
@@ -35,9 +32,6 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
     <button type="button" className={styles.specimen}
       onPointerEnter={event => { if (event.pointerType !== "touch" && secondary) setAlternate(true); }}
       onPointerLeave={() => setAlternate(false)} onClick={open}>
-      <span className={styles.specimenHead}>
-        <span className={styles.index}>{indexLabel(index)}</span>
-      </span>
       <div className={styles.media}>
         <DustImage photo={primary} fit="contain" className={styles.image} imageProps={{ sizes, alt: "" }} />
         {secondary && <div className={styles.alternate} data-alternate={alternate}>
@@ -50,12 +44,7 @@ function Specimen({ item, index, open }: { item: MerchItem; index: number; open:
           <span>{tba(item.name)}</span>
           <span className={styles.price}>{out ? <s>{tba(item.price)}</s> : tba(item.price)}</span>
         </span>
-        <span className={styles.specimenMeta}>
-          <span>{sizeRange(item.sizes)}</span>
-          <span className={out ? styles.unavailable : undefined}>
-            {out ? siteCopy.merchUnavailable : siteCopy.merchBuy}
-          </span>
-        </span>
+        <span className={styles.specimenMeta}>{sizeRange(item.sizes)}</span>
       </span>
     </button>
     <div className={styles.buy}>
@@ -86,7 +75,7 @@ function DetailImage({ photo, ready }: { photo: LocalPhoto; ready: boolean }) {
   </div>;
 }
 
-type ProductOpening = { item: MerchItem; index: number; opener: HTMLButtonElement; x: number; y: number };
+type ProductOpening = { item: MerchItem; opener: HTMLButtonElement; x: number; y: number };
 
 function ProductDetail({ opening, close }: { opening: ProductOpening; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -95,7 +84,7 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
   const [ready, setReady] = useState(false);
   const [closing, setClosing] = useState(false);
   const fraction = useRef(0);
-  const { item, index, opener, x, y } = opening;
+  const { item, opener, x, y } = opening;
   const out = unavailable(item);
   const availability = out ? siteCopy.merchUnavailable : tba(item.availability);
   const store = orderUrl(item);
@@ -154,7 +143,6 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
       onCancel={event => { event.preventDefault(); setClosing(true); }}>
     <div ref={panel} className={styles.panel} data-detail-ready={ready || undefined}>
       <div className={styles.detailHeader}>
-        <span className="label">{indexLabel(index)}</span>
         <button type="button" autoFocus className="label" onClick={() => setClosing(true)}>{siteCopy.close} <span aria-hidden="true">×</span></button>
       </div>
       <div className={styles.detailBody}>
@@ -165,7 +153,7 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
           </div>
           <p>{tba(item.description)}</p>
           <dl className={`label ${styles.detailSpecs}`}>
-            <div><dt>{siteCopy.merchSizes}</dt><dd>{tba(item.sizes.join(" · ") || TODO)}</dd></div>
+            <div><dt>{siteCopy.merchSizes}</dt><dd>{item.sizes.length ? <span className="separated">{item.sizes.map((size, i) => <span key={size}>{i > 0 && <i>{" · "}</i>}{size}</span>)}</span> : tba(TODO)}</dd></div>
             <div><dt>{siteCopy.merchAvailability}</dt><dd data-tba={availability === "TBA" || undefined}>{availability}</dd></div>
           </dl>
           <div className={styles.detailActions}>
@@ -186,17 +174,17 @@ export function MerchCatalog() {
   const [opening, setOpening] = useState<ProductOpening | null>(null);
   const close = useCallback(() => setOpening(null), []);
 
-  function open(event: MouseEvent<HTMLButtonElement>, item: MerchItem, index: number) {
+  function open(event: MouseEvent<HTMLButtonElement>, item: MerchItem) {
     const opener = event.currentTarget;
     const box = opener.getBoundingClientRect();
-    setOpening({ item, index, opener,
+    setOpening({ item, opener,
       x: event.detail ? event.clientX : box.left + box.width / 2,
       y: event.detail ? event.clientY : Math.max(0, Math.min(innerHeight, box.top + box.height / 2)) });
   }
 
   return <>
     {content.merch.length ? <ol className={styles.specimens}>
-      {content.merch.map((item, index) => <Specimen key={item.name} item={item} index={index} open={event => open(event, item, index)} />)}
+      {content.merch.map(item => <Specimen key={item.name} item={item} open={event => open(event, item)} />)}
     </ol> : content.merchUrl && <TextLink href={content.merchUrl}>{siteCopy.navigation.merch}</TextLink>}
     {opening && <ProductDetail opening={opening} close={close} />}
   </>;

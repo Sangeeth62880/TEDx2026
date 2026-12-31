@@ -323,7 +323,7 @@ export function AmbassadorPortal({ track }: { track: AmbassadorTrack }) {
             {phase === "error" && (
               <section className={styles.panel} role="alert">
                 <div className={styles.panelHeading}>
-                  <h2 className="label">01 / CONNECTION INTERRUPTED</h2>
+                  <h2 className="label">CONNECTION INTERRUPTED</h2>
                 </div>
                 <p className={styles.panelSub}>{loadError}</p>
                 <div className={styles.actionsRow}>

@@ -26,7 +26,7 @@ export const heroColor = {
   /** Background grain, against its original strength. */
   grainOpacity: .8,
   /** The short lines behind the figure and the word: their opacity, and how much lighter than their original grey. */
-  fieldOpacity: .117,
+  fieldOpacity: .105,
   fieldLight: 1.25,
 } as const;
 

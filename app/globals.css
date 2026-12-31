@@ -119,6 +119,12 @@ select {
   text-transform: uppercase;
 }
 
+/* Items joined by " · ". The dot leads each item, so where a line wraps it falls outside the clip instead of dangling. */
+.separated { display: block; margin-inline-start: -3ch; clip-path: inset(-.5em -.5em -.5em 3ch); }
+.separated > span { display: inline-block; white-space: pre; }
+.separated > span:first-child { padding-inline-start: 3ch; }
+.separated i { display: inline-block; width: 3ch; font-style: normal; text-align: center; letter-spacing: 0; }
+
 .calibration { --mark: 0; }
 .calibration-ground, .calibration .calibration-logo, .calibration-glitch, .calibration-debug { position: fixed; }
 .calibration-ground { inset: 0; background: #000; z-index: 1; opacity: calc(1 - var(--entry,0)); pointer-events: none; }
@@ -137,10 +143,6 @@ select {
 #hero-plane img { display: block; width: 100%; height: 100%; object-fit: cover; }
 html:has(.calibration) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .calibration { --mark: 1; } }
-
-body:has([data-site-header]) [data-hud-name][id] {
-  scroll-margin-top: calc(var(--masthead-height) + 1px);
-}
 
 body:has([data-site-header]) #hero {
   scroll-margin-top: var(--masthead-height);

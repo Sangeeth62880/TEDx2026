@@ -86,7 +86,6 @@ export function TicketTypes({ renderedAt }: { renderedAt: number }) {
       <main className={styles.page}>
         <section id="tickets-page" data-route-entry tabIndex={-1} className={styles.section} aria-labelledby="tickets-title">
           <div className={`label ${styles.eyebrowRow}`}>
-            <span>06</span>
             <span className={styles.statusBadge} data-status={overall}>{statusLabels[overall]}</span>
           </div>
 

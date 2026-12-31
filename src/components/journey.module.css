@@ -21,6 +21,7 @@
 
 }
 .frame + .frame { padding-left: clamp(1rem,2.8vw,3.5rem); }
+.frame:last-child { padding-right: .75rem; }
 .year {
   font: 450 clamp(4rem,min(10.8vw,18vh),14rem)/1 var(--font-mono),monospace;
   letter-spacing: -.09em; margin: -.05em 0 .1em;
@@ -86,7 +87,7 @@
   .archive { height:auto; display:block; padding-block-end:4rem; }
   .strip { display:block; }
   .window { overflow:visible; border:0; }
-  .frame,.frame + .frame { border:0; border-top:1px solid var(--hair); margin:1.5rem 0; padding:1rem 0 0; grid-template-rows:auto auto auto; }
+  .frame,.frame + .frame,.frame:last-child { border:0; border-top:1px solid var(--hair); margin:1.5rem 0; padding:1rem 0 0; grid-template-rows:auto auto auto; }
   .year { font-size:clamp(4rem,18vw,7rem); }
   .images { height:clamp(10rem,51vw,22rem); }
   .caption { min-height:0; padding:.85rem 0; }
@@ -101,7 +102,7 @@
 @media (scripting: none) {
   .archive { height: auto; }
   .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); }
-  .frame, .frame + .frame { grid-template: auto 9rem auto / minmax(0,1fr); padding: .65rem; }
+  .frame, .frame + .frame, .frame:last-child { grid-template: auto 9rem auto / minmax(0,1fr); padding: .65rem; }
   .transport, .hit { display: none; }
 }
 .photoMedia { height: 100%; }

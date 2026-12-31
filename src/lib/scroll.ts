@@ -85,8 +85,14 @@ export function connectGlobalMotion() {
         if (data.event.cancelable) data.event.preventDefault();
         return false;
       }
+      if (!data.deltaY || data.event.ctrlKey) return true;
       data.deltaY *= settle?.dwell() ?? 1;
-      return true;
+      if (!wheelGate || reduced) return true;
+      const target = scroller.isScrolling === "smooth" ? scroller.targetScroll : scroller.actualScroll;
+      data.deltaY = wheelGate(data.deltaY, target, data.event.timeStamp);
+      if (data.deltaY) return true;
+      if (data.event.cancelable) data.event.preventDefault();
+      return false;
     },
   });
   lenis = scroller;
@@ -177,6 +183,14 @@ const rests = new Map<Element, () => number>();
 export function registerSectionRest(element: Element, position: () => number) {
   rests.set(element, position);
   return () => { if (rests.get(element) === position) rests.delete(element); };
+}
+
+/** Lets a pinned section shorten wheel steps: it gets the step, the position the page is easing to and the time. */
+type WheelGate = (delta: number, target: number, time: number) => number;
+let wheelGate: WheelGate | undefined;
+export function registerWheelGate(gate: WheelGate) {
+  wheelGate = gate;
+  return () => { if (wheelGate === gate) wheelGate = undefined; };
 }
 
 /** An interruptible glide to a document position. Without smooth scrolling it jumps. */

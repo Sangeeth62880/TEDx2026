@@ -655,3 +655,10 @@ The form asks for the price the backend signed for that ticket, so what is paid 
 Tests read `scripts/fixture-backend.mjs`, never the live event. No new motion or effects.
 Evidence: `docs/critiques/live-event-details/{before,after}/{1440,390}-{tickets,footer}.jpg` (the "after" shows test data), `scripts/tickets.spec.ts`.
 Full suite at 1440 and 390 on the production build: 142 passed; the footer's Back to top test failed once while both halves ran together, and passed 5/5 on its own.
+
+## Polish: a plain navbar, a smooth return, one speaker per gesture
+By the owner's brief, the nav labels lose their numbers, on desktop and in the menu.
+Navbar return: a trace showed the page holding 60 fps. The stutter was the bar itself: its ground and logo appeared in one frame and the links followed in three 70 ms steps. The three now slide together in 280 ms, by transform only. This is an exception to stepped motion, for the header alone.
+Speakers: `wheelSteps.ts` lets one wheel or trackpad gesture reach the next speaker and no further, momentum included; the snap still decides where the page rests. A wheel that keeps turning goes on after 0.7 s. Beyond the first and last speaker nothing is held back. A gesture from outside stops at the first speaker it meets, unless it is a fling from more than the section's length away. Page Down and Space also move one speaker. Values are in `wheel` in `src/data/speakers.ts`.
+Links: a fresh load of `/#speakers` or anything below it, and some reloads, landed about 2,300 px short, because the browser scrolled before Journey's pin added its length. A nav link pressed while a speaker was snapping went nowhere. Both land now. A " · " no longer hangs at the end of a wrapped line (`.separated`).
+Evidence: `scripts/speakers-scroll.spec.ts`, `scripts/navigation.spec.ts`.

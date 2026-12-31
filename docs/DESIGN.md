@@ -685,3 +685,11 @@ Journey: each year moves the strip by an equal share of what does not fit, so 20
 Footer: the columns stretch over the spare height instead of floating in it. The map fills its column, the organizers are ruled rows with larger names. On pages with their own ground the footer has no background of its own.
 Numbers are gone from the section labels, Tickets, Merch and the error panels. A merch card says Buy once, on its button.
 Evidence: `scripts/journey.spec.ts`, `scripts/speakers-scroll.spec.ts`; compared at 1440x900, 1920x1080, 1280x720 and 390x844.
+
+### Ticket form errors
+The site looked for the backend's error lists by an exact tag, but Django 5.2 also puts an id on them, so every field error was dropped and only "Review the highlighted fields" showed. The ticket and ambassador parsers now accept extra attributes.
+[x] Checked against the real backend form: unknown or inactive referral code, bad phone, bad and repeated UTR each name their field, and an active code submits. Captures in docs/critiques/ticket-field-errors/after/.
+
+### Venue and organizers
+They do not change, so they moved from the dashboard to src/config/event.ts, with the values staff had entered. The site ignores any the backend still sends. Date, contact email and tickets still come from the dashboard.
+[x] Footer, hero and tickets show them at 1440 and 390, and the ticket, ambassador, countdown, foundation, global and team tests ran on the production build: 56 passed, 2 failed. Team Back then passed 5/5; the sleeping-backend test races its own 200 ms limit and passed 3/5. Captures in docs/critiques/fixed-venue/after/.

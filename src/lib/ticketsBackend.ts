@@ -163,7 +163,7 @@ export function parseRegistrationErrors(html: string): {
     const scope = chunk.split(/<\/section>|<div class="form-footer">/i)[0];
     const fieldName = FIELD_NAMES.find((name) => new RegExp(`name="${name}"`, "i").test(scope));
     if (!fieldName) continue;
-    const errorList = scope.match(/<ul class="errorlist">([\s\S]*?)<\/ul>/i)?.[1];
+    const errorList = scope.match(/<ul class="errorlist"[^>]*>([\s\S]*?)<\/ul>/i)?.[1];
     if (!errorList) continue;
     const messages = Array.from(errorList.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi))
       .map((item) => stripTags(item[1]))

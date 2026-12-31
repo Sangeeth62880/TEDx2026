@@ -106,6 +106,7 @@ type FrameOptions = { time: number; reveal?: number; dissolve?: number };
 export class Experience {
   private readonly gl: WebGL2RenderingContext;
   private readonly maxSize: number;
+  private nextVisualFrame = 0;
   private lastVisualFrame = -Infinity;
   private documentIntro = false;
   onUnavailable?: () => void;
@@ -395,6 +396,7 @@ export class Experience {
   }
 
   private stopFrame() {
+    this.nextVisualFrame = 0;
     this.cancelFrame?.();
     this.cancelFrame = undefined;
     this.previousFrame = undefined;
@@ -486,9 +488,18 @@ export class Experience {
       const status = this.gl.clientWaitSync(this.gpuFence, 0, 0);
       if (status === this.gl.TIMEOUT_EXPIRED) { this.requestFrame(); return; }
     }
-    if (!this.introActive && fps < 60 && now - this.lastVisualFrame < 1000 / fps - 1) {
-      this.requestFrame();
-      return;
+    if (!this.introActive && fps < 60) {
+      if (now + 1 < this.nextVisualFrame) {
+        this.requestFrame();
+        return;
+      }
+      // Keep the cadence anchored across refresh ticks (24 fps on a 60 Hz display).
+      // Drop missed frames after a stall instead of submitting a catch-up burst.
+      const interval = 1000 / fps;
+      const late = now - this.nextVisualFrame;
+      this.nextVisualFrame = (late > interval / 2 ? now : this.nextVisualFrame) + interval;
+    } else {
+      this.nextVisualFrame = 0;
     }
     this.lastVisualFrame = now;
     const y = scrollY;

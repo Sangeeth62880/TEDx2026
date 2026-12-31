@@ -5,6 +5,7 @@ import type { TicketType } from "../src/config/tickets";
 import { siteCopy } from "../src/content/content";
 import { formatPrice, getTicketStatus, nextStatusChange, upiLink } from "../src/lib/ticketTypes";
 import { defaultSite, eventDate, eventDateLine, eventEnd, parseSite } from "../src/lib/site";
+import { parseRegistrationErrors } from "../src/lib/ticketsBackend";
 import fixture from "./fixture-site.json" with { type: "json" };
 
 const output = process.env.TEDX_TICKETS_DIR ?? "test-results/tickets";
@@ -61,10 +62,10 @@ test("Event details from the backend are checked and shown in Indian time", asyn
   expect(parseSite({ error: "no" })).toBeNull();
   const [type] = fixture.ticketTypes, details = fixture.event;
   const odd = parseSite({
-    event: { ...details, start: "soon", secret: "x", venue: { name: "Hall", mapUrl: "javascript:alert(1)", mapEmbedUrl: "https://evil.example/" }, organizers: [{ phone: "1" }, null] },
+    event: { ...details, start: "soon", secret: "x", venue: { name: "Elsewhere" }, organizers: [{ name: "Somebody" }] },
     ticketTypes: [{ ...type, secret: "x" }, { ...type, price: 0 }, { ...type, price: "5" }, { ...type, status: "hidden" }, null],
   })!;
-  expect(odd.event).toEqual({ ...defaultSite.event, start: null, end: details.end, venue: { ...defaultSite.event.venue, name: "Hall" } });
+  expect(odd.event).toEqual({ ...defaultSite.event, start: null, end: details.end });
   expect(odd.ticketTypes.map(({ slug }) => slug)).toEqual([type.slug]);
   expect(JSON.stringify(odd)).not.toContain("secret");
 
@@ -75,13 +76,22 @@ test("Event details from the backend are checked and shown in Indian time", asyn
   expect(eventEnd({ ...event, end: null })).toBe(Date.parse("2027-01-11T00:00:00+05:30"));
 });
 
+test("Field errors are read from the backend's form", async ({}, info) => {
+  test.skip(info.project.name !== "1440", "Unit parser check runs once.");
+  // Django 5.2 puts an id on each error list.
+  const field = (name: string, message = "") => `<div class="field field-wide"><input name="${name}">
+    ${message && `<ul class="errorlist" id="id_${name}_error"><li>${message}</li></ul>`}</div>`;
+  const { errors } = parseRegistrationErrors(field("email") + field("referral_code", "Enter a valid code.") + field("utr", "Already registered."));
+  expect(errors).toEqual({ referral_code: ["Enter a valid code."], utr: ["Already registered."] });
+});
+
 test("A change in the dashboard reaches an open page without a new build", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the pages.");
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   let latest: typeof site = {
-    event: { ...event, start: "2027-01-16T10:00:00+05:30", end: null, venue: { ...event.venue, name: "New Hall" } },
+    event: { ...event, start: "2027-01-16T10:00:00+05:30", end: null },
     ticketTypes: [{ ...ticketTypes[1], price: 100 }],
   };
   await page.route("**/api/site", route => route.fulfill({ json: { site: latest } }));
@@ -90,7 +100,7 @@ test("A change in the dashboard reaches an open page without a new build", async
   await expect(page.locator("[data-ticket-type]")).toContainText("₹100");
   await expect(page.locator("#tickets-page")).toContainText("January 16, 2027");
   await expect(page.locator("#footer")).toContainText("Saturday, January 16, 2027 · 10:00 AM");
-  await expect(page.locator("#footer")).toContainText("New Hall");
+  await expect(page.locator("#footer")).toContainText(event.venue.name);
   await page.goto("/");
   await expect(page.locator("#hero")).toContainText("January 16, 2027");
   await expect(page.locator("#countdown")).toContainText("January 16, 2027");

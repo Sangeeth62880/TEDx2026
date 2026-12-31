@@ -17,10 +17,7 @@ export default function MerchPage() {
       <section id="merch" data-route-entry tabIndex={-1} aria-labelledby="merch-title">
         <div className={styles.intro}>
           <SliceReveal as="h1" text={siteCopy.merchTitle} id="merch-title" className={styles.title} />
-          <div className={styles.introMeta}>
-            <p className="label" data-tba={info === "TBA" || undefined}>{info}</p>
-            <span className="label">{String(content.merch.length).padStart(2, "0")}</span>
-          </div>
+          <p className={`label ${styles.introMeta}`} data-tba={info === "TBA" || undefined}>{info}</p>
         </div>
         <MerchCatalog />
       </section>

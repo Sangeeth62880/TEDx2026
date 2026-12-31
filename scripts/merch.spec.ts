@@ -30,7 +30,7 @@ test("Merch loads directly and refreshes with the live catalog and product detai
   await expect(page.locator("#footer")).toContainText(siteCopy.licence);
   const products = page.locator("#merch").getByRole("button");
   await expect(products).toHaveCount(content.merch.length);
-  await expect(products.first()).toContainText("01 / 02");
+  await expect(products.first()).toContainText(content.merch[0].name);
   await page.locator("#merch [data-dust-image] img").first().evaluate((image: HTMLImageElement) => image.decode());
   await page.waitForTimeout(750);
   await shot("catalog");

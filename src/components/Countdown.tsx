@@ -162,7 +162,7 @@ function CountdownTo({ start, end, date }: Span & { date: string }) {
     style={{ "--wide": wide.cols / wide.rows, "--stacked": stacked.cols / stacked.rows } as CSSProperties}>
     <div className={styles.view}>
       <i className={styles.hair} data-hair aria-hidden="true" />
-      <h2 id="countdown-heading" className="label">{`${config.index} - ${phase === "before" ? copy.eyebrow : copy[phase]}`}</h2>
+      <h2 id="countdown-heading" className="label">{phase === "before" ? copy.eyebrow : copy[phase]}</h2>
       <div className={styles.field}>
         <canvas ref={canvas} aria-hidden="true" />
         <div className={`label ${styles.units}`} aria-hidden="true">

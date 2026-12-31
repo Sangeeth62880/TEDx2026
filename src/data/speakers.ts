@@ -40,6 +40,13 @@ export const speakersSection = {
   /** Scroll length each speaker owns, in viewport heights. */
   pin: { perSpeakerVh: 50 },
   snap: { minDuration: .2, maxDuration: .45, delay: .08, ease: "power2.out" },
+  /**
+   * One wheel or trackpad gesture moves one speaker at most. A gesture ends after `pauseMs` without a wheel event, or
+   * when the wheel picks up again to `push` times its fading speed. A wheel that keeps turning goes on to the next
+   * speaker after `sustainMs`. From outside, a gesture stops at the first speaker it meets unless it is a fling.
+   * Speeds are measured over `windowMs`.
+   */
+  wheel: { pauseMs: 160, windowMs: 150, push: 1.8, sustainMs: 700, flingPxPerMs: 6.5 },
   /** Clicking a number or pressing an arrow key travels to that speaker's slice. */
   jump: { duration: .9 },
   /**

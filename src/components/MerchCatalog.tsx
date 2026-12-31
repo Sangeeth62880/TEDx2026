@@ -165,7 +165,7 @@ function ProductDetail({ opening, close }: { opening: ProductOpening; close: () 
           </div>
           <p>{tba(item.description)}</p>
           <dl className={`label ${styles.detailSpecs}`}>
-            <div><dt>{siteCopy.merchSizes}</dt><dd>{tba(item.sizes.join(" · ") || TODO)}</dd></div>
+            <div><dt>{siteCopy.merchSizes}</dt><dd>{item.sizes.length ? <span className="separated">{item.sizes.map((size, i) => <span key={size}>{i > 0 && <i>{" · "}</i>}{size}</span>)}</span> : tba(TODO)}</dd></div>
             <div><dt>{siteCopy.merchAvailability}</dt><dd data-tba={availability === "TBA" || undefined}>{availability}</dd></div>
           </dl>
           <div className={styles.detailActions}>

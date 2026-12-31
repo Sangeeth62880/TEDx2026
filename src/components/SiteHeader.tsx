@@ -50,7 +50,6 @@ export function SiteHeader({ merch = false, tickets = false, team = false, ambas
       }
       // The Team page keeps its department index docked under the header, until the full-screen footer needs the room.
       if (nearTop || (footerBox && footerBox.read(y).top > mastHeight)) visible = true;
-      mast.toggleAttribute("data-hero-crossing", !clearOfTitle);
       mast.toggleAttribute("data-retracted", !(nearTop || (visible && clearOfTitle)));
       const section = sectionBoxes.findLast(section => section.box.read(y).top <= innerHeight * .44)?.id;
       const id = route ?? (section === "past-speakers" ? "speakers" : section);
@@ -95,9 +94,9 @@ export function SiteHeader({ merch = false, tickets = false, team = false, ambas
     <div className={styles.rail} data-nav-rail>
       <nav ref={rail} className={styles.nav} aria-label={siteCopy.navigation.label}>
         <span ref={marker} className={styles.marker} aria-hidden="true" hidden />
-        {navigationSections.map(([id, label], index) => id === "tickets" ?
+        {navigationSections.map(([id, label]) => id === "tickets" ?
           <PrimaryButton key={id} href={hrefFor(id)} active={active === id} clientRoute>{label}</PrimaryButton> :
-          <NavLink key={id} href={hrefFor(id)} index={String(index + 1).padStart(2, "0")} active={active === id}>{label}</NavLink>)}
+          <NavLink key={id} href={hrefFor(id)} active={active === id}>{label}</NavLink>)}
       </nav>
       <MobileMenu activeId={active} hrefFor={hrefFor} />
     </div>

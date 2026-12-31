@@ -85,8 +85,14 @@ export function connectGlobalMotion() {
         if (data.event.cancelable) data.event.preventDefault();
         return false;
       }
+      if (!data.deltaY || data.event.ctrlKey) return true;
       data.deltaY *= settle?.dwell() ?? 1;
-      return true;
+      if (!wheelGate || reduced) return true;
+      const target = scroller.isScrolling === "smooth" ? scroller.targetScroll : scroller.actualScroll;
+      data.deltaY = wheelGate(data.deltaY, target, data.event.timeStamp);
+      if (data.deltaY) return true;
+      if (data.event.cancelable) data.event.preventDefault();
+      return false;
     },
   });
   lenis = scroller;
@@ -179,15 +185,37 @@ export function registerSectionRest(element: Element, position: () => number) {
   return () => { if (rests.get(element) === position) rests.delete(element); };
 }
 
+/** Lets a pinned section shorten wheel steps: it gets the step, the position the page is easing to and the time. */
+type WheelGate = (delta: number, target: number, time: number) => number;
+let wheelGate: WheelGate | undefined;
+export function registerWheelGate(gate: WheelGate) {
+  wheelGate = gate;
+  return () => { if (wheelGate === gate) wheelGate = undefined; };
+}
+
+/** A snap still finishing inside a pin would pull the page away from where a link is taking it. */
+function stopSnaps() {
+  for (const { vars, getTween } of ScrollTrigger.getAll()) {
+    // 0 while nothing snaps, although the types promise a tween.
+    const tween = vars.snap ? getTween(true) as gsap.core.Tween | 0 | undefined : undefined;
+    if (!tween) continue;
+    tween.kill();
+    // ScrollTrigger forgets a finished snap here; a killed one would block every later snap.
+    tween.eventCallback("onComplete")?.();
+  }
+}
+
 /** An interruptible glide to a document position. Without smooth scrolling it jumps. */
 export function glideTo(y: number, duration: number) {
   settle?.yieldToJump();
+  stopSnaps();
   if (!lenis || prefersReducedMotion()) window.scrollTo({ top: y, behavior: "instant" });
   else lenis.scrollTo(y, duration ? { duration, easing: navigationEase } : { immediate: true, force: true });
 }
 
 export function scrollToSection(element: HTMLElement, motion?: { duration: number; easing: (value: number) => number; toTop?: boolean }) {
   settle?.yieldToJump();
+  stopSnaps();
   const arrive = () => window.dispatchEvent(new CustomEvent<HTMLElement>("anchor:arrive", { detail: element }));
   if (!lenis || prefersReducedMotion()) {
     if (motion?.toTop) window.scrollTo({ top: 0, behavior: "instant" });

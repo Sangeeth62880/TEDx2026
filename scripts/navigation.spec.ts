@@ -22,7 +22,11 @@ test("Fixed navigation retracts, follows the scroll and announces anchor arrival
   const headerHeight = (await header.boundingBox())!.height;
   expect((await heroTitle.boundingBox())!.y).toBeGreaterThan(headerHeight);
   await expect(header).toHaveCSS("position", "fixed");
-  await expect(header.locator("[data-nav-rail]")).toHaveCSS("transition-timing-function", /steps\(3/);
+  // The bar, the logo and the links move together, by transform alone.
+  for (const part of await header.locator(":scope > [aria-hidden], :scope > a[aria-label], [data-nav-rail]").all()) {
+    await expect(part).toHaveCSS("transition-property", "transform");
+    await expect(part).toHaveCSS("transition-timing-function", /cubic-bezier/);
+  }
   await page.screenshot({ path: path("01-hero") });
 
   const titleY = await heroTitle.evaluate(node => Math.ceil(node.getBoundingClientRect().top + scrollY));

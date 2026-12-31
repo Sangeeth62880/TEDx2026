@@ -49,8 +49,8 @@ export function GlobalLab() {
                 <TextLink href="#motion">{copy.scrollToMotion}</TextLink>
               </div>
               <nav className={styles.nav} aria-label={copy.navigation}>
-                <NavLink href="#baseline" index={baseline.index} active>{baseline.name}</NavLink>
-                <NavLink href="#motion" index={motion.index}>{motion.name}</NavLink>
+                <NavLink href="#baseline" active>{baseline.name}</NavLink>
+                <NavLink href="#motion">{motion.name}</NavLink>
               </nav>
             </div>
           </div>

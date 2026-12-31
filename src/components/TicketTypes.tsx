@@ -74,7 +74,6 @@ export function TicketTypes({ renderedAt }: { renderedAt: number }) {
   const query = useReferralQuery();
   const notice = useNotice();
   const statuses = types.map(type => getTicketStatus(type, now));
-  const overall = (["open", "coming_soon", "sold_out"] as const).find(status => statuses.includes(status)) ?? (types.length ? "closed" : "coming_soon");
   const displayDate = tba(eventDate(event));
   const displayVenue = tba(event.venue.name);
 
@@ -85,10 +84,6 @@ export function TicketTypes({ renderedAt }: { renderedAt: number }) {
 
       <main className={styles.page}>
         <section id="tickets-page" data-route-entry tabIndex={-1} className={styles.section} aria-labelledby="tickets-title">
-          <div className={`label ${styles.eyebrowRow}`}>
-            <span className={styles.statusBadge} data-status={overall}>{statusLabels[overall]}</span>
-          </div>
-
           <SliceReveal as="h1" text={siteCopy.navigation.tickets.toUpperCase()} id="tickets-title" className={styles.title} />
 
           <dl className={`label ${styles.metadata}`}>
@@ -105,6 +100,8 @@ export function TicketTypes({ renderedAt }: { renderedAt: number }) {
           </dl>
 
           {notice && <p className={`label ${styles.notice}`} role="status">{notice}</p>}
+
+          {!types.length && <p className={`label ${styles.notice}`}>{statusLabels.coming_soon}</p>}
 
           <ul className={styles.cards}>
             {types.map((type, index) => {

@@ -174,19 +174,6 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
           ? "submitted"
           : (snapshot?.state ?? "soon");
 
-  const statusText =
-    effectiveState === "loading"
-      ? "SYNCING REGISTRATION NODE"
-      : effectiveState === "error"
-        ? "SERVER UNREACHABLE"
-        : effectiveState === "submitted"
-          ? "SUBMISSION RECEIVED"
-          : effectiveState === "open"
-            ? "REGISTRATION OPEN"
-            : effectiveState === "soon"
-              ? "COMING SOON"
-              : "REGISTRATION CLOSED";
-
   const eventName = snapshot?.eventName ?? content.event.title;
   const contactEmail = snapshot?.contactEmail || details.contactEmail;
   const displayDate = tba(eventDate(details));
@@ -200,10 +187,6 @@ export function TicketsPortal({ ticket }: { ticket: TicketType }) {
 
       <main className={styles.page}>
         <section id="tickets-page" data-route-entry tabIndex={-1} className={styles.section} aria-labelledby="tickets-title">
-          <div className={`label ${styles.eyebrowRow}`}>
-            <span className={styles.statusBadge} data-status={effectiveState}>{statusText}</span>
-          </div>
-
           <SliceReveal as="h1" text={siteCopy.navigation.tickets.toUpperCase()} id="tickets-title" className={styles.title} />
 
           <dl className={`label ${styles.metadata}`}>

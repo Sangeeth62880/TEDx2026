@@ -704,3 +704,7 @@ Evidence: `scripts/merch.spec.ts`; compared at 1440x900 and 390x844; one full or
 ### Merch while orders are closed
 As with tickets, the products stay on show and only the button changes: with Accept merch orders off it says Closed, and there is no form, UPI ID or QR. Until the backend has answered once, the page shows the two known products in that same state (`defaultCatalogue`) instead of an error.
 [x] `scripts/merch.spec.ts`, plus the production build run against a backend without merch, at 1440 and 390.
+
+### Ticket pages without a status badge
+The badge above the Tickets title repeated what each card's status line and button say, and read Open when only one type was on sale. It is gone from the list and the form, whose panels already name every state. With no ticket types the list says Coming soon, which only the badge said before.
+[x] Ticket and foundation tests on the production build; compared at 1440 and 390.

@@ -199,9 +199,8 @@ test("Links, jumps, the carousel, keys and the scrollbar lead to no settle of th
     // Scrolling up brings the header back.
     await wheel(page, -400);
     await page.locator("[data-site-header]").getByRole("link", { name: "About", exact: true }).click();
-    // Links leave room for the header, within the settle's reach, and stay there.
-    const margin = await page.locator("#about").evaluate(node => parseFloat(getComputedStyle(node).scrollMarginTop));
-    expect(Math.abs(await rest(page) - points.about + margin)).toBeLessThanOrEqual(1);
+    // Links land where the settle would rest the section.
+    expect(Math.abs(await rest(page) - points.about)).toBeLessThanOrEqual(1);
 
     // Sideways on the carousel, off the section's own rest position.
     await place(page, points.past - 100);

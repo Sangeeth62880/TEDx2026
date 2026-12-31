@@ -65,9 +65,20 @@ export function SiteHeader({ merch = false, tickets = false, team = false, ambas
       sectionBoxes.forEach(section => section.box.measure());
       update();
     }
+    // Links land sections full screen, so a header that came back on the way up leaves again.
+    function arrive() {
+      if (route || window.scrollY <= 32) return;
+      lastY = turningPoint = window.scrollY;
+      goingUp = visible = false;
+      update();
+    }
     const tracker = ScrollTrigger.create({ start: 0, end: "max", onUpdate: update, onRefresh: measure });
+    window.addEventListener("anchor:arrive", arrive);
     measure();
-    return () => tracker.kill();
+    return () => {
+      window.removeEventListener("anchor:arrive", arrive);
+      tracker.kill();
+    };
   }, [route]);
 
   useEffect(() => {

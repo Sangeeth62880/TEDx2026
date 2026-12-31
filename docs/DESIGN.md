@@ -700,3 +700,7 @@ Products, prices, sizes and photos come from the dashboard (`src/lib/merch.ts`),
 The contact and payment fields moved from `TicketsPortal.tsx` to `PaidForm.tsx`, so both forms share them. The ticket form's HTML is identical before and after, at both widths, when empty, invalid and refused.
 The availability row is gone from the product view: its button says Buy, Soon, Closed or Sold out, and sold-out sizes are struck through. No new effects.
 Evidence: `scripts/merch.spec.ts`; compared at 1440x900 and 390x844; one full order run against a local backend with a faked email sender.
+
+### Merch while orders are closed
+As with tickets, the products stay on show and only the button changes: with Accept merch orders off it says Closed, and there is no form, UPI ID or QR. Until the backend has answered once, the page shows the two known products in that same state (`defaultCatalogue`) instead of an error.
+[x] `scripts/merch.spec.ts`, plus the production build run against a backend without merch, at 1440 and 390.

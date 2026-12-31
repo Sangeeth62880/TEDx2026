@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { siteCopy } from "../src/content/content";
-import { parseCatalogue, parseOffer } from "../src/lib/merch";
+import { defaultCatalogue, parseCatalogue, parseOffer } from "../src/lib/merch";
 import { formatPrice, upiLink, qrPath } from "../src/lib/ticketTypes";
 import { enterExperience } from "./intro";
 import fixture from "./fixture-merch.json" with { type: "json" };
@@ -139,6 +139,32 @@ test("A change in the dashboard reaches an open merch page", async ({ page }, in
 });
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+
+test("While orders are closed the products show and nothing can be paid", async ({ page }, info) => {
+  test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the cards.");
+  // What the site falls back to is the same as the dashboard's switch being off.
+  expect(defaultCatalogue.map(({ slug, price, status }) => [slug, price, status])).toEqual([["genesis-tee", 369, "closed"], ["genesis-hoodie", 749, "closed"]]);
+  await page.route("**/api/merch", route => route.fulfill({ json: { products: defaultCatalogue } }));
+  await page.goto("/merch");
+  const cards = page.locator("[data-product]");
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("#merch").getByRole("button", { name: siteCopy.merchClosed, exact: true })).toHaveCount(2);
+  await expect(page.locator("#merch").getByRole("link", { name: siteCopy.merchBuy })).toHaveCount(0);
+  await cards.first().getByRole("button").first().click();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toContainText("₹369");
+  await expect(panel.getByRole("button", { name: siteCopy.merchClosed })).toBeDisabled();
+  await expect(panel.getByRole("link")).toHaveCount(0);
+});
+
+test("A closed switch on the order page takes the form and payment details away", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "The same code runs at every width.");
+  await page.route("**/api/merch/order?*", route => route.fulfill({ json: { ok: true, offer: {
+    product: { ...tee, status: "closed" }, eventName: "TEDxCUSAT", contactEmail: "a@example.com", pickup: "", csrfToken: "t", upiId: "", paymentQuote: "" } } }));
+  await page.goto(`/merch/${tee.slug}`);
+  await expect(page.getByText("This product cannot be ordered right now.")).toBeVisible();
+  await expect(page.locator("form, svg[aria-label='UPI payment QR code']")).toHaveCount(0);
+});
 
 test("Buy leads through the order form to an order number", async ({ page }, info) => {
   test.skip(info.project.name === "1920", "Desktop 1440 and mobile 390 cover the form.");
